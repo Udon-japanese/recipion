@@ -660,6 +660,7 @@ export function ShoppingList({
 					)}
 					drafts={purchase.conversionDrafts}
 					errors={purchase.conversionErrors}
+					stockUnitLabels={purchase.stockUnitLabels}
 					onChangeDraft={purchase.changeAmountDraft}
 					isConfirming={
 						purchase.isConfirmingPurchase || purchase.isSavingConversion

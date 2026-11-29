@@ -15,6 +15,8 @@ type PurchaseConversionSheetProps = {
 	items: readonly ShoppingItem[];
 	drafts: Record<string, AmountDraft>;
 	errors: Record<string, string>;
+	// 在庫に残っている食材の、在庫の単位（商品の ID ごと）。
+	stockUnitLabels?: Record<string, string>;
 	onChangeDraft: (itemId: string, draft: AmountDraft) => void;
 	isConfirming: boolean;
 	onConfirm: () => void;
@@ -28,6 +30,7 @@ export function PurchaseConversionSheet({
 	items: liveItems,
 	drafts: liveDrafts,
 	errors: liveErrors,
+	stockUnitLabels = {},
 	onChangeDraft,
 	isConfirming,
 	onConfirm,
@@ -91,6 +94,12 @@ export function PurchaseConversionSheet({
 									{(draft?.preset?.unitLabel ?? item.unitLabel)?.trim() ?? ""}
 								</span>
 							</div>
+
+							{stockUnitLabels[item.id] ? (
+								<p className={styles.hint}>
+									在庫は{stockUnitLabels[item.id]}で数えています
+								</p>
+							) : null}
 
 							<PurchaseRowQuantity
 								item={item}

@@ -2,6 +2,7 @@ import {
 	findIngredientCatalogEntry,
 	getDefaultStockUnitLabel,
 } from "#/features/ingredients/domain/ingredient-catalog";
+import type { StockUnit } from "#/features/inventory/domain/inventory-unit";
 import {
 	formatAmountForUnit,
 	formatQuantity,
@@ -85,11 +86,22 @@ function defaultUnitCode(item: ShoppingItem): StockUnitCode {
 
 // 個数・枚数の食材は、「1」と、買った単位から始める。グラム・ミリリットルの食材は、1つが何かを、こちらでは決められないので、数を空にする。
 // preferUnit：重さ・体積の単位を、その食材で最後に選んだ方（g か kg）にする（呼び出し側が、端末の記憶を渡す）。
+// stockUnit：在庫に残っている食材の、在庫の単位。あれば、その単位で聞く（ほかの単位では、在庫に入れられないことがある）。
 export function initialAmountDraft(
 	item: ShoppingItem,
 	preferUnit: (unit: string) => string = (unit) => unit,
+	stockUnit: StockUnit | null = null,
 ): AmountDraft {
-	const code = defaultUnitCode(item);
+	if (stockUnit?.stockUnitCode === "count") {
+		return {
+			quantityText:
+				stockUnit.stockUnitLabel === item.unitLabel?.trim() ? "1" : "",
+			...toUnitChoice(stockUnit.stockUnitLabel),
+			isPresence: false,
+		};
+	}
+
+	const code = stockUnit?.stockUnitCode ?? defaultUnitCode(item);
 
 	if (code === "count") {
 		return {
