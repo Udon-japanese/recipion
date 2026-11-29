@@ -11,10 +11,15 @@ export function resolveInventoryItemCategory(item: {
 	return item.categoryId ?? inferItemCategory(item.name);
 }
 
-// カテゴリから決まる保存方法（冷凍食品・アイスは冷凍）。決まらなければ null。
+// カテゴリから決まる保存方法（冷凍食品・アイスは冷凍、日用品は常温）。決まらなければ null。
 // 冷凍のパプリカのように、カタログの保存方法（冷蔵）と違うものを、カテゴリで見分ける。
+// 日用品は、保存方法が決まらないと、在庫の画面で冷蔵室に入ってしまう。
 export function storageForCategory(
 	categoryId: ItemCategoryId | null,
 ): InventoryStorage | null {
-	return categoryId === "frozen" ? "freezer" : null;
+	if (categoryId === "frozen") {
+		return "freezer";
+	}
+
+	return categoryId === "household" ? "room" : null;
 }
