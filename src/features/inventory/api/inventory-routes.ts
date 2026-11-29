@@ -145,6 +145,7 @@ export function createInventoryRoutes(
 						await recordInventoryPurchase(purchase, {
 							inventoryItemResolver: repository,
 							inventoryAdjustmentRepository: repository,
+							inventoryItemManagementRepository: repository,
 						}),
 						200,
 					);

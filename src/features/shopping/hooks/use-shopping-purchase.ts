@@ -19,6 +19,7 @@ import {
 	type InventoryLotInput,
 	toDateString,
 } from "#/features/inventory/domain/inventory-lot";
+import { useCachedInventoryItems } from "#/features/inventory/hooks/use-cached-inventory-items";
 import { useExpiryEstimateLevel } from "#/features/inventory/hooks/use-expiry-estimate-level";
 import { useIngredientExpiryDefaults } from "#/features/inventory/hooks/use-ingredient-expiry-defaults";
 import { getLearnedRemainingDays } from "#/features/inventory/infrastructure/expiry-hints-storage";
@@ -40,6 +41,10 @@ import {
 	type ShoppingItem,
 	updateShoppingItem,
 } from "../domain/shopping-item";
+import {
+	findStockedUnit,
+	findUnconvertibleStockUnit,
+} from "../domain/stock-unit-mismatch";
 import type {
 	ConfirmCheckedShoppingItemsPurchaseResult,
 	ConfirmShoppingPurchasesOptions,
@@ -156,6 +161,7 @@ export function useShoppingPurchase({
 	const today = useMemo(() => toDateString(new Date()), []);
 	const [expiryEstimateLevel] = useExpiryEstimateLevel();
 	const lookupIngredientDefaults = useIngredientExpiryDefaults(ownerScope);
+	const inventoryItems = useCachedInventoryItems(ownerScope);
 
 	const checkedItemCount = items.filter(
 		(item) => item.status === "checked",
@@ -169,6 +175,17 @@ export function useShoppingPurchase({
 		(reviewItem) =>
 			items.find((item) => item.id === reviewItem.id) ?? reviewItem,
 	);
+
+	// 量を聞く商品のうち、在庫に残っている食材の、在庫の単位（その単位で聞く理由を見せる）。
+	const stockUnitLabels: Record<string, string> = {};
+
+	for (const item of conversionReviewItems) {
+		const stockUnit = findStockedUnit(item, inventoryItems);
+
+		if (stockUnit) {
+			stockUnitLabels[item.id] = stockUnit.stockUnitLabel;
+		}
+	}
 
 	// 期限の確認画面の、1商品分の初期値（目安の自動入力。設定がオフなら、種類の初期値だけ）。
 	function buildPrefillFor(
@@ -200,6 +217,15 @@ export function useShoppingPurchase({
 		return lotsByItemId;
 	}
 
+	// 量を聞くときの初期の入力。在庫に残っている食材は、在庫の単位で聞く。
+	function initialDraftFor(item: ShoppingItem): AmountDraft {
+		return initialAmountDraft(
+			item,
+			(unit) => preferMeasureUnit(item.name, unit),
+			findStockedUnit(item, inventoryItems),
+		);
+	}
+
 	// 「チェック済みを購入確定」：在庫換算が足りない商品があれば、先に、量を聞く画面を出す。なければ、そのまま確定する。
 	function requestPurchase() {
 		if (!ownerScope) {
@@ -210,12 +236,14 @@ export function useShoppingPurchase({
 		setConversionErrors({});
 
 		// 換算が未設定の項目に、量を聞く（g・kg・ml・l で買うものは、聞かずに、確定のときにその単位で入る）。
-		const missingItems = checkedTrackedItems.filter(needsConversionQuestion);
+		// 換算があっても、残っている在庫の単位に直せない項目（在庫は g、1本で買った、など）は、在庫の単位で聞く。
+		const missingItems = checkedTrackedItems.filter(
+			(item) =>
+				needsConversionQuestion(item) ||
+				findUnconvertibleStockUnit(item, inventoryItems) !== null,
+		);
 		const drafts = Object.fromEntries(
-			missingItems.map((item) => [
-				item.id,
-				initialAmountDraft(item, (unit) => preferMeasureUnit(item.name, unit)),
-			]),
+			missingItems.map((item) => [item.id, initialDraftFor(item)]),
 		);
 
 		setReviewItems(missingItems);
@@ -264,10 +292,20 @@ export function useShoppingPurchase({
 			}
 
 			try {
-				configurations.push({
-					item,
-					configuration: buildAmountConfiguration(item, draft),
-				});
+				const configuration = buildAmountConfiguration(item, draft);
+				const stockUnit = findUnconvertibleStockUnit(
+					{ ...item, quantity: configuration.quantity },
+					inventoryItems,
+					configuration.inventoryConversion,
+				);
+
+				if (stockUnit) {
+					errors[item.id] =
+						`在庫は${stockUnit.stockUnitLabel}で数えています。${stockUnit.stockUnitLabel}で入れてください`;
+					continue;
+				}
+
+				configurations.push({ item, configuration });
 			} catch (error) {
 				errors[item.id] = describeAmountDraftError(error);
 			}
@@ -344,12 +382,7 @@ export function useShoppingPurchase({
 				setReviewItems(result.items);
 				setAmountDrafts(
 					Object.fromEntries(
-						result.items.map((item) => [
-							item.id,
-							initialAmountDraft(item, (unit) =>
-								preferMeasureUnit(item.name, unit),
-							),
-						]),
+						result.items.map((item) => [item.id, initialDraftFor(item)]),
 					),
 				);
 				setConversionErrors({});
@@ -401,6 +434,8 @@ export function useShoppingPurchase({
 		},
 		conversionDrafts,
 		conversionErrors,
+		// 量を聞く商品のうち、在庫に残っている食材の、在庫の単位（その単位で聞く理由を見せる）。
+		stockUnitLabels,
 		changeAmountDraft: (itemId: string, draft: AmountDraft) =>
 			setAmountDrafts((current) => ({ ...current, [itemId]: draft })),
 		requestPurchase,

@@ -44,6 +44,27 @@ describe("initialAmountDraft", () => {
 			initialAmountDraft(chicken, (unit) => (unit === "g" ? "kg" : unit)),
 		).toMatchObject({ unit: "kg" });
 	});
+
+	it("在庫に残っている食材は、在庫の単位で聞く（在庫は g で、1本で買った、など）", () => {
+		const chili = buildShoppingItem({
+			name: "普通の唐辛子",
+			unitLabel: "本",
+			inventoryConversion: null,
+		});
+
+		expect(
+			initialAmountDraft(chili, undefined, {
+				stockUnitCode: "g",
+				stockUnitLabel: "g",
+			}),
+		).toMatchObject({ quantityText: "", unit: "g" });
+		expect(
+			initialAmountDraft(chili, undefined, {
+				stockUnitCode: "count",
+				stockUnitLabel: "袋",
+			}),
+		).toMatchObject({ quantityText: "", unit: "袋" });
+	});
 });
 
 describe("buildAmountConfiguration", () => {

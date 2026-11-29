@@ -9,7 +9,10 @@ export const inventoryUnitCodeSchema = v.picklist(
 
 export type InventoryUnitCode = v.InferOutput<typeof inventoryUnitCodeSchema>;
 
-type StockUnit = { stockUnitCode: InventoryUnitCode; stockUnitLabel: string };
+export type StockUnit = {
+	stockUnitCode: InventoryUnitCode;
+	stockUnitLabel: string;
+};
 
 // 同じ在庫の単位か。g・ml は種類だけ、個数は呼び名まで比べる（個と袋は別の単位）。
 export function isSameStockUnit(a: StockUnit, b: StockUnit): boolean {

@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import type { InventoryAdjustmentRepository } from "./inventory-adjustment-repository";
+import type { InventoryItemManagementRepository } from "./inventory-item-management-repository";
 import type { InventoryItemResolver } from "./inventory-item-resolver";
 import { recordInventoryPurchase } from "./record-inventory-purchase";
+
+// 在庫の単位を変えない場面で渡す。
+const inventoryItemManagementRepository = {
+	changeStockUnit: vi.fn(),
+} satisfies Pick<InventoryItemManagementRepository, "changeStockUnit">;
 
 describe("recordInventoryPurchase", () => {
 	it("食材と在庫項目を確保して購入数量を加算する", async () => {
@@ -39,6 +45,7 @@ describe("recordInventoryPurchase", () => {
 			{
 				inventoryItemResolver,
 				inventoryAdjustmentRepository,
+				inventoryItemManagementRepository,
 			},
 		);
 
@@ -110,7 +117,11 @@ describe("recordInventoryPurchase", () => {
 				stockQuantityPerInputUnit: 1,
 				lot: { storage: "fridge" },
 			},
-			{ inventoryItemResolver, inventoryAdjustmentRepository },
+			{
+				inventoryItemResolver,
+				inventoryAdjustmentRepository,
+				inventoryItemManagementRepository,
+			},
 		);
 
 		expect(inventoryAdjustmentRepository.applyAdjustment).toHaveBeenCalledWith(
@@ -125,6 +136,7 @@ describe("recordInventoryPurchase", () => {
 			stockUnitCode: "count" | "g" | "ml";
 			stockUnitLabel: string;
 			trackingMode?: "exact" | "estimated" | "presence";
+			quantity?: number;
 		}) {
 			const applyAdjustment = vi.fn().mockResolvedValue({
 				status: "applied",
@@ -133,8 +145,22 @@ describe("recordInventoryPurchase", () => {
 				lots: [],
 			});
 
+			const changeStockUnit = vi.fn(
+				async (command: {
+					stockUnitCode: "count" | "g" | "ml";
+					stockUnitLabel: string;
+				}) => ({
+					inventoryItemId: "inv",
+					stockUnitCode: command.stockUnitCode,
+					stockUnitLabel: command.stockUnitLabel,
+					quantity: 0,
+					lots: [],
+				}),
+			);
+
 			return {
 				applyAdjustment,
+				changeStockUnit,
 				dependencies: {
 					inventoryItemResolver: {
 						resolveOrCreateInventoryItem: vi.fn().mockResolvedValue({
@@ -149,6 +175,7 @@ describe("recordInventoryPurchase", () => {
 					inventoryAdjustmentRepository: {
 						applyAdjustment,
 					} satisfies InventoryAdjustmentRepository,
+					inventoryItemManagementRepository: { changeStockUnit },
 				},
 			};
 		}
@@ -199,16 +226,52 @@ describe("recordInventoryPurchase", () => {
 			);
 		});
 
-		it("換算できないときは、足さずに失敗にする（数量を狂わせない）", async () => {
-			const { dependencies, applyAdjustment } = setup({
+		it("在庫が残っていて換算できないときは、足さずに失敗にする（数量を狂わせない）", async () => {
+			const { dependencies, applyAdjustment, changeStockUnit } = setup({
 				stockUnitCode: "ml",
 				stockUnitLabel: "ml",
+				quantity: 200,
 			});
 
 			await expect(
 				recordInventoryPurchase(gramsPurchase, dependencies),
 			).rejects.toThrow("換算できません");
+			expect(changeStockUnit).not.toHaveBeenCalled();
 			expect(applyAdjustment).not.toHaveBeenCalled();
+		});
+
+		// g で登録して使い切った、カタログにない食材を、本で買ったとき。
+		it("在庫が空で換算できないときは、在庫の単位を買った単位に変えて、そのまま足す", async () => {
+			const { dependencies, applyAdjustment, changeStockUnit } = setup({
+				stockUnitCode: "g",
+				stockUnitLabel: "g",
+			});
+
+			await recordInventoryPurchase(
+				{
+					...gramsPurchase,
+					ingredientName: "普通の唐辛子",
+					stockUnitCode: "count",
+					stockUnitLabel: "本",
+					inputQuantity: 2,
+					inputUnitCode: "本",
+					stockQuantityPerInputUnit: 1,
+				},
+				dependencies,
+			);
+
+			expect(changeStockUnit).toHaveBeenCalledWith({
+				inventoryItemId: "inv",
+				stockUnitCode: "count",
+				stockUnitLabel: "本",
+			});
+			expect(applyAdjustment).toHaveBeenCalledWith(
+				expect.objectContaining({
+					inputQuantity: 2,
+					inputUnitCode: "本",
+					stockQuantityPerInputUnit: 1,
+				}),
+			);
 		});
 
 		// 在庫で決めた「1袋＝6枚」（在庫が袋）が、買い物メモの記憶になったもの。枚を袋に直さず、買った袋の数を足す。
@@ -288,6 +351,7 @@ describe("recordInventoryPurchase", () => {
 						}),
 					},
 					inventoryAdjustmentRepository: { applyAdjustment },
+					inventoryItemManagementRepository,
 				},
 			);
 
