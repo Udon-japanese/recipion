@@ -135,6 +135,26 @@ describe("buildInventoryFridge", () => {
 
 	it.each([
 		{
+			name: "保存方法のないロットは、机の上",
+			lotStorage: null,
+			zone: "table",
+		},
+		{ name: "ロットの保存方法が優先", lotStorage: "fridge", zone: "fridge" },
+	] as const)("カテゴリが日用品：$name", ({ lotStorage, zone }) => {
+		const items = [
+			buildInventoryListItem({
+				inventoryItemId: "a",
+				name: "ティッシュ",
+				categoryId: "household",
+				lots: [lot({ id: "a1", storage: lotStorage })],
+			}),
+		];
+
+		expect(tilesOf(items, zone).map((t) => t.inventoryItemId)).toEqual(["a"]);
+	});
+
+	it.each([
+		{
 			name: "量のあるロットのうち、いちばん新しく入れた日時",
 			lots: [
 				lot({ id: "x1", createdAt: "2026-10-12T00:00:00.000Z" }),

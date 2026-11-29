@@ -61,6 +61,7 @@ describe("buildExpiryPrefill", () => {
 		{ categoryId: null, expected: { storage: "", expiresOn: "2026-10-12" } },
 		// 冷凍のパプリカに、冷蔵の日持ち（7日）を付けない（冷凍の日数はカタログにないので、空）。
 		{ categoryId: "frozen", expected: { storage: "freezer", expiresOn: "" } },
+		{ categoryId: "household", expected: { storage: "room" } },
 	] as const)(
 		"カテゴリ $categoryId のパプリカは、保存方法 $expected.storage",
 		({ categoryId, expected }) => {
