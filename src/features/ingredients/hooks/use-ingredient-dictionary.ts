@@ -76,10 +76,12 @@ export function useIngredientDictionary(
 
 // 辞書と、辞書を書き換える操作（材料を「管理しない」にする・「もしかして」の統合）。
 // 送ったあと、辞書を読み直す（その辞書で、行の表示が変わる）。ゲストは、操作が undefined。
+// reload は、在庫に入れたあと（サーバーが辞書に足す）に呼ぶ。入れた材料が、開いたままの画面の補完に出るように。
 export function useIngredientDictionaryWithActions(
 	ownerScope: InventoryPurchaseOwnerScope | null,
 ): {
 	dictionary: IngredientDictionary | undefined;
+	reload: () => void;
 	markUnmanaged: ((ingredientName: string) => Promise<void>) | undefined;
 	mergeNames:
 		| ((sourceName: string, targetName: string) => Promise<void>)
@@ -87,6 +89,7 @@ export function useIngredientDictionaryWithActions(
 } {
 	const [reloadKey, setReloadKey] = useState(0);
 	const dictionary = useIngredientDictionary(ownerScope, { reloadKey });
+	const reload = useCallback(() => setReloadKey((current) => current + 1), []);
 	const send = useCallback(
 		async (command: IngredientDictionaryCommand) => {
 			if (!ownerScope || ownerScope === "guest") {
@@ -97,9 +100,9 @@ export function useIngredientDictionaryWithActions(
 				expectedUserId: userIdOfOwnerScope(ownerScope),
 				command,
 			});
-			setReloadKey((current) => current + 1);
+			reload();
 		},
-		[ownerScope],
+		[ownerScope, reload],
 	);
 	const markUnmanaged = useCallback(
 		(ingredientName: string) =>
@@ -115,6 +118,7 @@ export function useIngredientDictionaryWithActions(
 
 	return {
 		dictionary,
+		reload,
 		markUnmanaged: isLoggedIn ? markUnmanaged : undefined,
 		mergeNames: isLoggedIn ? mergeNames : undefined,
 	};
