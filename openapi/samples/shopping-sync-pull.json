@@ -1,0 +1,110 @@
+{
+  "records": [
+    {
+      "kind": "item",
+      "id": "item-1",
+      "deleted": false,
+      "data": {
+        "id": "item-1",
+        "name": "卵",
+        "quantity": 1,
+        "unitLabel": "パック",
+        "inventoryConversion": {
+          "inputUnitCode": "pack",
+          "stockUnitCode": "count",
+          "stockUnitLabel": "個",
+          "stockQuantityPerInputUnit": 10,
+          "trackingMode": "exact"
+        },
+        "categoryId": "eggs",
+        "categoryAssignment": "automatic",
+        "storeId": "store-1",
+        "branchId": null,
+        "branchSide": null,
+        "status": "pending",
+        "sortOrder": 0,
+        "createdAt": "2026-11-30T00:00:00.000Z",
+        "updatedAt": "2026-11-30T00:00:00.000Z"
+      },
+      "version": 1
+    },
+    {
+      "kind": "store",
+      "id": "store-1",
+      "deleted": false,
+      "data": {
+        "id": "store-1",
+        "name": "近所のスーパー",
+        "sortOrder": 0,
+        "createdAt": "2026-11-30T00:00:00.000Z"
+      },
+      "version": 2
+    },
+    {
+      "kind": "branch",
+      "id": "branch-1",
+      "deleted": false,
+      "data": {
+        "id": "branch-1",
+        "condition": "鶏もも肉が安ければ",
+        "thenLabel": "鶏もも肉",
+        "elseLabel": null,
+        "sortOrder": 1,
+        "createdAt": "2026-11-30T00:00:00.000Z"
+      },
+      "version": 3
+    },
+    {
+      "kind": "storeDefault",
+      "id": "卵",
+      "deleted": false,
+      "data": {
+        "nameKey": "卵",
+        "storeId": "store-1"
+      },
+      "version": 4
+    },
+    {
+      "kind": "conversionMemory",
+      "id": "卵\u0000パック",
+      "deleted": false,
+      "data": {
+        "key": "卵\u0000パック",
+        "nameKey": "卵",
+        "unitLabel": "パック",
+        "inventoryConversion": {
+          "inputUnitCode": "pack",
+          "stockUnitCode": "count",
+          "stockUnitLabel": "個",
+          "stockQuantityPerInputUnit": 10,
+          "trackingMode": "exact"
+        },
+        "usedAt": 1
+      },
+      "version": 5
+    },
+    {
+      "kind": "itemMemory",
+      "id": "卵",
+      "deleted": false,
+      "data": {
+        "nameKey": "卵",
+        "quantity": 1,
+        "unitLabel": "パック",
+        "categoryId": null,
+        "categoryAssignment": null,
+        "usedAt": 1
+      },
+      "version": 6
+    },
+    {
+      "kind": "store",
+      "id": "store-2",
+      "deleted": true,
+      "data": null,
+      "version": 7
+    }
+  ],
+  "cursor": 7,
+  "hasMore": false
+}

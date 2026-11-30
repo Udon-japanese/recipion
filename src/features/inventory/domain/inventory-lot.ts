@@ -127,6 +127,12 @@ const plainInputUnitCodes: ReadonlySet<string> = new Set([
 	"cc",
 ]);
 
+// 換算のコードのうち、呼び名ではないもの（個数の総称・単位を書かなかった印）の表し方。
+const inputUnitCodeLabels: Readonly<Record<string, string>> = {
+	count: "個",
+	unit: "つ",
+};
+
 /**
  * 買った単位と換算から、ロットに残す換算を決める。
  * - 玉・袋・パック・個などの単位で、1単位が何g・何個などかを持つものだけ。g・ml・kg・l そのもので買ったときは、なし。
@@ -140,7 +146,7 @@ export function toPurchaseUnit(input: {
 	quantityUnitLabel: string;
 }): InventoryLotPurchaseUnit | null {
 	const code = input.inputUnitCode.trim();
-	const label = code === "count" ? "個" : code === "unit" ? "つ" : code;
+	const label = inputUnitCodeLabels[code] ?? code;
 	const quantityUnitLabel = input.quantityUnitLabel.trim();
 
 	if (

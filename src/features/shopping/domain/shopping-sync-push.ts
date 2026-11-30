@@ -27,10 +27,37 @@ export type StoredShoppingRecord = ShoppingSyncRecord & {
 
 export type VersionedShoppingRecord = ShoppingSyncRecord & { version: number };
 
-export type ShoppingPushResult =
-	| { status: "applied"; version: number }
+const versionSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
+
+// サーバーにある1行（版つき）の形。API の応答に使う。
+export const versionedShoppingRecordSchema = v.intersect([
+	shoppingSyncRecordSchema,
+	v.object({ version: versionSchema }),
+]);
+
+// 送った1行の結果の形。
+export const shoppingPushResultSchema = v.variant("status", [
+	v.object({ status: v.literal("applied"), version: versionSchema }),
 	// 別の端末が先に変えていた。サーバーの行（current）を残し、端末の変更は当てない。
-	| { status: "conflict"; current: VersionedShoppingRecord };
+	v.object({
+		status: v.literal("conflict"),
+		current: versionedShoppingRecordSchema,
+	}),
+]);
+
+export type ShoppingPushResult = v.InferOutput<typeof shoppingPushResultSchema>;
+
+// push の応答の形（結果は、送った順）。
+export const shoppingPushResponseSchema = v.object({
+	results: v.array(shoppingPushResultSchema),
+});
+
+// pull の応答の形（受け取り済みの版より新しい行の1ページ）。
+export const shoppingSyncPageSchema = v.object({
+	records: v.array(versionedShoppingRecordSchema),
+	cursor: versionSchema,
+	hasMore: v.boolean(),
+});
 
 export const maxUnackedChangeIds = 5;
 

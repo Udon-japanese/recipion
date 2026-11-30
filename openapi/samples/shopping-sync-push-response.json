@@ -1,0 +1,49 @@
+{
+  "results": [
+    {
+      "status": "applied",
+      "version": 8
+    },
+    {
+      "status": "conflict",
+      "current": {
+        "kind": "item",
+        "id": "item-1",
+        "deleted": false,
+        "data": {
+          "id": "item-1",
+          "name": "卵",
+          "quantity": 1,
+          "unitLabel": "パック",
+          "inventoryConversion": {
+            "inputUnitCode": "pack",
+            "stockUnitCode": "count",
+            "stockUnitLabel": "個",
+            "stockQuantityPerInputUnit": 10,
+            "trackingMode": "exact"
+          },
+          "categoryId": "eggs",
+          "categoryAssignment": "automatic",
+          "storeId": "store-1",
+          "branchId": null,
+          "branchSide": null,
+          "status": "pending",
+          "sortOrder": 0,
+          "createdAt": "2026-11-30T00:00:00.000Z",
+          "updatedAt": "2026-11-30T00:00:00.000Z"
+        },
+        "version": 1
+      }
+    },
+    {
+      "status": "conflict",
+      "current": {
+        "kind": "store",
+        "id": "store-2",
+        "deleted": true,
+        "data": null,
+        "version": 7
+      }
+    }
+  ]
+}

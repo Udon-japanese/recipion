@@ -56,8 +56,11 @@ function InventoryPage() {
 	const ownerScope = useOwnerScope();
 	const [expiryEstimateLevel] = useExpiryEstimateLevel();
 	// 自分の食材辞書（期限の初期値の照合と、名前の補完に使う）。
-	const { dictionary, mergeNames } =
-		useIngredientDictionaryWithActions(ownerScope);
+	const {
+		dictionary,
+		reload: reloadDictionary,
+		mergeNames,
+	} = useIngredientDictionaryWithActions(ownerScope);
 	const lookupIngredientDefaults = useIngredientExpiryDefaults(
 		ownerScope,
 		dictionary,
@@ -214,11 +217,12 @@ function InventoryPage() {
 
 			if (result.syncedCount > 0) {
 				setInventoryRefreshKey((currentKey) => currentKey + 1);
+				reloadDictionary();
 			}
 
 			return result;
 		},
-		[],
+		[reloadDictionary],
 	);
 
 	const registerInventoryItem = useCallback(
@@ -227,12 +231,15 @@ function InventoryPage() {
 				throw new Error("在庫に登録できるユーザーではありません");
 			}
 
-			return inventoryApi.registerInventoryItem({
+			const result = await inventoryApi.registerInventoryItem({
 				...input,
 				expectedUserId: userIdOfOwnerScope(ownerScope),
 			});
+			reloadDictionary();
+
+			return result;
 		},
-		[ownerScope],
+		[ownerScope, reloadDictionary],
 	);
 
 	return (

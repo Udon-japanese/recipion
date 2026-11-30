@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type { IngredientDictionarySnapshot } from "../features/ingredients/application/ingredient-dictionary-cache";
+import { fixLegacyUnit } from "../features/ingredients/domain/input-unit-code";
 import type { InventoryCacheSnapshot } from "../features/inventory/application/inventory-cache-repository";
 import type {
 	InventoryPurchaseOutboxEntry,
@@ -63,6 +64,12 @@ export type ShoppingSyncVersionRecord = {
 	version: number;
 	// 送ったが、返事を受け取れなかった変更（届いていたら、その変更の上に、次の変更を当ててよい）。
 	unackedChangeIds: string[];
+};
+
+// 換算を持つ行（買い物メモの項目・換算の記憶）のうち、version 9 の upgrade で見る欄。
+type ConvertedRow = {
+	unitLabel: string | null;
+	inventoryConversion?: ShoppingItemInventoryConversion | null;
 };
 
 export class LocalDatabase extends Dexie {
@@ -176,6 +183,49 @@ export class LocalDatabase extends Dexie {
 		this.version(7).stores({
 			scopedShoppingItemMemories: "[ownerScope+nameKey], ownerScope",
 		});
+		// version 8 は、単位名も英語の行（unitLabel が "pack"）を直せていなかった。直す処理は version 9 に移した（版は残す）。
+		this.version(8).stores({});
+		// 移行のため（2026-11-28）：以前のカタログのプリセットが入れた英語のコード（pack など）を、単位名と inputUnitCode から直す。
+		// 書き直した行には、同期の印が付くので、ログインした人はサーバーの写しも直る。直す行だけを書く（ほかの行を送り直さない）。
+		// 消す条件は docs/todo.md（消すのは upgrade だけ。version(9).stores({}) は残す）。
+		this.version(9)
+			.stores({})
+			.upgrade(async (transaction) => {
+				const fixedUnit = (row: ConvertedRow) =>
+					fixLegacyUnit({
+						unitLabel: row.unitLabel,
+						inputUnitCode: row.inventoryConversion?.inputUnitCode ?? null,
+					});
+				const fix = (row: ConvertedRow) => {
+					const fixed = fixedUnit(row);
+
+					if (!fixed) {
+						return;
+					}
+
+					row.unitLabel = fixed.unitLabel;
+
+					if (row.inventoryConversion && fixed.inputUnitCode !== null) {
+						row.inventoryConversion = {
+							...row.inventoryConversion,
+							inputUnitCode: fixed.inputUnitCode,
+						};
+					}
+				};
+
+				await Promise.all([
+					transaction
+						.table<ShoppingItemRecord>("shoppingItems")
+						.filter((row) => fixedUnit(row) !== null)
+						.modify(fix),
+					transaction
+						.table<ScopedShoppingConversionMemoryRecord>(
+							"scopedShoppingConversionMemories",
+						)
+						.filter((row) => fixedUnit(row) !== null)
+						.modify(fix),
+				]);
+			});
 
 		// 買い物メモの行を書いたら、同じトランザクションで、送る印を付ける。
 		this.use(createShoppingSyncTrackingMiddleware());

@@ -1,10 +1,17 @@
 import { type Context, Hono } from "hono";
+import { describeRoute } from "hono-openapi";
 import * as v from "valibot";
 
 import type { ResolveSession } from "#/api/middleware/session";
+import {
+	errorResponses,
+	jsonResponse,
+	sessionErrorStatuses,
+} from "#/api/openapi";
 import { validate } from "#/api/validate";
 import { avatarSchema } from "#/features/avatar/domain/avatar";
 import type { ResolvedSession } from "#/integrations/better-auth/resolve-session";
+import { type Profile, profileSchema } from "../domain/profile";
 import type { MeOperations } from "./me-operations";
 
 export type MeRouteDependencies = {
@@ -32,8 +39,19 @@ export function createMeRoutes(dependencies: MeRouteDependencies) {
 	}
 
 	return new Hono()
-		.get("/profile", async (c) =>
-			c.json(await (await operationsFor(c)).getProfile(), 200),
+		.get(
+			"/profile",
+			describeRoute({
+				responses: {
+					200: jsonResponse("本人のプロフィール", profileSchema),
+					...errorResponses(...sessionErrorStatuses, 404),
+				},
+			}),
+			async (c) => {
+				const profile: Profile = await (await operationsFor(c)).getProfile();
+
+				return c.json(profile, 200);
+			},
 		)
 		.post("/profile", validate("json", updateProfileInputSchema), async (c) =>
 			c.json(

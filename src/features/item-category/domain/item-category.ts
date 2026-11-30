@@ -42,8 +42,9 @@ export function isItemCategoryId(value: string): value is ItemCategoryId {
 	return itemCategories.some((category) => category.id === value);
 }
 
-export const itemCategoryIdSchema = v.custom<ItemCategoryId>(
-	(input) => typeof input === "string" && isItemCategoryId(input),
+// 列挙（picklist）で書く。API の契約にも、取りうる値が出る。
+export const itemCategoryIdSchema = v.picklist(
+	itemCategories.map((category) => category.id),
 	"カテゴリを確認してください",
 );
 

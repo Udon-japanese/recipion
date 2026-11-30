@@ -7,7 +7,10 @@ import {
 	getDefaultStockUnitLabel,
 } from "#/features/ingredients/domain/ingredient-catalog";
 import { useIngredientDictionaryWithActions } from "#/features/ingredients/hooks/use-ingredient-dictionary";
-import { userIdOfOwnerScope } from "#/features/inventory/application/inventory-purchase-outbox";
+import {
+	type InventoryPurchaseOwnerScope,
+	userIdOfOwnerScope,
+} from "#/features/inventory/application/inventory-purchase-outbox";
 import { loadInventoryItemsWithCache } from "#/features/inventory/application/load-inventory-items-with-cache";
 import { PurchaseOutboxSync } from "#/features/inventory/components/purchase-outbox-sync";
 import { createDexieInventoryCacheRepository } from "#/features/inventory/infrastructure/dexie-inventory-cache-repository";
@@ -36,8 +39,26 @@ function ShoppingPage() {
 	const ownerScope = useShoppingOwnerScope();
 	const isLoggedIn = ownerScope !== null && ownerScope !== "guest";
 	// 自分の食材辞書（レシピから入れるときの照合と、名前の補完に使う）。ゲストは undefined。
-	const { dictionary, markUnmanaged, mergeNames } =
-		useIngredientDictionaryWithActions(ownerScope);
+	const {
+		dictionary,
+		reload: reloadDictionary,
+		markUnmanaged,
+		mergeNames,
+	} = useIngredientDictionaryWithActions(ownerScope);
+
+	// 購入を在庫に送れたら、在庫に入った材料が補完に出るよう、辞書を読み直す。
+	const syncPurchases = useCallback(
+		async (scope: InventoryPurchaseOwnerScope) => {
+			const result = await syncDexieInventoryPurchaseOutbox(scope);
+
+			if (result.syncedCount > 0) {
+				reloadDictionary();
+			}
+
+			return result;
+		},
+		[reloadDictionary],
+	);
 
 	// 自分のレシピの一覧（「レシピから入れる」で選ぶ）。
 	const listRecipes = useCallback(async () => {
@@ -93,8 +114,9 @@ function ShoppingPage() {
 				initialQuantity: 0,
 				markAsAvailable: true,
 			});
+			reloadDictionary();
 		},
-		[ownerScope],
+		[ownerScope, reloadDictionary],
 	);
 
 	// だれのメモかが決まるまでは、出さない（ゲストのメモを、一瞬でも見せない）。
@@ -111,13 +133,13 @@ function ShoppingPage() {
 					<>
 						<PurchaseOutboxSync
 							ownerScope={ownerScope}
-							syncPurchases={syncDexieInventoryPurchaseOutbox}
+							syncPurchases={syncPurchases}
 						/>
 						<GuestShoppingMemoAdoption ownerScope={ownerScope} />
 						<ShoppingSyncNotice ownerScope={ownerScope} />
 					</>
 				}
-				syncPurchases={syncDexieInventoryPurchaseOutbox}
+				syncPurchases={syncPurchases}
 				renderRecipePicker={
 					isLoggedIn
 						? (context: RecipePickerContext) => (
