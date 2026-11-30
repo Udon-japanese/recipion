@@ -32,6 +32,9 @@ export function isErrorCode(value: unknown): value is ErrorCode {
 
 export type ErrorStatus = (typeof errorCodeStatuses)[ErrorCode];
 
+export const errorCodes: ErrorCode[] =
+	Object.keys(errorCodeStatuses).filter(isErrorCode);
+
 export function statusForErrorCode(code: ErrorCode): ErrorStatus {
 	return errorCodeStatuses[code];
 }

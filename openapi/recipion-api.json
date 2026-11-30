@@ -1,0 +1,1143 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "recipion API",
+    "description": "Development documentation",
+    "version": "1"
+  },
+  "components": {
+    "schemas": {
+      "VersionedShoppingRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ShoppingSyncRecord"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "version"
+            ]
+          }
+        ]
+      },
+      "ShoppingPushResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "applied"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "status",
+              "version"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "conflict"
+              },
+              "current": {
+                "$ref": "#/components/schemas/VersionedShoppingRecord"
+              }
+            },
+            "required": [
+              "status",
+              "current"
+            ]
+          }
+        ]
+      },
+      "ShoppingPushResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingPushResult"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "ShoppingSyncPage": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionedShoppingRecord"
+            }
+          },
+          "cursor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "records",
+          "cursor",
+          "hasMore"
+        ]
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "handle"
+        ]
+      },
+      "ClientMeta": {
+        "type": "object",
+        "properties": {
+          "minimumClientVersions": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "android",
+                "ios",
+                "web"
+              ],
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "minimumClientVersions"
+        ]
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "enum": [
+                  "AUTH_REQUIRED",
+                  "ACCOUNT_SUSPENDED",
+                  "ACCOUNT_CHANGED",
+                  "FORBIDDEN",
+                  "NOT_FOUND",
+                  "CONFLICT",
+                  "INVALID_INPUT",
+                  "PUBLICATION_REFUSED",
+                  "RATE_LIMITED",
+                  "CLIENT_UPDATE_REQUIRED",
+                  "INTERNAL"
+                ],
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ItemCategoryId": {
+        "enum": [
+          "produce",
+          "chilled",
+          "household",
+          "meat",
+          "seafood",
+          "dairy",
+          "eggs",
+          "pantry",
+          "frozen",
+          "snacks",
+          "staples",
+          "beverages",
+          "deli",
+          "bakery",
+          "other"
+        ],
+        "type": "string"
+      },
+      "InventoryTrackingMode": {
+        "enum": [
+          "exact",
+          "estimated",
+          "presence"
+        ],
+        "type": "string"
+      },
+      "InventoryConversion": {
+        "type": "object",
+        "properties": {
+          "inputUnitCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stockUnitCode": {
+            "enum": [
+              "count",
+              "g",
+              "ml"
+            ],
+            "type": "string"
+          },
+          "stockUnitLabel": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stockQuantityPerInputUnit": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "trackingMode": {
+            "$ref": "#/components/schemas/InventoryTrackingMode"
+          },
+          "isApproximate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "inputUnitCode",
+          "stockUnitCode",
+          "stockUnitLabel",
+          "stockQuantityPerInputUnit",
+          "trackingMode"
+        ]
+      },
+      "ShoppingItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "unitLabel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inventoryConversion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InventoryConversion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoryId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemCategoryId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoryAssignment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "automatic",
+                  "manual"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "branchId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "branchSide": {
+            "anyOf": [
+              {
+                "enum": [
+                  "condition",
+                  "then",
+                  "else"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "checked",
+              "purchased"
+            ],
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "quantity",
+          "unitLabel",
+          "inventoryConversion",
+          "categoryId",
+          "categoryAssignment",
+          "storeId",
+          "branchId",
+          "branchSide",
+          "status",
+          "sortOrder",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ShoppingStore": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sortOrder",
+          "createdAt"
+        ]
+      },
+      "ShoppingBranch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "condition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "thenLabel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "elseLabel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "condition",
+          "thenLabel",
+          "elseLabel",
+          "sortOrder",
+          "createdAt"
+        ]
+      },
+      "ShoppingStoreDefault": {
+        "type": "object",
+        "properties": {
+          "nameKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "storeId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "nameKey",
+          "storeId"
+        ]
+      },
+      "ShoppingConversionMemory": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "nameKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "unitLabel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inventoryConversion": {
+            "$ref": "#/components/schemas/InventoryConversion"
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "usedAt": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "key",
+          "nameKey",
+          "unitLabel",
+          "inventoryConversion",
+          "usedAt"
+        ]
+      },
+      "ShoppingItemMemory": {
+        "type": "object",
+        "properties": {
+          "nameKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "unitLabel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoryId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemCategoryId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoryAssignment": {
+            "anyOf": [
+              {
+                "enum": [
+                  "automatic",
+                  "manual"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usedAt": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "nameKey",
+          "quantity",
+          "unitLabel",
+          "categoryId",
+          "categoryAssignment",
+          "usedAt"
+        ]
+      },
+      "ShoppingSyncRecord": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "item",
+                  "store",
+                  "branch",
+                  "storeDefault",
+                  "conversionMemory",
+                  "itemMemory"
+                ],
+                "type": "string"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "deleted": {
+                "const": true
+              },
+              "data": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "deleted",
+              "data"
+            ]
+          },
+          {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "item"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/ShoppingItem"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "deleted",
+                  "data"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "store"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/ShoppingStore"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "deleted",
+                  "data"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "branch"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/ShoppingBranch"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "deleted",
+                  "data"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "storeDefault"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/ShoppingStoreDefault"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "deleted",
+                  "data"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "conversionMemory"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/ShoppingConversionMemory"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "deleted",
+                  "data"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "itemMemory"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "deleted": {
+                    "const": false
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/ShoppingItemMemory"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "deleted",
+                  "data"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "ShoppingPushRecord": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ShoppingSyncRecord"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "changeId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "baseVersion": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unackedChangeIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "maxItems": 5
+              }
+            },
+            "required": [
+              "changeId",
+              "baseVersion",
+              "unackedChangeIds"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/meta": {
+      "get": {
+        "operationId": "getApiV1Meta",
+        "responses": {
+          "200": {
+            "description": "API が受け付ける最も古い版",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientMeta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping/sync/push": {
+      "post": {
+        "operationId": "postApiV1ShoppingSyncPush",
+        "responses": {
+          "200": {
+            "description": "送った行の結果（送った順）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingPushResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "先に別の変更があった",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expectedUserId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "records": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ShoppingPushRecord"
+                    },
+                    "maxItems": 100
+                  }
+                },
+                "required": [
+                  "records"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shopping/sync/pull": {
+      "get": {
+        "operationId": "getApiV1ShoppingSyncPull",
+        "responses": {
+          "200": {
+            "description": "受け取り済みの版より新しい行",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingSyncPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "expectedUserId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,15}$"
+            },
+            "required": true
+          }
+        ]
+      }
+    },
+    "/api/v1/me/profile": {
+      "get": {
+        "operationId": "getApiV1MeProfile",
+        "responses": {
+          "200": {
+            "description": "本人のプロフィール",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見つからない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "postApiV1MeProfile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "handle": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "name",
+                  "handle"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    }
+  }
+}

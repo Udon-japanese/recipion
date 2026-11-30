@@ -1,3 +1,5 @@
+import * as v from "valibot";
+
 // 公開される名前（表示名）とハンドルの規則（純粋な関数）。
 
 // 新規ユーザーの、最初の表示名（メールアドレスの一部は、使わない）。
@@ -131,3 +133,11 @@ export function getDisplayNameErrorMessage(error: DisplayNameError): string {
 export function getHandleErrorMessage(error: HandleError): string {
 	return handleMessages[error];
 }
+
+// プロフィール（公開される名前とハンドル）。API の応答の形にも使う。
+export const profileSchema = v.object({
+	name: v.string(),
+	handle: v.string(),
+});
+
+export type Profile = v.InferOutput<typeof profileSchema>;

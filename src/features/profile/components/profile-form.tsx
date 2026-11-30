@@ -3,8 +3,8 @@ import { Button } from "#/components/button/button";
 import { useButtonAction } from "#/components/button/use-button-action";
 import { Field, TextInput } from "#/components/field/field";
 import { Note } from "#/components/note/note";
-import type { Profile } from "../application/profile-repository";
 import type { UpdateProfileResult } from "../application/update-profile";
+import type { Profile } from "../domain/profile";
 import {
 	displayNameMaxLength,
 	handleMaxLength,

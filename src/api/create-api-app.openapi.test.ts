@@ -1,0 +1,73 @@
+import { betterAuth } from "better-auth";
+import { bearer, emailOTP, openAPI } from "better-auth/plugins";
+import { generateSpecs } from "hono-openapi";
+import { describe, expect, it } from "vitest";
+
+import { createTestApiApp } from "#/api/testing/create-test-api-app";
+
+// 契約は、リポジトリの直下の openapi/ に置く（アプリが、ここから型を作る）。書き出し直しは `nr test -u`。
+const contractDirectory = "../../openapi";
+
+// アプリが使う API の入口（ほかの入口は、その機能をアプリに移すときに、応答の形を書いてから足す）。
+const usedApiPaths = [
+	"/api/v1/meta",
+	"/api/v1/shopping/sync/push",
+	"/api/v1/shopping/sync/pull",
+	"/api/v1/me/profile",
+];
+
+// アプリが使う Better Auth の入口。
+const usedAuthPaths = [
+	"/email-otp/send-verification-otp",
+	"/sign-in/email-otp",
+	"/get-session",
+	"/sign-out",
+];
+
+function toJsonFile(value: unknown): string {
+	return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+function pickPaths<Path>(
+	paths: Record<string, Path>,
+	used: readonly string[],
+): Record<string, Path> {
+	return Object.fromEntries(
+		Object.entries(paths).filter(([path]) => used.includes(path)),
+	);
+}
+
+describe("API の契約（OpenAPI）", () => {
+	it("書き出した契約が、今のルートと合っている", async () => {
+		const specs = await generateSpecs(createTestApiApp(), {
+			documentation: { info: { title: "recipion API", version: "1" } },
+			// 入力の誤りの 400 は、各ルートで ApiError の形を書く（自動で足される形は、実際の応答と違う）。
+			defaultValidationErrorResponse: false,
+		});
+		const paths = pickPaths(specs.paths, usedApiPaths);
+
+		expect(Object.keys(paths).sort()).toEqual([...usedApiPaths].sort());
+		await expect(toJsonFile({ ...specs, paths })).toMatchFileSnapshot(
+			`${contractDirectory}/recipion-api.json`,
+		);
+	});
+
+	it("書き出した Better Auth の契約が、今の版と合っている", async () => {
+		// 本番の設定には openAPI() を入れない（/api/auth/reference を公開しないため）。同じプラグインに足した、契約を出すためだけの設定。
+		const auth = betterAuth({
+			secret: "openapi-contract-test-secret-0000000000",
+			plugins: [
+				emailOTP({ sendVerificationOTP: async () => {} }),
+				bearer(),
+				openAPI(),
+			],
+		});
+		const schema = await auth.api.generateOpenAPISchema();
+		const paths = pickPaths(schema.paths, usedAuthPaths);
+
+		expect(Object.keys(paths).sort()).toEqual([...usedAuthPaths].sort());
+		await expect(toJsonFile({ ...schema, paths })).toMatchFileSnapshot(
+			`${contractDirectory}/better-auth.json`,
+		);
+	});
+});

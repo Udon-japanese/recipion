@@ -3,6 +3,7 @@ import { validator } from "hono-openapi";
 import type * as v from "valibot";
 
 import { errorResponse } from "#/api/error-response";
+import { openApiSchemaOptions } from "#/api/openapi";
 
 const INVALID_INPUT_MESSAGE = "送られた内容の形が正しくありません";
 
@@ -12,9 +13,14 @@ export function validate<
 	Schema extends v.GenericSchema,
 	Target extends keyof ValidationTargets,
 >(target: Target, schema: Schema, message: string = INVALID_INPUT_MESSAGE) {
-	return validator(target, schema, (result, c) => {
-		if (!result.success) {
-			return errorResponse(c, "INVALID_INPUT", message);
-		}
-	});
+	return validator(
+		target,
+		schema,
+		(result, c) => {
+			if (!result.success) {
+				return errorResponse(c, "INVALID_INPUT", message);
+			}
+		},
+		openApiSchemaOptions,
+	);
 }
