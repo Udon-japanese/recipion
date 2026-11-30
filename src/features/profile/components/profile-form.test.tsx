@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Profile } from "../application/profile-repository";
 import type { UpdateProfileResult } from "../application/update-profile";
+import type { Profile } from "../domain/profile";
 import { ProfileForm } from "./profile-form";
 
 afterEach(cleanup);

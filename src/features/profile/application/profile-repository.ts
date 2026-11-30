@@ -1,11 +1,6 @@
-// プロフィール（公開される名前とハンドル）の保存。呼び出すユーザー本人のものだけを扱う。
+import type { Profile } from "../domain/profile";
 
-export type Profile = {
-	// 表示名（公開される）。
-	name: string;
-	// ハンドル（公開される。一意）。
-	handle: string;
-};
+// プロフィール（公開される名前とハンドル）の保存。呼び出すユーザー本人のものだけを扱う。
 
 export type UpdateProfileInput = {
 	name: string;

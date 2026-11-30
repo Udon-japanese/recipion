@@ -1,7 +1,13 @@
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 
-import { type ErrorCode, statusForErrorCode } from "#/errors/error-codes";
+import * as v from "valibot";
+
+import {
+	type ErrorCode,
+	errorCodes,
+	statusForErrorCode,
+} from "#/errors/error-codes";
 import { hideInternalError } from "#/errors/hide-internal-error";
 import {
 	GENERIC_ERROR_MESSAGE,
@@ -9,9 +15,11 @@ import {
 } from "#/errors/user-facing-error";
 
 // API のエラーの応答の形。画面・アプリは code で見分け、message を表示に使う。
-export type ApiErrorBody = {
-	error: { code: ErrorCode; message: string };
-};
+export const apiErrorSchema = v.object({
+	error: v.object({ code: v.picklist(errorCodes), message: v.string() }),
+});
+
+export type ApiErrorBody = v.InferOutput<typeof apiErrorSchema>;
 
 export function errorResponse(
 	c: Context,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { Profile } from "../domain/profile";
 import type {
-	Profile,
 	ProfileRepository,
 	UpdateProfileInput,
 } from "./profile-repository";

@@ -1,9 +1,15 @@
 import { Hono } from "hono";
+import { describeRoute } from "hono-openapi";
+import type * as v from "valibot";
 
 import { errorResponse, toErrorResponse } from "#/api/error-response";
 import { clientVersionMiddleware } from "#/api/middleware/client-version";
 import { cookieSameOriginMiddleware } from "#/api/middleware/cookie-same-origin";
-import type { ClientPlatform } from "#/config/client-versions";
+import { errorResponses, jsonResponse } from "#/api/openapi";
+import {
+	type ClientPlatform,
+	clientMetaSchema,
+} from "#/config/client-versions";
 import {
 	type AdminRouteDependencies,
 	createAdminRoutes,
@@ -62,8 +68,21 @@ export type ApiDependencies = {
 export function createApiApp(dependencies: ApiDependencies) {
 	const v1 = new Hono()
 		// 最も古い版は、版の確認より先に登録する（古いアプリも、更新が要るかを確かめられるように）。
-		.get("/meta", (c) =>
-			c.json({ minimumClientVersions: dependencies.minimumClientVersions }),
+		.get(
+			"/meta",
+			describeRoute({
+				responses: {
+					200: jsonResponse("API が受け付ける最も古い版", clientMetaSchema),
+					...errorResponses(500),
+				},
+			}),
+			(c) => {
+				const meta: v.InferOutput<typeof clientMetaSchema> = {
+					minimumClientVersions: dependencies.minimumClientVersions,
+				};
+
+				return c.json(meta, 200);
+			},
 		)
 		.use(clientVersionMiddleware(dependencies.minimumClientVersions))
 		.use(cookieSameOriginMiddleware)
