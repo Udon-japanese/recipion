@@ -279,7 +279,7 @@ describe("RecipeList の「在庫で作れる」", () => {
 		expect(onActiveChange).toHaveBeenCalledWith(true);
 	});
 
-	it("絞り込んでいるとき、判定中はそう伝え、判定のあとは作れるレシピだけを出す", () => {
+	it("絞り込んでいるとき、判定中はそう伝え、判定のあとは作れるレシピだけを、冷凍で代用するものには印を付けて出す", () => {
 		const { rerender } = render(
 			<RecipeList
 				{...baseProps}
@@ -302,13 +302,24 @@ describe("RecipeList の「在庫で作れる」", () => {
 				makeableFilter={{
 					active: true,
 					onActiveChange: vi.fn(),
-					makeable: { status: "ready", publicIds: new Set(["b"]) },
+					makeable: {
+						status: "ready",
+						kinds: new Map([
+							["a", "stock"],
+							["b", "stand-in"],
+						]),
+					},
 				}}
 			/>,
 		);
 
-		expect(screen.getByText("ハンバーグ")).toBeInTheDocument();
-		expect(screen.queryByText("豚の生姜焼き")).toBeNull();
+		// 冷凍で代用すれば作れるレシピ（b）にだけ、印を付ける。
+		expect(screen.getAllByText("冷凍で代用")).toHaveLength(1);
+		const hamburgRow = screen
+			.getAllByRole("listitem")
+			.find((row) => row.textContent?.includes("ハンバーグ"));
+
+		expect(hamburgRow).toHaveTextContent("冷凍で代用");
 
 		rerender(
 			<RecipeList
@@ -316,7 +327,22 @@ describe("RecipeList の「在庫で作れる」", () => {
 				makeableFilter={{
 					active: true,
 					onActiveChange: vi.fn(),
-					makeable: { status: "ready", publicIds: new Set() },
+					makeable: { status: "ready", kinds: new Map([["b", "stock"]]) },
+				}}
+			/>,
+		);
+
+		expect(screen.getByText("ハンバーグ")).toBeInTheDocument();
+		expect(screen.queryByText("豚の生姜焼き")).toBeNull();
+		expect(screen.queryByText("冷凍で代用")).toBeNull();
+
+		rerender(
+			<RecipeList
+				{...baseProps}
+				makeableFilter={{
+					active: true,
+					onActiveChange: vi.fn(),
+					makeable: { status: "ready", kinds: new Map() },
 				}}
 			/>,
 		);

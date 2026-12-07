@@ -1,6 +1,9 @@
 import type { IngredientDictionary } from "#/features/ingredients/domain/ingredient-dictionary";
 import type { InventoryListItem } from "#/features/inventory/application/inventory-query-repository";
-import { canMakeWithStock } from "../domain/can-make-with-stock";
+import {
+	judgeMakeable,
+	type MakeableKind,
+} from "../domain/can-make-with-stock";
 import type { StandInMode } from "../domain/find-stand-ins";
 import {
 	findMissingIngredientLinks,
@@ -26,7 +29,7 @@ type FindMakeableRecipesInput = {
 };
 
 /**
- * 在庫で作れるレシピの publicId。量は、レシピに書いた量（人数は掛けない）。
+ * 在庫で作れるレシピ（publicId → 作れるしかた）。量は、レシピに書いた量（人数は掛けない）。
  * リンクした材料は、買い物メモへ入れるときと同じく、作り置きの在庫を先に使い、足りない分はリンク先の材料で判定する。
  * リンク先が見つからない・読めないレシピは、足りるか分からないので、作れるとはしない。
  */
@@ -36,7 +39,7 @@ export async function findMakeableRecipes({
 	loadOtherRecipe,
 	standInMode,
 	dictionary,
-}: FindMakeableRecipesInput): Promise<Set<string>> {
+}: FindMakeableRecipesInput): Promise<Map<string, MakeableKind>> {
 	const ownRecipes = new Map(
 		recipes.map((recipe) => [recipe.publicId, recipe]),
 	);
@@ -64,7 +67,7 @@ export async function findMakeableRecipes({
 	}
 
 	const madeStock = collectMadeRecipeStock(stockItems);
-	const makeable = new Set<string>();
+	const makeable = new Map<string, MakeableKind>();
 
 	for (const recipe of recipes) {
 		const flattened = flattenRecipeIngredients(recipe.ingredients);
@@ -99,8 +102,10 @@ export async function findMakeableRecipes({
 			dictionary,
 		});
 
-		if (canMakeWithStock(rows, (linked?.madeUses.length ?? 0) > 0)) {
-			makeable.add(recipe.publicId);
+		const kind = judgeMakeable(rows, (linked?.madeUses.length ?? 0) > 0);
+
+		if (kind) {
+			makeable.set(recipe.publicId, kind);
 		}
 	}
 
