@@ -14,6 +14,7 @@ import {
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
 import { publicRecipeTagLabel } from "../domain/recipe-tags";
 import { recipeVisibilityLabels } from "../domain/recipe-visibility-label";
+import type { MakeableRecipes } from "../hooks/use-makeable-recipes";
 import * as styles from "./recipe-list.css";
 import { RecipeSummaryRow } from "./recipe-summary-row";
 
@@ -29,6 +30,12 @@ type RecipeListProps = {
 	restoreKey?: string;
 	// 履歴の条件を、まだ読めない（画面が動き出す前）。その間は、一覧を描かない（全件が一瞬見えないように）。
 	isRestoring?: boolean;
+	// 「在庫で作れる」の絞り込み（履歴に持つ）。省略は、チップを出さない（ログインしていない、など）。
+	makeableFilter?: {
+		active: boolean;
+		onActiveChange: (active: boolean) => void;
+		makeable: MakeableRecipes;
+	};
 };
 
 // 自分のレシピの一覧と、画面の中での絞り込み（検索語・タグ）。
@@ -40,6 +47,7 @@ export function RecipeList({
 	onTagFiltersChange,
 	restoreKey = "",
 	isRestoring = false,
+	makeableFilter,
 }: RecipeListProps) {
 	const [searchText, setSearchText] = useState(query);
 	const [restoredFor, setRestoredFor] = useState(restoreKey);
@@ -68,7 +76,19 @@ export function RecipeList({
 			isSameOwnRecipeTagFilter(option.filter, filter),
 		),
 	);
-	const shownRecipes = filterOwnRecipes(recipes, searchText, activeTagFilters);
+	const isMakeableOnly = makeableFilter?.active === true;
+	const makeable = makeableFilter?.makeable;
+	const matchedRecipes = filterOwnRecipes(
+		recipes,
+		searchText,
+		activeTagFilters,
+	);
+	const shownRecipes =
+		isMakeableOnly && makeable?.status === "ready"
+			? matchedRecipes.filter((recipe) =>
+					makeable.publicIds.has(recipe.publicId),
+				)
+			: matchedRecipes;
 
 	function toggleTagFilter(filter: OwnRecipeTagFilter) {
 		onTagFiltersChange(
@@ -126,6 +146,19 @@ export function RecipeList({
 						/>
 					)}
 				</Field>
+				{makeableFilter ? (
+					<ChipGroup label="在庫で絞り込む">
+						<Chip
+							icon="inventory-box"
+							pressed={makeableFilter.active}
+							onClick={() =>
+								makeableFilter.onActiveChange(!makeableFilter.active)
+							}
+						>
+							在庫で作れる
+						</Chip>
+					</ChipGroup>
+				) : null}
 				{tagOptions.length > 0 ? (
 					<ChipGroup label="タグで絞り込む">
 						{tagOptions.map((option) => (
@@ -143,13 +176,27 @@ export function RecipeList({
 				) : null}
 			</search>
 
-			{shownRecipes.length === 0 ? (
+			{isMakeableOnly && makeable?.status === "loading" ? (
+				<output className={styles.empty}>
+					<Mascot size={64} motion="loop" />
+					在庫と比べています...
+				</output>
+			) : isMakeableOnly && makeable?.status === "error" ? (
 				<div className={styles.empty}>
 					<Mascot size={64} motion="still" />
 					<p className={styles.emptyText}>
-						{searchText.trim() === ""
-							? "選んだタグに合うレシピは見つかりませんでした。"
-							: `「${searchText.trim()}」に合うレシピは見つかりませんでした。`}
+						在庫と比べられませんでした。時間をおいて、もう一度お試しください。
+					</p>
+				</div>
+			) : shownRecipes.length === 0 ? (
+				<div className={styles.empty}>
+					<Mascot size={64} motion="still" />
+					<p className={styles.emptyText}>
+						{describeNoMatch(
+							searchText.trim(),
+							activeTagFilters.length > 0,
+							isMakeableOnly,
+						)}
 					</p>
 				</div>
 			) : (
@@ -177,4 +224,22 @@ export function RecipeList({
 			)}
 		</>
 	);
+}
+
+function describeNoMatch(
+	query: string,
+	hasTagFilters: boolean,
+	isMakeableOnly: boolean,
+): string {
+	if (query !== "") {
+		return `「${query}」に合うレシピは見つかりませんでした。`;
+	}
+
+	if (hasTagFilters && isMakeableOnly) {
+		return "選んだ条件に合うレシピは見つかりませんでした。";
+	}
+
+	return isMakeableOnly
+		? "在庫で作れるレシピは見つかりませんでした。"
+		: "選んだタグに合うレシピは見つかりませんでした。";
 }

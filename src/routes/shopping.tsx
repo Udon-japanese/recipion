@@ -11,10 +11,9 @@ import {
 	type InventoryPurchaseOwnerScope,
 	userIdOfOwnerScope,
 } from "#/features/inventory/application/inventory-purchase-outbox";
-import { loadInventoryItemsWithCache } from "#/features/inventory/application/load-inventory-items-with-cache";
 import { PurchaseOutboxSync } from "#/features/inventory/components/purchase-outbox-sync";
-import { createDexieInventoryCacheRepository } from "#/features/inventory/infrastructure/dexie-inventory-cache-repository";
 import * as inventoryApi from "#/features/inventory/infrastructure/inventory-api";
+import { loadOwnInventoryItems } from "#/features/inventory/infrastructure/load-own-inventory-items";
 import { syncDexieInventoryPurchaseOutbox } from "#/features/inventory/infrastructure/sync-dexie-inventory-purchase-outbox";
 import { RecipeToShoppingPicker } from "#/features/recipes/components/recipe-to-shopping-picker";
 import * as recipesApi from "#/features/recipes/infrastructure/recipes-api";
@@ -77,22 +76,10 @@ function ShoppingPage() {
 	);
 
 	// 在庫の一覧（通信できなければ、保存済みの一覧）。
-	const loadInventoryItems = useCallback(async () => {
-		if (!ownerScope || ownerScope === "guest") {
-			throw new Error("在庫を取得できるユーザーではありません");
-		}
-
-		const result = await loadInventoryItemsWithCache(
-			ownerScope,
-			() =>
-				inventoryApi.listInventoryItems({
-					expectedUserId: userIdOfOwnerScope(ownerScope),
-				}),
-			createDexieInventoryCacheRepository(),
-		);
-
-		return result.items;
-	}, [ownerScope]);
+	const loadInventoryItems = useCallback(
+		() => loadOwnInventoryItems(ownerScope),
+		[ownerScope],
+	);
 
 	// 塩・醤油のように、量を追わない食材を、「ある」で登録する。
 	const registerAvailable = useCallback(

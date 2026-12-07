@@ -14,6 +14,11 @@ export async function listRecipes() {
 	return readApiResponse(await recipes.$get());
 }
 
+// 自分のレシピすべての、材料とリンク（一覧の「在庫で作れる」の判定）。
+export async function listRecipeIngredientSources() {
+	return readApiResponse(await recipes.ingredients.$get());
+}
+
 export async function createRecipe(input: JsonOf<typeof recipes>) {
 	return readApiResponse(await recipes.$post({ json: input }));
 }
