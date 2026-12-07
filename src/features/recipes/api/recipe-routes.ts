@@ -133,6 +133,9 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 	return (
 		new Hono()
 			.get("/", async (c) => c.json(await (await operationsFor(c)).list(), 200))
+			.get("/ingredients", async (c) =>
+				c.json(await (await operationsFor(c)).listIngredientSources(), 200),
+			)
 			.post(
 				"/",
 				validate(

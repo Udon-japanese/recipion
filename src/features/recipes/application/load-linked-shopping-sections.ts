@@ -9,7 +9,7 @@ import {
 	type RecipeShoppingNeed,
 } from "../domain/plan-shopping-from-recipe";
 import { scaleRecipeNeed } from "../domain/scale-recipe-need";
-import type { RecipeDetail } from "./recipe-repository";
+import type { RecipeIngredientSource } from "./recipe-repository";
 
 export type LinkedShoppingSection = {
 	publicId: string;
@@ -61,7 +61,7 @@ const maxDepth = 3;
  */
 export async function loadLinkedShoppingSections(
 	needs: readonly RecipeShoppingNeed[],
-	loadRecipe: (publicId: string) => Promise<RecipeDetail | null>,
+	loadRecipe: (publicId: string) => Promise<RecipeIngredientSource | null>,
 	madeStock: ReadonlyMap<string, number> = new Map(),
 	// 元のレシピの人数を変えたときの割合（リンク先にも掛ける）。needs は、割合を掛ける前のもの。
 	ratio = 1,
@@ -75,7 +75,7 @@ export async function loadLinkedShoppingSections(
 	const entries = new Map<
 		string,
 		{
-			recipe: RecipeDetail;
+			recipe: RecipeIngredientSource;
 			resolved: RecipeShoppingNeed[];
 			ratio: number;
 		}
@@ -102,7 +102,7 @@ export async function loadLinkedShoppingSections(
 			let entry = entries.get(target.publicId);
 
 			if (!entry) {
-				let recipe: RecipeDetail | null;
+				let recipe: RecipeIngredientSource | null;
 
 				try {
 					recipe = await loadRecipe(target.publicId);
