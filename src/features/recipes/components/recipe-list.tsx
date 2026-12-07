@@ -83,12 +83,12 @@ export function RecipeList({
 		searchText,
 		activeTagFilters,
 	);
-	const shownRecipes =
-		isMakeableOnly && makeable?.status === "ready"
-			? matchedRecipes.filter((recipe) =>
-					makeable.publicIds.has(recipe.publicId),
-				)
-			: matchedRecipes;
+	// 絞り込んでいるときだけ、作れるしかた（冷凍で代用など）を行に出す。
+	const makeableKinds =
+		isMakeableOnly && makeable?.status === "ready" ? makeable.kinds : null;
+	const shownRecipes = makeableKinds
+		? matchedRecipes.filter((recipe) => makeableKinds.has(recipe.publicId))
+		: matchedRecipes;
 
 	function toggleTagFilter(filter: OwnRecipeTagFilter) {
 		onTagFiltersChange(
@@ -211,11 +211,16 @@ export function RecipeList({
 								name={recipe.name}
 								yieldText={recipe.yieldText}
 								extra={
-									recipe.visibility === "private" ? null : (
-										<Tag tone="soft">
-											{recipeVisibilityLabels[recipe.visibility]}
-										</Tag>
-									)
+									<>
+										{recipe.visibility === "private" ? null : (
+											<Tag tone="soft">
+												{recipeVisibilityLabels[recipe.visibility]}
+											</Tag>
+										)}
+										{makeableKinds?.get(recipe.publicId) === "stand-in" ? (
+											<Tag icon="zone-freezer">冷凍で代用</Tag>
+										) : null}
+									</>
 								}
 							/>
 						))}

@@ -4,11 +4,12 @@ import type { InventoryListItem } from "#/features/inventory/application/invento
 import { useStorageItem } from "#/local-storage/use-storage-item";
 import { findMakeableRecipes } from "../application/find-makeable-recipes";
 import type { RecipeIngredientSource } from "../application/recipe-repository";
+import type { MakeableKind } from "../domain/can-make-with-stock";
 import { standInModeItem } from "../infrastructure/stand-in-mode-storage";
 
 export type MakeableRecipes =
 	| { status: "loading" }
-	| { status: "ready"; publicIds: ReadonlySet<string> }
+	| { status: "ready"; kinds: ReadonlyMap<string, MakeableKind> }
 	| { status: "error" };
 
 type Loaded = {
@@ -82,8 +83,8 @@ export function useMakeableRecipes({
 			standInMode,
 			dictionary,
 		})
-			.then((publicIds) => {
-				if (isActive) setResult({ status: "ready", publicIds });
+			.then((kinds) => {
+				if (isActive) setResult({ status: "ready", kinds });
 			})
 			.catch(() => {
 				if (isActive) setResult({ status: "error" });
