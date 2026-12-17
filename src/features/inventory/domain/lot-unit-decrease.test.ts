@@ -165,6 +165,20 @@ describe("planLotUnitDecrease", () => {
 		});
 	});
 
+	it("1個＝12枚 のように中身を数える換算は、切り上げの設定でも、4枚を 4/12個 で引く", () => {
+		const per12Slices = { label: "個", quantity: 12, quantityUnitLabel: "枚" };
+		const result = planLotUnitDecrease({
+			lots: [lot("a", 2, per12Slices)],
+			amount: { quantity: 4, unitLabel: "枚" },
+			stock: countStock,
+			rounding: "up",
+			fallbackRequired: null,
+		});
+
+		expect(result?.quantity).toBe(0.333333);
+		expect(result?.portions[0]?.isRoundedUp).toBe(false);
+	});
+
 	it("切り上げても、ロットの残りは超えない", () => {
 		const result = planLotUnitDecrease({
 			lots: [lot("a", 1.5, each110g)],
