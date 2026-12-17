@@ -12,9 +12,7 @@ import {
 } from "../domain/summarize-expiry";
 
 export type CountState<T> =
-	| { status: "loading" }
-	| { status: "ready"; value: T }
-	| { status: "error" };
+	{ status: "loading" } | { status: "ready"; value: T } | { status: "error" };
 
 const loading = { status: "loading" } as const;
 

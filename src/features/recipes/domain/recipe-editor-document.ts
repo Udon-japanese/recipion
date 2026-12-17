@@ -27,8 +27,7 @@ export type RecipeEditorIngredientGroup = Omit<
 };
 
 export type RecipeEditorIngredientNode =
-	| RecipeEditorIngredientItem
-	| RecipeEditorIngredientGroup;
+	RecipeEditorIngredientItem | RecipeEditorIngredientGroup;
 
 export type RecipeEditorPreparation = {
 	id: string;

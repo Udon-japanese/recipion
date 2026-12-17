@@ -25,8 +25,7 @@ export type RecipeLinkTarget = {
 };
 
 export type TextSegment =
-	| { type: "text"; text: string }
-	| { type: "link"; label: string };
+	{ type: "text"; text: string } | { type: "link"; label: string };
 
 // [[ と ]] の間は、括弧と改行を含まない1文字以上。
 function createLinkPattern(): RegExp {

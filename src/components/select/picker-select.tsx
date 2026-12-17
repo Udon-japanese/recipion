@@ -17,8 +17,7 @@ import * as styles from "./picker-select.css";
 type Choice = { value: string; label: string; disabled: boolean };
 
 type Opened =
-	| { kind: "popover"; rect: DOMRect }
-	| { kind: "sheet"; snap: number };
+	{ kind: "popover"; rect: DOMRect } | { kind: "sheet"; snap: number };
 
 // この幅より狭い画面（スマホ）では、ボトムシートで選ぶ。
 const COMPACT_QUERY = "(max-width: 767px)";

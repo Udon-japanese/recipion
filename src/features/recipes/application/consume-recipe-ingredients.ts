@@ -32,8 +32,7 @@ export type RecipeConsumptionOperation = {
 };
 
 export type RecipeConsumptionEntryResult =
-	| { needId: string; ok: true }
-	| { needId: string; ok: false; error: unknown };
+	{ needId: string; ok: true } | { needId: string; ok: false; error: unknown };
 
 /** 引く行（deduct があるもの）から、操作を作る。 */
 export function startRecipeConsumption(
