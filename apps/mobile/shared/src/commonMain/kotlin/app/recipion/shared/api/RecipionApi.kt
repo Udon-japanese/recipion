@@ -1,5 +1,9 @@
 package app.recipion.shared.api
 
+import app.recipion.shared.api.gen.Profile
+import app.recipion.shared.api.gen.auth.GetSession200Response
+import app.recipion.shared.api.gen.auth.SendEmailVerificationOTPRequest
+import app.recipion.shared.api.gen.auth.SignInWithEmailOTPRequest
 import app.recipion.shared.attestation.SendCodeAttestation
 import app.recipion.shared.attestation.sendCodeRequestHash
 import app.recipion.shared.auth.authErrorMessage
@@ -60,21 +64,6 @@ interface TokenStore {
 class ApiException(val code: String?, val status: Int, message: String) : Exception(message)
 
 @Serializable
-data class Profile(val name: String, val handle: String)
-
-@Serializable
-private data class SendCodeRequest(val email: String, val type: String)
-
-@Serializable
-private data class SignInRequest(val email: String, val otp: String)
-
-@Serializable
-private data class SessionUser(val id: String)
-
-@Serializable
-private data class SessionResponse(val user: SessionUser)
-
-@Serializable
 private data class ShoppingPushRequest(val expectedUserId: String, val records: List<ShoppingPushRecord>)
 
 @Serializable
@@ -115,7 +104,7 @@ class RecipionApi(
 
         send(AUTH_PATH_PREFIX + "email-otp/send-verification-otp") { path ->
             client.post(path) {
-                jsonBody(SendCodeRequest(email = email, type = "sign-in"))
+                jsonBody(SendEmailVerificationOTPRequest(email = email, type = SendEmailVerificationOTPRequest.Type.SIGN_IN))
                 integrity?.let { header(INTEGRITY_HEADER, it) }
             }
         }
@@ -133,7 +122,7 @@ class RecipionApi(
 
     suspend fun signIn(email: String, otp: String) {
         val response = send(AUTH_PATH_PREFIX + "sign-in/email-otp") { path ->
-            client.post(path) { jsonBody(SignInRequest(email = email, otp = otp)) }
+            client.post(path) { jsonBody(SignInWithEmailOTPRequest(email = email, otp = otp)) }
         }
 
         if (response.headers[SET_AUTH_TOKEN_HEADER] == null) {
@@ -148,7 +137,7 @@ class RecipionApi(
     // トークンだけがあって ID を覚えていない（ID を覚える前の版でログインした）ときに、取り直す。
     suspend fun fetchUserId(): String {
         val body = send(AUTH_PATH_PREFIX + "get-session") { path -> client.get(path) { withToken() } }.bodyAsText()
-        val session = runCatching { json.decodeFromString<SessionResponse>(body) }.getOrNull()
+        val session = runCatching { json.decodeFromString<GetSession200Response>(body) }.getOrNull()
 
         if (session == null) {
             tokenStore.clear()

@@ -24,8 +24,22 @@ const usedAuthPaths = [
 	"/sign-out",
 ];
 
-function toJsonFile(value: unknown): string {
-	return `${JSON.stringify(value, null, 2)}\n`;
+function toJsonFile(
+	value: unknown,
+	replacer?: (key: string, value: unknown) => unknown,
+): string {
+	return `${JSON.stringify(value, replacer, 2)}\n`;
+}
+
+// 「ほかの欄も受け付ける」（additionalProperties: {}）を外す。アプリの型の生成器（openapi-generator）が、
+// これの付いた object をコンパイルできない Kotlin にするため。アプリが送る欄・受け取る欄は変わらない。
+function withoutOpenAdditionalProperties(key: string, value: unknown): unknown {
+	const isEmptyObject =
+		typeof value === "object" &&
+		value !== null &&
+		Object.keys(value).length === 0;
+
+	return key === "additionalProperties" && isEmptyObject ? undefined : value;
 }
 
 function pickPaths<Path>(
@@ -66,8 +80,8 @@ describe("API の契約（OpenAPI）", () => {
 		const paths = pickPaths(schema.paths, usedAuthPaths);
 
 		expect(Object.keys(paths).sort()).toEqual([...usedAuthPaths].sort());
-		await expect(toJsonFile({ ...schema, paths })).toMatchFileSnapshot(
-			`${contractDirectory}/better-auth.json`,
-		);
+		await expect(
+			toJsonFile({ ...schema, paths }, withoutOpenAdditionalProperties),
+		).toMatchFileSnapshot(`${contractDirectory}/better-auth.json`);
 	});
 });

@@ -125,7 +125,7 @@ class ShoppingMemoStore(
                     kind = ShoppingRecordKind.valueOf(entry.kind),
                     id = entry.id,
                     deleted = row == null,
-                    data = row?.let { Json.parseToJsonElement(it.data).jsonObject },
+                    data = row?.let { encodeWireShoppingRecordData(it.decode()) },
                     changeId = entry.changeId,
                     baseVersion = version?.version ?: 0,
                     unackedChangeIds = version?.let { unackedOf(it) } ?: emptyList(),

@@ -37,7 +37,7 @@ private data class HasMemoCase(val name: String, val guest: MemoJson, val expect
 private data class AdoptionCases(val plan: List<PlanCase>, val hasMemo: List<HasMemoCase>)
 
 @Serializable
-private data class RecordCases(val records: List<VersionedShoppingRecord>)
+private data class RecordCases(val records: List<VersionedShoppingRecord>, val pushResults: List<ShoppingPushResult>)
 
 // 数の書き方（1 と 1.0）だけの違いは、同じとみなす。
 private fun normalized(element: JsonElement): Any? =
@@ -66,13 +66,38 @@ class ShoppingSharedDataTest {
         }
     }
 
+    private val recordCases = Json.decodeFromString<RecordCases>(SHOPPING_SYNC_RECORDS_JSON)
+
+    // サーバーの形で読んで domain の型にし、サーバーの形に書き戻すと、もとの JSON と同じ。
     @Test
     fun recordsRoundTripInWebShape() {
-        for (record in Json.decodeFromString<RecordCases>(SHOPPING_SYNC_RECORDS_JSON).records) {
+        for (record in recordCases.records) {
             record.validate()
-            val written = record.decodedData()?.let { encodeShoppingRecordData(it) }
+            val written = record.decodedData()?.let { encodeWireShoppingRecordData(it) }
 
             assertEquals(record.data?.let { normalized(it) }, written?.let { normalized(it) }, "${record.kind} ${record.id}")
         }
+    }
+
+    // 端末に保存する形（Room）で書いて読み直しても、同じ中身に戻る。
+    @Test
+    fun recordsRoundTripInStoredShape() {
+        for (record in recordCases.records) {
+            val data = record.decodedData() ?: continue
+
+            assertEquals(data, decodeShoppingRecordData(record.kind, record.id, encodeShoppingRecordData(data)), "${record.kind} ${record.id}")
+        }
+    }
+
+    // push の結果（union）を、当てた結果と、生きた行・消した行との食い違いに読み分ける。
+    @Test
+    fun pushResultsDecodeEachCase() {
+        val results = recordCases.pushResults
+
+        assertEquals(listOf(true, false, false), results.map { it is ShoppingPushResult.Applied })
+        val conflicts = results.filterIsInstance<ShoppingPushResult.Conflict>()
+
+        conflicts.forEach { it.current.validate() }
+        assertEquals(listOf(false, true), conflicts.map { it.current.deleted })
     }
 }

@@ -1,3 +1,4 @@
+import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 import groovy.json.JsonOutput
 
 plugins {
@@ -6,6 +7,7 @@ plugins {
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.openapi.generator)
 }
 
 val sharedDataDir = rootProject.layout.projectDirectory.dir("../../shared-data")
@@ -50,6 +52,60 @@ val generateSharedTestData = registerJsonConstants(
     "commonTest",
 )
 
+// サーバーの API の契約（openapi/。サーバーのテストが書き出す）から、通信の形の型を作る。
+// 作るのは、ふつうの object だけ。union（同期の行・push の結果）は、生成器が正しく作れないので手で書く（ShoppingSyncRecord.kt）。
+// models は、Gradle のプラグインではカンマ区切り（CLI のコロン区切りは効かない）。
+fun registerOpenApiModels(taskName: String, spec: String, packageName: String, models: List<String>) =
+    tasks.register<GenerateTask>(taskName) {
+        val output = layout.buildDirectory.dir("generated/$taskName")
+        generatorName.set("kotlin")
+        library.set("multiplatform")
+        inputSpec.set(rootProject.layout.projectDirectory.file("../../openapi/$spec").asFile.path)
+        outputDir.set(output)
+        this.packageName.set(packageName)
+        modelPackage.set(packageName)
+        globalProperties.set(
+            mapOf("models" to models.joinToString(","), "modelDocs" to "false", "modelTests" to "false"),
+        )
+        configOptions.set(
+            mapOf(
+                "dateLibrary" to "string",
+                "enumPropertyNaming" to "UPPERCASE",
+                "sourceFolder" to "src/commonMain/kotlin",
+            ),
+        )
+    }
+
+val generateApiModels = registerOpenApiModels(
+    "generateApiModels",
+    "recipion-api.json",
+    "app.recipion.shared.api.gen",
+    listOf(
+        "ItemCategoryId",
+        "InventoryTrackingMode",
+        "InventoryConversion",
+        "ShoppingItem",
+        "ShoppingStore",
+        "ShoppingBranch",
+        "ShoppingStoreDefault",
+        "ShoppingConversionMemory",
+        "ShoppingItemMemory",
+        "Profile",
+    ),
+)
+
+// Better Auth の入口（コードの送信・ログイン・セッション）。名前は、Better Auth の operationId から生成器が付ける。
+// 入口ごとの形（SendEmailVerificationOTPRequest など）は名前で絞れないので、全部作る（空の一覧は全部）。
+val generateAuthModels = registerOpenApiModels(
+    "generateAuthModels",
+    "better-auth.json",
+    "app.recipion.shared.api.gen.auth",
+    emptyList(),
+)
+
+fun generatedSources(task: TaskProvider<GenerateTask>) =
+    files(layout.buildDirectory.dir("generated/${task.name}/src/commonMain/kotlin")).builtBy(task)
+
 kotlin {
     // Room の生成する expect/actual の object（LocalDatabaseConstructor）に要る。
     compilerOptions {
@@ -71,6 +127,8 @@ kotlin {
     sourceSets {
         commonMain {
             kotlin.srcDir(generateSharedData)
+            kotlin.srcDir(generatedSources(generateApiModels))
+            kotlin.srcDir(generatedSources(generateAuthModels))
 
             dependencies {
                 implementation(libs.coroutines.core)

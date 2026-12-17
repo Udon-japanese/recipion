@@ -1,5 +1,6 @@
 package app.recipion.shared.api
 
+import app.recipion.shared.api.gen.Profile
 import app.recipion.shared.attestation.SendCodeAttestation
 import app.recipion.shared.attestation.sendCodeRequestHash
 import io.ktor.http.HttpHeaders

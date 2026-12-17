@@ -3,7 +3,7 @@ package app.recipion.shared.session
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.recipion.shared.api.ApiException
-import app.recipion.shared.api.Profile
+import app.recipion.shared.api.gen.Profile
 import app.recipion.shared.api.RecipionApi
 import app.recipion.shared.api.userMessageOf
 import app.recipion.shared.shopping.OwnerScope

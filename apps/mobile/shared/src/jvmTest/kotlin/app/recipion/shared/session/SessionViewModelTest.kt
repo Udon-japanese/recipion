@@ -3,7 +3,7 @@ package app.recipion.shared.session
 import androidx.room.Room
 import app.recipion.shared.api.GET_SESSION_PATH
 import app.recipion.shared.api.MemoryTokenStore
-import app.recipion.shared.api.Profile
+import app.recipion.shared.api.gen.Profile
 import app.recipion.shared.api.TestApi
 import app.recipion.shared.api.respondJson
 import app.recipion.shared.api.respondSession

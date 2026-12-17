@@ -889,7 +889,6 @@
                   "email",
                   "otp"
                 ],
-                "additionalProperties": {},
                 "propertyNames": {
                   "type": "string"
                 }

@@ -59,7 +59,8 @@ private fun serializerOf(kind: ShoppingRecordKind): KSerializer<out ShoppingReco
         ShoppingRecordKind.ItemMemory -> ShoppingItemMemory.serializer()
     }
 
-// 中身を、種類ごとの形で読む。形が違うか、行の ID と中身の ID が食い違えば、例外（違う行を、別の ID で上書きしない）。
+// 端末に保存した中身（Room）を、種類ごとの形で読む。形が違うか、行の ID と中身の ID が食い違えば、例外（違う行を、別の ID で上書きしない）。
+// サーバーとやりとりする形は、ShoppingWire.kt。
 fun decodeShoppingRecordData(kind: ShoppingRecordKind, id: String, data: JsonObject): ShoppingRecordData {
     val decoded = shoppingJson.decodeFromJsonElement(serializerOf(kind), data)
 
@@ -68,6 +69,7 @@ fun decodeShoppingRecordData(kind: ShoppingRecordKind, id: String, data: JsonObj
     return decoded
 }
 
+// 中身を、端末に保存する形（Room）にする。
 fun encodeShoppingRecordData(data: ShoppingRecordData): JsonObject =
     when (data) {
         is ShoppingItem -> shoppingJson.encodeToJsonElement(ShoppingItem.serializer(), data)
@@ -88,7 +90,7 @@ data class VersionedShoppingRecord(
     val version: Long,
 ) {
     // 形を確かめた中身（消した行は null）。
-    fun decodedData(): ShoppingRecordData? = data?.let { decodeShoppingRecordData(kind, id, it) }
+    fun decodedData(): ShoppingRecordData? = data?.let { decodeWireShoppingRecordData(kind, id, it) }
 
     fun validate() {
         require(deleted == (data == null)) { "同期する行の形が違います" }

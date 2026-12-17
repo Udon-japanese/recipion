@@ -34,8 +34,14 @@ class MemoryTokenStore(var token: String? = null, var userId: String? = null) : 
 
 const val GET_SESSION_PATH = "/api/auth/get-session"
 
+// Better Auth の /get-session の応答（必須の欄は、実際の応答と同じだけ書く）。
 fun MockRequestHandleScope.respondSession(userId: String = "u1"): HttpResponseData =
-    respondJson("""{"session":{"id":"s"},"user":{"id":"$userId"}}""")
+    respondJson(
+        """{"session":{"id":"s","expiresAt":"$AT","token":"t","createdAt":"$AT","updatedAt":"$AT","userId":"$userId","ipAddress":null},""" +
+            """"user":{"id":"$userId","name":"れしぴょなー","email":"a@example.com","emailVerified":true,"createdAt":"$AT","updatedAt":"$AT","image":null,"handle":"h"}}""",
+    )
+
+private const val AT = "2026-11-30T00:00:00.000Z"
 
 class TestApi(
     settings: ApiSettings = ApiSettings(baseUrl = "http://localhost", clientVersion = "1.2.3"),
