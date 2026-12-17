@@ -5,10 +5,7 @@ import {
 import { maxRecipeYieldLength, parseRecipeYield } from "./recipe-yield";
 
 export type RecipeSectionKind =
-	| "ingredients"
-	| "preparations"
-	| "instructions"
-	| "note";
+	"ingredients" | "preparations" | "instructions" | "note";
 
 export type SplitRecipeSections = {
 	ingredientText: string;

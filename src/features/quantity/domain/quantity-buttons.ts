@@ -5,8 +5,7 @@ import { parseQuantityInput } from "./parse-quantity-input";
 // - set: 入力欄をその値にする（1/3 など、端数の量）。
 // - add: 入力欄の値に足す（g・ml の +50 など）。
 export type QuantityButton =
-	| { kind: "set"; value: string }
-	| { kind: "add"; amount: number };
+	{ kind: "set"; value: string } | { kind: "add"; amount: number };
 
 const fractionSets = {
 	// 1玉・1株を切って使うことが多い。
