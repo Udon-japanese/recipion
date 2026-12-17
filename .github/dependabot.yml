@@ -19,6 +19,9 @@ updates:
       # TypeScript 7（ネイティブ版）への移行は、別の作業として行う。
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # 2.x は設定（cloudflare.config.ts）とデプロイ（cf deploy）の仕組みが変わるため、移行は別の作業として行う。
+      - dependency-name: "@cloudflare/vite-plugin"
+        update-types: ["version-update:semver-major"]
     groups:
       # 通常の更新（patch と minor）は、1 本の PR にまとめる。
       minor-and-patch:
