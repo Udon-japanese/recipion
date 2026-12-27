@@ -81,7 +81,7 @@ internal fun purchaseUnitOf(inputUnitCode: String, quantity: Double, quantityUni
 internal fun InventoryConversion.toPurchaseUnit(unitLabel: String?): PurchaseUnit? =
     purchaseUnitOf(unitLabel ?: inputUnitCode, stockQuantityPerInputUnit, stockUnitLabel)
 
-private fun PurchaseUnit.describe(): String {
+internal fun PurchaseUnit.describe(): String {
     val code = StockUnitCode.entries.find { it != StockUnitCode.Count && quantityData.defaultStockUnitLabels[it] == quantityUnitLabel }
 
     return "1$label＝${formatStockAmount(quantity, code ?: StockUnitCode.Count, quantityUnitLabel)}"
@@ -97,3 +97,13 @@ fun PurchaseUnit.toDraft() = PurchaseUnitDraft(label, quantityText, quantityUnit
 // 換算が、在庫の量に直せる形か。
 internal fun PurchaseUnit.fits(stock: StockUnit): Boolean =
     stock.label in listOf(label, quantityUnitLabel) || quantityUnitLabel in massAndVolumeUnits
+
+// 前の換算の候補。在庫のロット（新しい順）、買い物メモの記憶の順。
+internal fun purchaseUnitCandidatesOf(lots: List<InventoryLot>, remembered: List<PurchaseUnit>): List<PurchaseUnit> =
+    (lots.sortedByDescending { it.createdAt }.mapNotNull { it.purchaseUnit } + remembered)
+        .distinct()
+        .take(inventoryData.purchaseUnit.maxCandidates)
+
+// 換算のないときの入力欄。「1ml＝」は換算にならないので、重さ・体積の在庫では「1個＝…ml」から始める。
+internal fun StockUnit.emptyPurchaseUnitDraft() =
+    if (isMeasured) PurchaseUnitDraft(quantityUnitLabel = label) else PurchaseUnitDraft(label = label)

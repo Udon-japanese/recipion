@@ -91,6 +91,7 @@ internal fun InventoryItemFormFields(form: InventoryItemForm, panel: InventoryPa
             onSelect = { viewModel.showItemForm(form.copy(categoryId = it)) },
         )
         is InventoryItemForm.Tracking -> TrackingFields(form, panel, viewModel)
+        is InventoryItemForm.EditLot -> LotFields(form, panel, isReadOnly, viewModel)
     }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
@@ -101,6 +102,7 @@ internal fun InventoryItemFormFields(form: InventoryItemForm, panel: InventoryPa
                     is InventoryItemForm.Rename -> if (form.text.isBlank()) "元の名前に戻す" else "この名前にする"
                     is InventoryItemForm.Category -> "このカテゴリにする"
                     is InventoryItemForm.Tracking -> "この数え方にする"
+                    is InventoryItemForm.EditLot -> "保存"
                 },
             )
         }

@@ -72,6 +72,8 @@ fun InventoryPanelSheet(panel: InventoryPanel, isReadOnly: Boolean, viewModel: I
                 else -> QuantityControls(panel, isReadOnly, viewModel)
             }
 
+            if (form == null) InventoryLotList(panel, isReadOnly, viewModel)
+
             panel.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }
@@ -89,7 +91,7 @@ private fun PresenceButton(panel: InventoryPanel, isReadOnly: Boolean, viewModel
 }
 
 @Composable
-private fun QuantityControls(panel: InventoryPanel, isReadOnly: Boolean, viewModel: InventoryViewModel) {
+internal fun QuantityControls(panel: InventoryPanel, isReadOnly: Boolean, viewModel: InventoryViewModel) {
     val canRun = !isReadOnly && !panel.isRunning
 
     OutlinedTextField(

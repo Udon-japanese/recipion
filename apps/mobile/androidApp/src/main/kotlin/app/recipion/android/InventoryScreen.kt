@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.recipion.shared.inventory.ExpiryBadge
 import app.recipion.shared.inventory.ExpiryLevel
 import app.recipion.shared.inventory.InventoryGroupBy
 import app.recipion.shared.inventory.InventoryTile
@@ -234,13 +235,7 @@ private fun InventoryRow(tile: InventoryTile, showZone: Boolean, onOpen: () -> U
         Column(modifier = Modifier.weight(1f)) {
             Text(tile.name)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                tile.expiry?.let {
-                    Text(
-                        it.text + if (it.isEstimated) "（目安）" else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = expiryColor(it.level),
-                    )
-                }
+                tile.expiry?.let { ExpiryBadgeText(it) }
                 if (showZone) {
                     Text(
                         tile.zone.label,
@@ -257,6 +252,13 @@ private fun InventoryRow(tile: InventoryTile, showZone: Boolean, onOpen: () -> U
         )
     }
 }
+
+@Composable
+internal fun ExpiryBadgeText(expiry: ExpiryBadge) = Text(
+    expiry.text + if (expiry.isEstimated) "（目安）" else "",
+    style = MaterialTheme.typography.bodySmall,
+    color = expiryColor(expiry.level),
+)
 
 @Composable
 private fun expiryColor(level: ExpiryLevel) =

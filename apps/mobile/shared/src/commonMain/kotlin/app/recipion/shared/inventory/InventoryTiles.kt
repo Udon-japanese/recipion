@@ -88,8 +88,8 @@ private fun zoneOf(trackingMode: InventoryTrackingMode, storage: InventoryStorag
     else -> InventoryZone.Fridge
 }
 
-private fun expiryBadgeOf(lot: InventoryLot, expiresOn: String, today: String): ExpiryBadge? {
-    val daysLeft = daysBetween(today, expiresOn)
+internal fun InventoryLot.expiryBadge(today: String): ExpiryBadge? {
+    val daysLeft = daysBetween(today, expiresOn ?: return null)
     val level = inventoryListData.expiryLevels.find { daysLeft <= it.maxDays }?.level ?: return null
     val texts = inventoryListData.expiryBadgeTexts
     val text = when {
@@ -99,7 +99,7 @@ private fun expiryBadgeOf(lot: InventoryLot, expiresOn: String, today: String): 
         else -> texts.days.replace("{days}", "$daysLeft")
     }
 
-    return ExpiryBadge(expiresOn, daysLeft, level, lot.expiryKind, lot.isExpiryEstimated, text)
+    return ExpiryBadge(expiresOn, daysLeft, level, expiryKind, isExpiryEstimated, text)
 }
 
 // 食材を、置き場所ごとの行にする。ロットのない食材も、保存方法の初期値で決まる場所に1行出す。
@@ -125,7 +125,7 @@ internal fun InventoryItem.toTiles(today: String): List<InventoryTile> {
             trackingMode = trackingMode,
             stockUnitCode = stockUnitCode,
             stockUnitLabel = stockUnitLabel,
-            expiry = nearest?.expiresOn?.let { expiryBadgeOf(nearest, it, today) },
+            expiry = nearest?.expiryBadge(today),
             expiresOn = nearest?.expiresOn,
             // 呼び名は、読み仮名が分からないので、そのまま使う。
             reading = displayName ?: catalog?.reading ?: name,

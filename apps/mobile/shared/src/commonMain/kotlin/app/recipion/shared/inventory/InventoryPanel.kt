@@ -54,25 +54,34 @@ data class InventoryPanel(
     // 呼び名を付けていたら、「呼び名（食材の名前）」。
     val title: String get() = item.displayName?.let { "$it（${item.name}）" } ?: item.name
 
-    val total: Double get() = item.totalQuantity
+    // 増減する分。入れた分を直している間は、その分だけ。
+    private val editingLot: InventoryLot? get() = (form as? InventoryItemForm.EditLot)?.lot
+
+    private val lots: List<InventoryLot> get() = editingLot?.let(::listOf) ?: item.lots
+
+    val total: Double get() = lots.totalQuantity
 
     val isPresence: Boolean get() = item.trackingMode == InventoryTrackingMode.Presence
 
-    // 「3個（330g）」。打っている単位が在庫の単位でなければ、その単位での量も書く。
-    val stockLabel: String
-        get() {
-            val label = stockQuantityLabel(total, item.trackingMode, item.stockUnitCode, item.stockUnitLabel)
-            val converted = if (isStockUnit) null else lotsQuantityInUnit(item.lots, baseUnitLabel, item.stockUnit)
+    val stockLabel: String get() = amountLabelOf(lots)
 
-            return label + converted?.let { "（${formatStockAmount(it, unitCode, baseUnitLabel)}）" }.orEmpty()
-        }
+    // 「3個（330g）」。打っている単位が在庫の単位でなければ、その単位での量も書く。
+    internal fun amountLabelOf(lots: List<InventoryLot>): String {
+        val label = stockQuantityLabel(lots.totalQuantity, item.trackingMode, item.stockUnitCode, item.stockUnitLabel)
+        val converted = if (isStockUnit) null else lotsQuantityInUnit(lots, baseUnitLabel, item.stockUnit)
+
+        return label + converted?.let { "（${formatStockAmount(it, unitCode, baseUnitLabel)}）" }.orEmpty()
+    }
+
+    // 換算の候補。
+    val purchaseUnitCandidates: List<PurchaseUnit> get() = purchaseUnitCandidatesOf(item.lots, memory.purchaseUnits)
 
     // kg・L は、g・ml と同じ単位として扱う。
     val baseUnitLabel: String get() = toBaseMeasureUnit(unitLabel)
 
     // 選べる単位（在庫の単位と、ロットの換算の単位）。在庫の単位だけなら空。
     val unitOptions: List<String>
-        get() = listLotAmountUnits(item.lots, item.stockUnit).let { if (it.isEmpty()) it else listOf(item.stockUnitLabel) + it }
+        get() = listLotAmountUnits(lots, item.stockUnit).let { if (it.isEmpty()) it else listOf(item.stockUnitLabel) + it }
 
     // 買い足すのは、在庫の単位だけ。
     val isStockUnit: Boolean get() = baseUnitLabel == item.stockUnitLabel
@@ -123,10 +132,23 @@ data class InventoryPanel(
 
     // 読み直した食材にする。打っている単位が使えなくなったら、在庫の単位に戻す（数の意味が変わるので、打った数も消す）。
     internal fun withItem(item: InventoryItem): InventoryPanel {
-        val next = copy(item = item)
+        val next = copy(item = item, form = form.on(item))
 
         return if (next.isStockUnit || baseUnitLabel in next.unitOptions) next else next.withUnit(item.stockUnitLabel)
     }
+
+    // 直していた分が、使い切ってなくなったら、フォームを閉じる。
+    private fun InventoryItemForm?.on(item: InventoryItem): InventoryItemForm? =
+        if (this is InventoryItemForm.EditLot) item.lots.find { it.id == lot.id }?.let { copy(lot = it) } else this
+
+    // フォームを開く・直す・閉じる（null）。増減する分が変わったら、打った量は消す。
+    internal fun withForm(form: InventoryItemForm?): InventoryPanel {
+        val next = copy(form = form, errorMessage = null)
+
+        return if (next.editingLot?.id == editingLot?.id) next else next.withUnit(item.stockUnitLabel)
+    }
+
+    internal fun allocations(quantity: Double): List<LotAllocation>? = editingLot?.let { listOf(LotAllocation(it.id, quantity)) }
 
     // 覚える量。覚えないときは null。
     internal fun amountToRemember(): TypedAmount? {
@@ -145,7 +167,7 @@ data class InventoryPanel(
 
         if (base <= 0) return StockQuantityInput.Invalid(quantityData.errorMessages.notPositive)
 
-        val quantity = if (isStockUnit) base else convertLotUnitAmount(item.lots, base, baseUnitLabel, item.stockUnit)
+        val quantity = if (isStockUnit) base else convertLotUnitAmount(lots, base, baseUnitLabel, item.stockUnit)
 
         return quantity?.takeIf { it > 0 }?.let(StockQuantityInput::Valid) ?: StockQuantityInput.Invalid(
             inventoryData.unconvertibleAmountMessage.replace("{from}", unitLabel).replace("{to}", item.stockUnitLabel),

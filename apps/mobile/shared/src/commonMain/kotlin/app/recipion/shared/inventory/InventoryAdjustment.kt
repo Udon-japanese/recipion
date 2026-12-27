@@ -27,4 +27,9 @@ data class InventoryAdjustment(
     val operation: InventoryOperation,
     @EncodeDefault val stockQuantityPerInputUnit: Double = 1.0,
     @EncodeDefault val reason: String = "manual-adjustment",
+    // どの分（ロット）を増減するか。なければ、サーバーが決める。
+    val allocations: List<LotAllocation>? = null,
 )
+
+@Serializable
+data class LotAllocation(val lotId: String, val quantity: Double)

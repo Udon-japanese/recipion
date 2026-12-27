@@ -48,6 +48,8 @@ data class InventoryLot(
     // 期限が、入力した日付ではなく、目安。
     val isExpiryEstimated: Boolean,
     val createdAt: String,
+    // 買った（足した）日。
+    val acquiredOn: String,
     // 入れたときの換算（1個＝110g など）。
     val purchaseUnit: PurchaseUnit? = null,
 )
@@ -113,6 +115,7 @@ private fun WireInventoryLot.toDomain() = InventoryLot(
     expiryKind = expiryKind?.toDomain(),
     isExpiryEstimated = expirySource == WireInventoryLot.ExpirySource.ESTIMATED,
     createdAt = createdAt,
+    acquiredOn = acquiredOn,
     purchaseUnit = purchaseUnit?.let { PurchaseUnit(it.label, it.quantity, it.quantityUnitLabel) },
 )
 

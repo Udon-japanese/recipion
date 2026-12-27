@@ -130,9 +130,7 @@ data class InventoryRegistrationDraft(
 
     // 前の換算。在庫のロット、買い物メモの記憶の順。
     val purchaseUnitCandidates: List<PurchaseUnit>
-        get() = (existing?.lots.orEmpty().sortedByDescending { it.createdAt }.mapNotNull { it.purchaseUnit } + rememberedPurchaseUnits)
-            .distinct()
-            .take(inventoryData.purchaseUnit.maxCandidates)
+        get() = purchaseUnitCandidatesOf(existing?.lots.orEmpty(), rememberedPurchaseUnits)
             .filter { (!isPurchaseUnitLabelFixed || it.label == unit.stock.label) && it.fits(unit.stock) }
 
     fun withPurchaseUnit(draft: PurchaseUnitDraft) = copy(typedPurchaseUnit = draft)

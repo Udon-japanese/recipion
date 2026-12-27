@@ -104,11 +104,18 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
         }
     }
 
-    // 食材を変えて、控えも直す。戻り値は、変えたあとの一覧。
-    internal suspend fun change(ownerScope: OwnerScope.User, itemId: String, change: InventoryItemChange): List<InventoryItem> = mutex.withLock {
+    // 食材を変えて、控えも直す。戻り値は、変えたあとの一覧。enteredExpiry は、次の目安のために覚える、入れた期限。
+    internal suspend fun change(
+        ownerScope: OwnerScope.User,
+        item: InventoryItem,
+        change: InventoryItemChange,
+        enteredExpiry: InventoryLotInput? = null,
+    ): List<InventoryItem> = mutex.withLock {
         val changed = remote.change(change)
 
-        updateCache(ownerScope) { updateItemJson(it, itemId, changed) }
+        updateCache(ownerScope) { updateItemJson(it, item.id, changed) }.also {
+            enteredExpiry?.let { learnExpiry(ownerScope, item.name, it) }
+        }
     }
 
     internal suspend fun delete(ownerScope: OwnerScope.User, itemId: String): List<InventoryItem> = mutex.withLock {
@@ -131,12 +138,15 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
     // 在庫に追加し、入れた期限を覚える。足したあとの一覧は、呼んだ側が読み直す。
     internal suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) = mutex.withLock {
         remote.register(ownerScope, registration)
-        registration.lot.daysToLearn()?.let { days ->
-            val key = ingredientMemoryKey(registration.ingredientName)
+        learnExpiry(ownerScope, registration.ingredientName, registration.lot)
+    }
 
-            learnedExpiryDao.add(LearnedExpiryRow(ownerScope.key, key, days))
-            learnedExpiryDao.trim(ownerScope.key, key, inventoryData.learnedExpiry.maxEntries)
-        }
+    private suspend fun learnExpiry(ownerScope: OwnerScope.User, ingredientName: String, lot: InventoryLotInput) {
+        val days = lot.daysToLearn() ?: return
+        val key = ingredientMemoryKey(ingredientName)
+
+        learnedExpiryDao.add(LearnedExpiryRow(ownerScope.key, key, days))
+        learnedExpiryDao.trim(ownerScope.key, key, inventoryData.learnedExpiry.maxEntries)
     }
 
     // 食材ごとの、覚えた日数。

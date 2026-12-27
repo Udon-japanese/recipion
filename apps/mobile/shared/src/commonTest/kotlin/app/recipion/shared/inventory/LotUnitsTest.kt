@@ -38,7 +38,7 @@ class LotUnitsTest {
     fun lotUnitsMatchWeb() {
         for (case in Json.decodeFromString<LotUnitCases>(LOT_UNIT_CASES_JSON).cases) {
             val stock = StockUnit(case.stock.stockUnitCode, case.stock.stockUnitLabel)
-            val lots = case.lots.map { InventoryLot("l", it.quantity, null, null, null, false, "", it.purchaseUnit) }
+            val lots = case.lots.map { InventoryLot("l", it.quantity, null, null, null, false, "", "", it.purchaseUnit) }
 
             assertEquals(case.units, listLotAmountUnits(lots, stock), case.name)
             for (it in case.conversions) {

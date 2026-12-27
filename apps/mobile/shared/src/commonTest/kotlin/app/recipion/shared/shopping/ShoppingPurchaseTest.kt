@@ -145,7 +145,7 @@ class ShoppingPurchaseTest {
         name = name,
         displayName = null,
         categoryId = null,
-        lots = listOf(InventoryLot("l", quantity, null, null, null, false, T)),
+        lots = listOf(InventoryLot("l", quantity, null, null, null, false, T, "2026-12-01")),
         stockUnitCode = stockUnitCode,
         stockUnitLabel = stockUnitLabel,
         trackingMode = trackingMode,

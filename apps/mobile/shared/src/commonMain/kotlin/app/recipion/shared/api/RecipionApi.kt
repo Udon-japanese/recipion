@@ -15,6 +15,7 @@ import app.recipion.shared.inventory.InventoryRemote
 import app.recipion.shared.inventory.InventoryPurchaseSender
 import app.recipion.shared.inventory.RenameInventoryItem
 import app.recipion.shared.inventory.SetInventoryItemCategory
+import app.recipion.shared.inventory.UpdateInventoryLot
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingPushRecord
 import app.recipion.shared.shopping.ShoppingPushResult
@@ -83,9 +84,10 @@ private const val CLIENT_HEADER = "x-recipion-client"
 private const val INTEGRITY_HEADER = "x-recipion-integrity"
 private const val SET_AUTH_TOKEN_HEADER = "set-auth-token"
 private const val AUTH_PATH_PREFIX = "/api/auth/"
-private const val INVENTORY_ADJUSTMENTS_PATH = "/api/v1/inventory/adjustments"
-private const val INVENTORY_ITEMS_PATH = "/api/v1/inventory/items"
-private const val INVENTORY_PURCHASES_PATH = "/api/v1/inventory/purchases"
+private const val INVENTORY_PATH = "/api/v1/inventory"
+private const val INVENTORY_ADJUSTMENTS_PATH = "$INVENTORY_PATH/adjustments"
+private const val INVENTORY_ITEMS_PATH = "$INVENTORY_PATH/items"
+private const val INVENTORY_PURCHASES_PATH = "$INVENTORY_PATH/purchases"
 private const val SHOPPING_SYNC_PATH = "/api/v1/shopping/sync/"
 
 class RecipionApi(
@@ -213,17 +215,18 @@ class RecipionApi(
 
         override suspend fun change(change: InventoryItemChange): String =
             when (change) {
-                is RenameInventoryItem -> postItem("rename", change)
-                is SetInventoryItemCategory -> postItem("category", change)
-                is ChangeTrackingMode -> postItem("tracking-mode", change)
+                is RenameInventoryItem -> post("items/rename", change)
+                is SetInventoryItemCategory -> post("items/category", change)
+                is ChangeTrackingMode -> post("items/tracking-mode", change)
+                is UpdateInventoryLot -> post("lots/update", change)
             }
 
         override suspend fun delete(inventoryItemId: String) {
-            postItem("delete", mapOf("inventoryItemId" to inventoryItemId))
+            post("items/delete", mapOf("inventoryItemId" to inventoryItemId))
         }
 
-        private suspend inline fun <reified T> postItem(operation: String, body: T): String =
-            send("$INVENTORY_ITEMS_PATH/$operation") { path ->
+        private suspend inline fun <reified T> post(operation: String, body: T): String =
+            send("$INVENTORY_PATH/$operation") { path ->
                 client.post(path) {
                     withToken()
                     jsonBody(body)

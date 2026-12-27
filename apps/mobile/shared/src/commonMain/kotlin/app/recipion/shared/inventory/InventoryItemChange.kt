@@ -39,6 +39,16 @@ sealed interface InventoryItemForm {
         fun asksQuantity(item: InventoryItem): Boolean =
             item.trackingMode == InventoryTrackingMode.Presence && mode != InventoryTrackingMode.Presence
     }
+
+    // 入れた分（ロット）を直す。開いている間は、「使った」「買い足した」も、この分だけにする。
+    data class EditLot(
+        val lot: InventoryLot,
+        val expiry: ExpiryDraft,
+        val purchaseUnit: PurchaseUnitDraft,
+        val savesAsDefault: Boolean = false,
+    ) : InventoryItemForm {
+        val label: String get() = lot.label
+    }
 }
 
 fun InventoryItem.renameForm() = InventoryItemForm.Rename(displayName.orEmpty())
@@ -48,7 +58,15 @@ fun InventoryItem.categoryForm() = InventoryItemForm.Category(resolvedCategoryId
 fun InventoryItem.trackingForm() = InventoryItemForm.Tracking(trackingMode)
 
 internal sealed interface InventoryItemFormResult {
-    data class Valid(val change: InventoryItemChange) : InventoryItemFormResult
+    data class Valid(
+        val change: InventoryItemChange,
+        // 次の目安のために覚える、入れた期限。
+        val enteredExpiry: InventoryLotInput? = null,
+        // 買い物メモの候補にもなるように覚える、決めた換算。
+        val decidedUnit: PurchaseUnit? = null,
+    ) : InventoryItemFormResult
+
+    data object Unchanged : InventoryItemFormResult
 
     data class Invalid(val message: String) : InventoryItemFormResult
 }
@@ -74,6 +92,7 @@ internal fun InventoryItemForm.toChange(item: InventoryItem): InventoryItemFormR
 
             ChangeTrackingMode(item.id, mode, quantity)
         }
+        is InventoryItemForm.EditLot -> return toResult(item)
     }
 
     return InventoryItemFormResult.Valid(change)
@@ -84,4 +103,5 @@ internal val InventoryItemForm.failureMessage: String
         is InventoryItemForm.Rename -> "名前を変更できませんでした。"
         is InventoryItemForm.Category -> "カテゴリを変更できませんでした。"
         is InventoryItemForm.Tracking -> "数え方を変更できませんでした。"
+        is InventoryItemForm.EditLot -> "入れた分を直せませんでした。"
     }

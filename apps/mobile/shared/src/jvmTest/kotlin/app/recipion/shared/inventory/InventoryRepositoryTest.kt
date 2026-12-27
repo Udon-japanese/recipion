@@ -297,14 +297,129 @@ class InventoryRepositoryTest {
         }
     }
 
+    private fun lotJson(id: String, quantity: Int, expiresOn: String? = null, purchaseUnit: String = "null") =
+        """{"id":"$id","quantity":$quantity,"acquiredOn":"2026-12-20","storage":null,"expiresOn":${expiresOn?.let { "\"$it\"" }},"expiryKind":null,
+            "expirySource":${expiresOn?.let { "\"entered\"" }},"purchaseUnit":$purchaseUnit,"createdAt":"$T"}"""
+
+    // 入れた分を直す：増減はその分だけに送る。直したところだけを送り、入れた期限と換算を覚える。使い切ったら、フォームを閉じる。
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun editsLot() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+
+        val viewModel = InventoryViewModel(user, repository, InventoryPurchaseSyncer(database) { _, _ -> }, computation = dispatcher)
+        val panel = { checkNotNull(viewModel.state.value.panel) }
+        val form = { panel().form as? InventoryItemForm.EditLot }
+        val adjustments = mutableListOf<InventoryAdjustment>()
+        val grams = """{"label":"個","quantity":60,"quantityUnitLabel":"g"}"""
+
+        fun stock(vararg lots: String) = """"quantity":1,"lots":[${lots.joinToString(",")}]"""
+
+        try {
+            suspend fun finish() = viewModel.state.first { it.panel?.isRunning != true }
+
+            suspend fun use(text: String, vararg left: String) {
+                respondToAdjust = {
+                    adjustments += it
+                    """{"status":"applied","transactionId":"${it.transactionId}",${stock(*left)}}"""
+                }
+                viewModel.changePanelQuantity(text)
+                viewModel.adjust(InventoryOperation.Decrease)
+                finish()
+            }
+
+            viewModel.refresh()
+            viewModel.state.first { !it.isLoading && it.itemCount != null }
+            viewModel.openPanel("i1")
+            viewModel.state.first { it.panel != null }
+            use("1", lotJson("l1", 3), lotJson("l2", 2))
+            assertNull(adjustments.last().allocations)
+
+            viewModel.showItemForm(panel().editForm("l2"))
+            assertEquals(2.0, panel().total)
+            use("1", lotJson("l1", 3), lotJson("l2", 1))
+            assertEquals(listOf(LotAllocation("l2", 1.0)), adjustments.last().allocations)
+            assertEquals(1.0, form()?.lot?.quantity)
+
+            viewModel.submitItemForm()
+            assertNull(form())
+            assertEquals(emptyList<InventoryItemChange>(), changes)
+
+            viewModel.showItemForm(panel().editForm("l2")?.let { it.copy(expiry = it.expiry.withDate("2026-12-30")) })
+            respondToChange = { """{"inventoryItemId":"i1",${stock(lotJson("l1", 3), lotJson("l2", 1, "2026-12-30"))}}""" }
+            viewModel.submitItemForm()
+            finish()
+            viewModel.showItemForm(panel().editForm("l2")?.copy(purchaseUnit = PurchaseUnitDraft("個", "60", "g"), savesAsDefault = true))
+            respondToChange = { """{"inventoryItemId":"i1",${stock(lotJson("l1", 3), lotJson("l2", 1, "2026-12-30", grams))}}""" }
+            viewModel.submitItemForm()
+            finish()
+            viewModel.showItemForm(panel().editForm("l2")?.let { it.copy(purchaseUnit = it.purchaseUnit.copy(quantityText = "")) })
+            viewModel.submitItemForm()
+            finish()
+
+            assertEquals(
+                listOf(
+                    """{"lotId":"l2","expiresOn":"2026-12-30","expirySource":"entered","expiryKind":null,"storage":null,"saveAsIngredientDefault":false}""",
+                    """{"lotId":"l2","expiresOn":"2026-12-30","expirySource":"entered","expiryKind":null,"storage":null,"saveAsIngredientDefault":true,"purchaseUnit":{"label":"個","quantity":60.0,"quantityUnitLabel":"g"}}""",
+                    """{"lotId":"l2","expiresOn":"2026-12-30","expirySource":"entered","expiryKind":null,"storage":null,"saveAsIngredientDefault":false,"purchaseUnit":null}""",
+                ),
+                changes.map { Json.encodeToString(it as UpdateInventoryLot) },
+            )
+            val memory = repository.amountMemory(user, "卵")
+            assertEquals(10, memory.learnedDays)
+            assertEquals(listOf(PurchaseUnit("個", 60.0, "g")), memory.purchaseUnits)
+
+            viewModel.showItemForm(panel().editForm("l2"))
+            use("1", lotJson("l1", 3))
+            assertNull(form())
+            assertEquals(3.0, panel().total)
+        } finally {
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
+            Dispatchers.resetMain()
+        }
+    }
+
+    // 内訳の行の文字。数えない食材には、量と換算を書かない。
+    @Test
+    fun describesLots() {
+        data class Case(val lot: InventoryLot, val mode: InventoryTrackingMode, val stock: String, val detail: String, val badge: String?)
+
+        val lot = InventoryLot("l1", 3.0, null, null, null, false, T, "2026-10-01")
+        val chilled = lot.copy(storage = InventoryStorage.Fridge, purchaseUnit = PurchaseUnit("個", 110.0, "g"))
+
+        listOf(
+            Case(lot, InventoryTrackingMode.Exact, "3個", "", null),
+            Case(
+                chilled.copy(expiresOn = "2027-01-05", expiryKind = ExpiryKind.BestBefore, isExpiryEstimated = true),
+                InventoryTrackingMode.Estimated,
+                "冷蔵・約 3個",
+                "1個＝110g・賞味期限 約 1/5",
+                null,
+            ),
+            Case(lot.copy(expiresOn = "2026-12-28"), InventoryTrackingMode.Exact, "3個", "期限 12/28", "明日"),
+            Case(chilled.copy(expiryKind = ExpiryKind.None), InventoryTrackingMode.Presence, "冷蔵", "期限なし", null),
+        ).forEach { case ->
+            val item = InventoryItem("i1", "鶏もも肉", null, null, listOf(case.lot), StockUnitCode.Count, "個", case.mode, null)
+            val line = InventoryPanel(item).lotLines(today = "2026-12-27").single()
+
+            assertEquals(
+                listOf("10/1に入れた分", case.stock, case.detail, case.badge),
+                listOf(line.label, line.stockLabel, line.detailLabel, line.badge?.text),
+                "$case",
+            )
+        }
+    }
+
     // kg で打った量は g にして送る。「今ある分」は、打っている単位の数。読めない・0 の量は送らない。
     @Test
     fun panelConvertsLargerUnits() {
-        val lot = InventoryLot("l1", 1500.0, null, null, null, false, T)
+        val lot = InventoryLot("l1", 1500.0, null, null, null, false, T, "2026-12-01")
         val item = InventoryItem("i1", "米", null, null, listOf(lot), StockUnitCode.Gram, "g", InventoryTrackingMode.Estimated, null)
         val panel = InventoryPanel(item, unitLabel = "kg")
 
         assertEquals("約 1.5kg", panel.stockLabel)
+        assertEquals(PurchaseUnitDraft("個", "", "g"), panel.editForm("l1")?.purchaseUnit)
         assertEquals("1.5", panel.fixedPresets.first().text)
         assertEquals(StockQuantityInput.Valid(500.0), panel.copy(quantityText = "0.5").stockQuantity())
         assertIs<StockQuantityInput.Invalid>(panel.copy(quantityText = "").stockQuantity())
@@ -364,7 +479,7 @@ class InventoryRepositoryTest {
     // 1個＝110g なら、g で打てる。量れない単位になったら、在庫の単位に戻す。チップで入れた量は覚えない。
     @Test
     fun panelUsesLotUnits() {
-        val lot = InventoryLot("l1", 3.0, null, null, null, false, T, PurchaseUnit("個", 110.0, "g"))
+        val lot = InventoryLot("l1", 3.0, null, null, null, false, T, "2026-12-01", PurchaseUnit("個", 110.0, "g"))
         val item = InventoryItem("i1", "鶏もも肉", null, null, listOf(lot), StockUnitCode.Count, "個", InventoryTrackingMode.Exact, null)
         val panel = InventoryPanel(item)
         val inGrams = panel.withUnit("g").copy(quantityText = "220")

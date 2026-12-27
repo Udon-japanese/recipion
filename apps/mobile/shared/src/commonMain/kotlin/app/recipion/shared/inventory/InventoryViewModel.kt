@@ -179,7 +179,7 @@ class InventoryViewModel(
             is StockQuantityInput.Invalid -> return changePanel { it.copy(errorMessage = input.message) }
             is StockQuantityInput.Valid -> input.quantity
         }
-        val created = InventoryAdjustment(createId(), itemId, quantity, panel.item.stockUnitCode, operation)
+        val created = InventoryAdjustment(createId(), itemId, quantity, panel.item.stockUnitCode, operation, allocations = panel.allocations(quantity))
         val adjustment = unconfirmed[itemId]?.takeIf { created.copy(transactionId = it.transactionId) == it } ?: created
 
         run(
@@ -217,7 +217,7 @@ class InventoryViewModel(
     }
 
     // null は、フォームを閉じる。
-    fun showItemForm(form: InventoryItemForm?) = changePanel { it.copy(form = form, errorMessage = null) }
+    fun showItemForm(form: InventoryItemForm?) = changePanel { it.withForm(form) }
 
     fun submitItemForm() {
         val panel = state.value.panel ?: return
@@ -226,16 +226,19 @@ class InventoryViewModel(
 
         if (itemId in running || state.value.isReadOnly) return
 
-        val change = when (val result = form.toChange(panel.item)) {
+        val valid = when (val result = form.toChange(panel.item)) {
             is InventoryItemFormResult.Invalid -> return changePanel { it.copy(errorMessage = result.message) }
-            is InventoryItemFormResult.Valid -> result.change
+            InventoryItemFormResult.Unchanged -> return showItemForm(null)
+            is InventoryItemFormResult.Valid -> result
         }
 
         run(itemId, form.failureMessage) {
-            show(repository.change(ownerScope, itemId, change))
+            show(repository.change(ownerScope, panel.item, valid.change, valid.enteredExpiry))
             // 量の意味が変わるので、このあとの増減は、新しい操作。
             unconfirmed.remove(itemId)
-            changePanel(itemId) { it.copy(form = null) }
+            changePanel(itemId) { it.withForm(null) }
+            valid.decidedUnit?.let { repository.rememberPurchaseUnit(ownerScope, panel.item.name, it, panel.item.trackingMode) }
+            refreshMemory(panel.item)
         }
     }
 

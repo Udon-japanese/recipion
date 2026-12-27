@@ -11,7 +11,10 @@ private const val EPSILON = 1e-9
 
 data class StockUnit(val code: StockUnitCode, val label: String)
 
-internal val InventoryItem.stockUnit: StockUnit get() = StockUnit(stockUnitCode, stockUnitLabel)
+// 重さ・体積で数える在庫か。
+val StockUnit.isMeasured: Boolean get() = code != StockUnitCode.Count
+
+val InventoryItem.stockUnit: StockUnit get() = StockUnit(stockUnitCode, stockUnitLabel)
 
 // 換算の左（1個＝110g の「個」）が、在庫の単位か。
 private fun PurchaseUnit.isPer(stock: StockUnit): Boolean =

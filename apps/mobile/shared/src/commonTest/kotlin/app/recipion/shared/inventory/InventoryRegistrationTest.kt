@@ -129,7 +129,7 @@ class InventoryRegistrationTest {
     }
 
     private fun lotsOf(units: List<PurchaseUnit>) =
-        units.mapIndexed { index, unit -> InventoryLot("l$index", 1.0, null, null, null, false, "2026-12-0${9 - index}", unit) }.reversed()
+        units.mapIndexed { index, unit -> InventoryLot("l$index", 1.0, null, null, null, false, "2026-12-0${9 - index}", "2026-12-01", unit) }.reversed()
 
     private fun learnedDaysOf(case: RegistrationCases.Case, name: String) = learnedDaysOf(
         case.enteredExpiries
