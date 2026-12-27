@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.recipion.shared.api.FailureKind
 import app.recipion.shared.api.failureKindOf
 import app.recipion.shared.api.userMessageOf
+import app.recipion.shared.config.recipeData
 import app.recipion.shared.shopping.OwnerScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,12 +17,22 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 
+// サーバーが受け取る長さ。
+private const val MAX_PASSPHRASE_INPUT = 200
+
+// 見つからないレシピが、限定公開かもしれないときの、パスフレーズの欄。
+data class RecipeUnlock(val text: String = "", val isWorking: Boolean = false, val errorMessage: String? = null) {
+    val title: String get() = recipeData.unlockMessages.title
+    val hint: String get() = recipeData.unlockMessages.hint
+}
+
 data class RecipeDetailUiState(
     val view: RecipeView? = null,
     // 材料のリンク先のレシピ（公開 ID → レシピ）。
     val linkedRecipes: Map<String, Recipe> = emptyMap(),
     // 削除されたか、見られないレシピ。
     val isMissing: Boolean = false,
+    val unlock: RecipeUnlock = RecipeUnlock(),
     val isLoading: Boolean = false,
     val cachedAt: String? = null,
     val isOffline: Boolean = false,
@@ -50,6 +61,8 @@ class RecipeDetailViewModel(
     private val repository: RecipeRepository,
     // 開いたときに見せる、できあがりの数（材料のリンクから開いたときの、要る量）。
     initialYield: Double? = null,
+    // 共有のリンクに入っていた、限定公開のパスフレーズ。
+    private var sharedPassphrase: String? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(RecipeDetailUiState(chosenYield = initialYield))
 
@@ -90,12 +103,54 @@ class RecipeDetailViewModel(
                         isOffline = loaded.isOffline,
                     )
                 }
+
+                if (loaded.value == null) unlockWithShared()
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
                 if (failureKindOf(error) == FailureKind.Account) mutableState.update { RecipeDetailUiState() }
                 mutableState.update { it.copy(errorMessage = "レシピを読み込めませんでした。${userMessageOf(error)}") }
             } finally {
                 mutableState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+
+    fun typePassphrase(text: String) = mutableState.update { it.copy(unlock = it.unlock.copy(text = text.take(MAX_PASSPHRASE_INPUT))) }
+
+    // 間違いには回数の上限があるので、リンクのパスフレーズを自分から試すのは、1回だけ。
+    private fun unlockWithShared() {
+        val passphrase = sharedPassphrase ?: return
+
+        sharedPassphrase = null
+        typePassphrase(passphrase)
+        unlock()
+    }
+
+    // パスフレーズで開けたら、レシピを読み直す。
+    fun unlock() {
+        val current = state.value.unlock
+        val messages = recipeData.unlockMessages
+
+        fun finish(errorMessage: String?) = mutableState.update { it.copy(unlock = it.unlock.copy(isWorking = false, errorMessage = errorMessage)) }
+
+        if (current.isWorking) return
+        if (current.text.isBlank()) return finish(messages.empty)
+
+        mutableState.update { it.copy(unlock = it.unlock.copy(isWorking = true, errorMessage = null)) }
+        viewModelScope.launch {
+            try {
+                when (repository.unlock(publicId, current.text)) {
+                    "unlocked" -> {
+                        loading?.join()
+                        finish(errorMessage = null)
+                        refresh()
+                    }
+                    "locked" -> finish(messages.locked)
+                    else -> finish(messages.wrong)
+                }
+            } catch (error: Throwable) {
+                if (error is CancellationException) throw error
+                finish(messages.failed)
             }
         }
     }

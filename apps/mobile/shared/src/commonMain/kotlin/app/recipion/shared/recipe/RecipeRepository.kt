@@ -2,6 +2,7 @@ package app.recipion.shared.recipe
 
 import app.recipion.shared.api.Loaded
 import app.recipion.shared.api.loadOrCached
+import app.recipion.shared.api.gen.PublicRecipePage
 import app.recipion.shared.api.gen.RecipeCookPage
 import app.recipion.shared.api.gen.RecipeCookPlan
 import app.recipion.shared.api.gen.RecipeCookStats
@@ -42,6 +43,12 @@ interface RecipeRemote {
 
     // POST /api/v1/recipes/cooks/cancel（同じ）
     suspend fun cancelCook(recipePublicId: String, sourceId: String): String
+
+    // GET /api/v1/recipes/public
+    suspend fun searchPublic(query: String, tagIds: List<String>, cursor: String?): String
+
+    // POST /api/v1/recipes/unlock の result（unlocked・wrong・locked）
+    suspend fun unlock(publicId: String, passphrase: String): String
 
     // GET /api/v1/recipes/cooks（cursor は、続きを取るとき）
     suspend fun fetchCooks(ownerScope: OwnerScope.User, cursor: String?): String
@@ -179,6 +186,12 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
 
     internal suspend fun cancelCook(recipePublicId: String, sourceId: String): RecipeCookStats? =
         decodeRecipeCookStats(remote.cancelCook(recipePublicId, sourceId))
+
+    internal suspend fun searchPublic(search: PublicRecipeSearch, cursor: String?): PublicRecipePage =
+        decodePublicRecipePage(remote.searchPublic(search.query, search.tags.map { it.id }, cursor))
+
+    // 限定公開のレシピを、パスフレーズで開ける。戻り値は、サーバーの結果。
+    internal suspend fun unlock(publicId: String, passphrase: String): String = remote.unlock(publicId, passphrase)
 
     internal suspend fun cooks(ownerScope: OwnerScope.User, cursor: String? = null): RecipeCookPage =
         decodeRecipeCookPage(remote.fetchCooks(ownerScope, cursor))

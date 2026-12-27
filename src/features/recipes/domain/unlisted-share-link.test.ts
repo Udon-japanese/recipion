@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import shareCases from "../../../../shared-data/test-cases/recipe-share.json";
 import {
 	buildUnlistedShareText,
 	buildUnlistedShareUrl,
@@ -52,6 +53,15 @@ describe("限定公開の共有リンク", () => {
 		const hash = `#p=${encodeURIComponent("てんしくりだしさけ")}レシピ「限定公開レシピ･:*+.\\(( °ω° ))/.:+」（限定公開）パスフレーズ：てんしくりだしさけ`;
 
 		expect(readPassphraseFromHash(hash)).toBe("てんしくりだしさけ");
+	});
+
+	it("リンクと文の形が、アプリが読む例と合っている（アプリと共通のデータ）", () => {
+		const { recipeName, publicId, passphrase, url, text } = shareCases.share;
+
+		expect(
+			buildUnlistedShareUrl("https://recipion.app", publicId, passphrase),
+		).toBe(url);
+		expect(buildUnlistedShareText(recipeName, passphrase)).toBe(text);
 	});
 
 	it("添える文に、レシピ名とパスフレーズが入る", () => {

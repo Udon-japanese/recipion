@@ -1,6 +1,13 @@
 import { type Context, Hono } from "hono";
+import { describeRoute } from "hono-openapi";
+import * as v from "valibot";
 
 import type { ResolveSession } from "#/api/middleware/session";
+import {
+	errorResponses,
+	jsonResponse,
+	sessionErrorStatuses,
+} from "#/api/openapi";
 import { validate } from "#/api/validate";
 import type { ResolvedSession } from "#/integrations/better-auth/resolve-session";
 import { createReportInputSchema } from "../domain/report";
@@ -21,18 +28,55 @@ export function createReportRoutes(dependencies: ReportRouteDependencies) {
 	}
 
 	return new Hono()
-		.post("/recipes", validate("json", createReportInputSchema), async (c) =>
-			c.json(
-				{
-					result: await (await operationsFor(c)).reportRecipe(
-						c.req.valid("json"),
+		.post(
+			"/recipes",
+			describeRoute({
+				responses: {
+					200: jsonResponse(
+						"通報の結果（created だけが、受け付けたとき）",
+						v.object({
+							result: v.picklist([
+								"created",
+								"not-found",
+								"own-recipe",
+								"duplicate",
+								"limit",
+							]),
+						}),
 					),
+					...errorResponses(...sessionErrorStatuses),
 				},
-				200,
-			),
+			}),
+			validate("json", createReportInputSchema),
+			async (c) =>
+				c.json(
+					{
+						result: await (await operationsFor(c)).reportRecipe(
+							c.req.valid("json"),
+						),
+					},
+					200,
+				),
 		)
 		.post(
 			"/users",
+			describeRoute({
+				responses: {
+					200: jsonResponse(
+						"通報の結果（created だけが、受け付けたとき）",
+						v.object({
+							result: v.picklist([
+								"created",
+								"not-found",
+								"own-profile",
+								"duplicate",
+								"limit",
+							]),
+						}),
+					),
+					...errorResponses(...sessionErrorStatuses),
+				},
+			}),
 			validate("json", createUserNameReportInputSchema),
 			async (c) =>
 				c.json(

@@ -5,6 +5,25 @@
 import { passphraseCharacterClass } from "./passphrase-words";
 
 const passphraseKey = "p";
+const passphraseLabel = "パスフレーズ：";
+
+// 共有された文から、パスフレーズを読むための決まり（アプリにも渡す）。
+export const unlistedShareRules = {
+	passphraseKey,
+	passphraseLabel,
+	passphraseCharacterClass,
+};
+
+// レシピが見つからないときに、限定公開のパスフレーズを聞く画面の文（アプリにも渡す）。
+export const recipeUnlockMessages = {
+	title: "レシピが見つかりません",
+	hint: "限定公開のレシピは、作者から教えてもらったパスフレーズを入力すると、見られます。",
+	empty: "パスフレーズを入力してください",
+	wrong: "パスフレーズが違うか、レシピが見つかりません。",
+	locked:
+		"間違いが続いたため、しばらく試せません。1時間ほど待ってから、お試しください。",
+	failed: "確認できませんでした。もう一度お試しください",
+};
 
 export function buildUnlistedShareUrl(
 	origin: string,
@@ -21,7 +40,7 @@ export function buildUnlistedShareText(
 	recipeName: string,
 	passphrase: string,
 ): string {
-	return `レシピ「${recipeName}」（限定公開）\nパスフレーズ：${passphrase}`;
+	return `レシピ「${recipeName}」（限定公開）\n${passphraseLabel}${passphrase}`;
 }
 
 // パスフレーズの部分（先頭から、語に使う文字が続くところまで）。

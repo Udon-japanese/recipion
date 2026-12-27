@@ -4,6 +4,7 @@ import app.recipion.shared.api.gen.RecipeCookEntry
 import app.recipion.shared.config.RECIPE_COOK_DAYS_CASES_JSON
 import app.recipion.shared.config.RECIPE_DATES_CASES_JSON
 import app.recipion.shared.config.RECIPE_LIST_CASES_JSON
+import app.recipion.shared.config.RECIPE_SHARE_CASES_JSON
 import app.recipion.shared.config.RECIPE_TEXT_CASES_JSON
 import app.recipion.shared.config.RECIPE_VIEW_EXAMPLE_JSON
 import kotlinx.serialization.Serializable
@@ -19,6 +20,15 @@ private data class CookDaysCase(val entries: List<Entry>, val days: List<Day>) {
 
     @Serializable
     data class Day(val label: String, val ids: List<String>)
+}
+
+@Serializable
+private data class ShareCases(val share: Share, val cases: List<Case>) {
+    @Serializable
+    data class Share(val recipeName: String, val publicId: String, val passphrase: String, val url: String, val text: String)
+
+    @Serializable
+    data class Case(val title: String, val text: String, val publicId: String?, val passphrase: String?)
 }
 
 @Serializable
@@ -98,6 +108,19 @@ class RecipeSharedDataTest {
     fun datesMatchWeb() {
         for (case in Json.decodeFromString<List<DatesCase>>(RECIPE_DATES_CASES_JSON)) {
             assertEquals(case.expected.map { "${it.label}：${it.date}" }, case.dates.labels, case.title)
+        }
+    }
+
+    // 共有のリンクと文を、いっしょに貼っても、リンクだけでも読める。
+    @Test
+    fun readsSharedLinks() {
+        val data = Json.decodeFromString<ShareCases>(RECIPE_SHARE_CASES_JSON)
+        val shared = SharedRecipeLink(data.share.publicId, data.share.passphrase)
+
+        assertEquals(listOf(shared, shared), listOf(data.share.url, "${data.share.text}\n${data.share.url}").map(::parseSharedRecipeLink))
+
+        for (case in data.cases) {
+            assertEquals(case.publicId?.let { SharedRecipeLink(it, case.passphrase) }, parseSharedRecipeLink(case.text), case.title)
         }
     }
 

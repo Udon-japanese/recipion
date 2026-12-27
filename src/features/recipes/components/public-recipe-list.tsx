@@ -7,6 +7,7 @@ import { useMediaQuery } from "#/components/use-media-query";
 import { UserFacingError } from "#/errors/user-facing-error";
 import type { PublicRecipePage } from "../domain/public-recipe-search";
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
+import { recipeListMessages } from "../domain/recipe-list-messages";
 import {
 	type PublicRecipeTag,
 	publicRecipeTagLabel,
@@ -172,11 +173,11 @@ export function PublicRecipeList({
 				<div className={styles.empty}>
 					<Mascot size={64} motion="still" />
 					<p className={styles.emptyText}>
-						{query === "" && tags.length === 0
-							? "まだ、ほかの人が公開したレシピはありません。"
-							: query === ""
-								? "選んだタグに合うレシピは見つかりませんでした。"
-								: `「${query}」に合うレシピは見つかりませんでした。`}
+						{query !== ""
+							? recipeListMessages.noQueryMatch.replace("{query}", () => query)
+							: tags.length === 0
+								? recipeListMessages.noPublicRecipe
+								: recipeListMessages.noTagMatch}
 					</p>
 				</div>
 			) : (

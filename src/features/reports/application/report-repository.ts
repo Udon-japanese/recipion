@@ -1,4 +1,5 @@
 import type {
+	CreateReportResult,
 	OpenReport,
 	ReportAction,
 	ReportReason,
@@ -12,16 +13,6 @@ export type CreateReportInput = {
 	detail: string;
 	now: Date;
 };
-
-export type CreateReportResult =
-	| "created"
-	// 存在しない、または、通報する人には見えないレシピ。
-	| "not-found"
-	| "own-recipe"
-	// 同じレシピを、未対応のまま、重ねて通報した。
-	| "duplicate"
-	// 1日の通報の上限を超えた。
-	| "limit";
 
 export type ReportRepository = {
 	create(input: CreateReportInput): Promise<CreateReportResult>;

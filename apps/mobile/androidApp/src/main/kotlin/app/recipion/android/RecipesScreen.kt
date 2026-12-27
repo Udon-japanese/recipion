@@ -19,6 +19,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.recipion.shared.recipe.PublicRecipesViewModel
 import app.recipion.shared.recipe.RecipeCookLogViewModel
 import app.recipion.shared.recipe.RecipeCookViewModel
 import app.recipion.shared.recipe.RecipeDetailViewModel
@@ -42,11 +46,17 @@ import app.recipion.shared.recipe.RecipeSummary
 import app.recipion.shared.recipe.RecipeVisibility
 import app.recipion.shared.recipe.label
 import app.recipion.shared.recipe.makeableFilterLabel
+import app.recipion.shared.report.ReportViewModel
 import app.recipion.shared.shopping.OwnerScope
 import java.io.Serializable
 
-// wantedYield は、材料のリンクから開いたときの、要る量（できあがりの数）。
-private data class OpenedRecipe(val publicId: String, val wantedYield: Double?) : Serializable
+// wantedYield は、材料のリンクから開いたときの、要る量（できあがりの数）。passphrase は、限定公開の共有のリンクに入っていたもの。
+private data class OpenedRecipe(val publicId: String, val wantedYield: Double? = null, val passphrase: String? = null) : Serializable
+
+private enum class RecipeSource(val label: String) {
+    Mine("自分のレシピ"),
+    Public("みんなのレシピ"),
+}
 
 // 一覧と、その上に重ねて開いたレシピ（本文のリンクから、別のレシピへ続けて開ける）。
 @Composable
@@ -62,6 +72,10 @@ fun RecipesTab(
     val listState = rememberLazyListState()
     var showsCookLog by rememberSaveable { mutableStateOf(false) }
     val cookLogState = rememberLazyListState()
+    var source by rememberSaveable { mutableStateOf(RecipeSource.Mine) }
+    val publicListState = rememberLazyListState()
+    val own = viewModel(key = "recipes:${ownerScope.key}") { RecipeListViewModel(ownerScope, repository) }
+    val public = viewModel(key = "public-recipes:${ownerScope.key}") { PublicRecipesViewModel(repository) }
     // リンク先を見て戻っても、下のレシピのチェックと位置を保つ。
     val screens = rememberSaveableStateHolder()
     val current = opened.lastOrNull()
@@ -71,17 +85,42 @@ fun RecipesTab(
         RecipeCookLogScreen(
             viewModel(key = "recipe-cooks:${ownerScope.key}") { RecipeCookLogViewModel(ownerScope, repository) },
             cookLogState,
-            onOpen = { opened = listOf(OpenedRecipe(it, wantedYield = null)) },
+            onOpen = { opened = listOf(OpenedRecipe(it)) },
             onBack = { showsCookLog = false },
         )
     } else if (current == null) {
-        RecipeListScreen(
-            viewModel(key = "recipes:${ownerScope.key}") { RecipeListViewModel(ownerScope, repository) },
-            listState,
-            onOpen = { opened = listOf(OpenedRecipe(it, wantedYield = null)) },
-            onOpenCookLog = { showsCookLog = true },
-            account = account,
-        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            ScreenHeader("レシピ") {
+                TextButton(onClick = if (source == RecipeSource.Mine) own::refresh else public::reload) { Text("更新") }
+                account()
+            }
+
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                RecipeSource.entries.forEachIndexed { index, entry ->
+                    SegmentedButton(
+                        selected = source == entry,
+                        onClick = { source = entry },
+                        shape = SegmentedButtonDefaults.itemShape(index, RecipeSource.entries.size),
+                        label = { Text(entry.label) },
+                    )
+                }
+            }
+
+            when (source) {
+                RecipeSource.Mine -> OwnRecipes(
+                    own,
+                    listState,
+                    onOpen = { opened = listOf(OpenedRecipe(it)) },
+                    onOpenCookLog = { showsCookLog = true },
+                )
+                RecipeSource.Public -> PublicRecipes(
+                    public,
+                    publicListState,
+                    onOpen = { opened = listOf(OpenedRecipe(it)) },
+                    onOpenLink = { opened = listOf(OpenedRecipe(it.publicId, passphrase = it.passphrase)) },
+                )
+            }
+        }
     } else {
         val screenKey = "${opened.size}:${current.publicId}"
 
@@ -93,8 +132,8 @@ fun RecipesTab(
         BackHandler(onBack = ::goBack)
         screens.SaveableStateProvider(screenKey) {
             RecipeDetailScreen(
-                viewModel(key = "recipe:${ownerScope.key}:${current.publicId}:${current.wantedYield}") {
-                    RecipeDetailViewModel(ownerScope, current.publicId, repository, current.wantedYield)
+                viewModel(key = "recipe:${ownerScope.key}:${current.publicId}:${current.wantedYield}:${current.passphrase}") {
+                    RecipeDetailViewModel(ownerScope, current.publicId, repository, current.wantedYield, current.passphrase)
                 },
                 viewModel(key = "recipe-shopping:${ownerScope.key}:${current.publicId}") {
                     RecipeShoppingViewModel(ownerScope, current.publicId, repository, dependencies.inventoryRepository, dependencies.shoppingSyncer)
@@ -102,6 +141,7 @@ fun RecipesTab(
                 viewModel(key = "recipe-cook:${ownerScope.key}:${current.publicId}") {
                     RecipeCookViewModel(ownerScope, current.publicId, repository, dependencies.inventoryRepository)
                 },
+                viewModel(key = "report:${ownerScope.key}") { ReportViewModel(dependencies.reports) },
                 onOpenShopping = onOpenShopping,
                 onOpen = { publicId, wantedYield ->
                     if (publicId != current.publicId) opened = opened + OpenedRecipe(publicId, wantedYield)
@@ -113,12 +153,11 @@ fun RecipesTab(
 }
 
 @Composable
-private fun RecipeListScreen(
+private fun OwnRecipes(
     viewModel: RecipeListViewModel,
     listState: LazyListState,
     onOpen: (publicId: String) -> Unit,
     onOpenCookLog: () -> Unit,
-    account: @Composable () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -128,11 +167,6 @@ private fun RecipeListScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        ScreenHeader("レシピ") {
-            TextButton(onClick = viewModel::refresh, enabled = !state.isLoading) { Text("更新") }
-            account()
-        }
-
         if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
         OutlinedTextField(

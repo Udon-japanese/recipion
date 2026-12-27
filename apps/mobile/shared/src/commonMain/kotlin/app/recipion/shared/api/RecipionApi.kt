@@ -24,6 +24,8 @@ import app.recipion.shared.recipe.RecipeCookRecord
 import app.recipion.shared.recipe.RecipeCookRequest
 import app.recipion.shared.recipe.RecipeRemote
 import app.recipion.shared.recipe.RecipeShoppingRequest
+import app.recipion.shared.report.ReportRemote
+import app.recipion.shared.report.ReportTarget
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingPushRecord
 import app.recipion.shared.shopping.ShoppingPushResult
@@ -57,6 +59,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 data class ApiSettings(
@@ -98,6 +101,7 @@ private const val INVENTORY_ITEMS_PATH = "$INVENTORY_PATH/items"
 private const val INVENTORY_PURCHASES_PATH = "$INVENTORY_PATH/purchases"
 private const val INGREDIENT_DICTIONARY_PATH = "/api/v1/ingredients/dictionary"
 private const val RECIPES_PATH = "/api/v1/recipes"
+private const val REPORTS_PATH = "/api/v1/reports"
 private const val SHOPPING_SYNC_PATH = "/api/v1/shopping/sync/"
 
 class RecipionApi(
@@ -262,6 +266,27 @@ class RecipionApi(
         }
     }
 
+    val reports: ReportRemote = ReportRemote { target, reason, detail ->
+        val (path, id) = when (target) {
+            is ReportTarget.Recipe -> "recipes" to ("recipePublicId" to target.publicId)
+            is ReportTarget.UserName -> "users" to ("handle" to target.handle)
+        }
+
+        postForResult("$REPORTS_PATH/$path", mapOf(id, "reason" to reason, "detail" to detail))
+    }
+
+    // 結果を { result } で返す API。
+    private suspend fun postForResult(path: String, body: Map<String, String>): String {
+        val response = send(path) {
+            client.post(it) {
+                withToken()
+                jsonBody(json.encodeToJsonElement(body))
+            }
+        }.bodyAsText()
+
+        return json.parseToJsonElement(response).jsonObject.getValue("result").jsonPrimitive.content
+    }
+
     val recipes: RecipeRemote = object : RecipeRemote {
         override suspend fun fetchList(ownerScope: OwnerScope.User): String = get(RECIPES_PATH, ownerScope)
 
@@ -283,6 +308,19 @@ class RecipionApi(
 
         override suspend fun cancelCook(recipePublicId: String, sourceId: String): String =
             post("$RECIPES_PATH/cooks/cancel", json.encodeToJsonElement(mapOf("recipePublicId" to recipePublicId, "sourceId" to sourceId)))
+
+        override suspend fun searchPublic(query: String, tagIds: List<String>, cursor: String?): String =
+            send("$RECIPES_PATH/public") {
+                client.get(it) {
+                    withToken()
+                    parameter("query", query)
+                    tagIds.forEach { id -> parameter("tags", id) }
+                    parameter("cursor", cursor)
+                }
+            }.bodyAsText()
+
+        override suspend fun unlock(publicId: String, passphrase: String): String =
+            postForResult("$RECIPES_PATH/unlock", mapOf("publicId" to publicId, "passphrase" to passphrase))
 
         override suspend fun fetchCooks(ownerScope: OwnerScope.User, cursor: String?): String =
             get("$RECIPES_PATH/cooks", ownerScope, *listOfNotNull(cursor?.let { "cursor" to it }).toTypedArray())

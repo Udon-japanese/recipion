@@ -2,6 +2,7 @@ import { type SubmitEvent, useEffect, useState } from "react";
 import { Button } from "#/components/button/button";
 import { useButtonAction } from "#/components/button/use-button-action";
 import { Field, TextInput } from "#/components/field/field";
+import { recipeUnlockMessages } from "../domain/unlisted-share-link";
 import * as styles from "./recipe-unlock-form.css";
 
 type RecipeUnlockFormProps = {
@@ -37,7 +38,7 @@ export function RecipeUnlockForm({
 		event.preventDefault();
 
 		if (passphrase.trim() === "") {
-			setMessage("パスフレーズを入力してください");
+			setMessage(recipeUnlockMessages.empty);
 
 			return;
 		}
@@ -57,15 +58,11 @@ export function RecipeUnlockForm({
 				return true;
 			}
 
-			setMessage(
-				result === "locked"
-					? "間違いが続いたため、しばらく試せません。1時間ほど待ってから、お試しください。"
-					: "パスフレーズが違うか、レシピが見つかりません。",
-			);
+			setMessage(recipeUnlockMessages[result]);
 
 			return false;
 		} catch {
-			setMessage("確認できませんでした。もう一度お試しください");
+			setMessage(recipeUnlockMessages.failed);
 
 			return false;
 		}
@@ -73,10 +70,8 @@ export function RecipeUnlockForm({
 
 	return (
 		<section className={styles.container}>
-			<h1 className={styles.title}>レシピが見つかりません</h1>
-			<p className={styles.note}>
-				限定公開のレシピは、作者から教えてもらったパスフレーズを入力すると、見られます。
-			</p>
+			<h1 className={styles.title}>{recipeUnlockMessages.title}</h1>
+			<p className={styles.note}>{recipeUnlockMessages.hint}</p>
 
 			<form className={styles.form} onSubmit={handleSubmit}>
 				<Field label="パスフレーズ" error={message}>

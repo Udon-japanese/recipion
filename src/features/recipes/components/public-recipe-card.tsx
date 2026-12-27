@@ -3,6 +3,7 @@ import { Tag } from "#/components/tag/tag";
 import { AvatarArt } from "#/features/avatar/components/avatar-art";
 import { DishCoverView } from "#/features/dish-art/components/dish-cover-view";
 import type { PublicRecipeSummary } from "../domain/public-recipe-search";
+import { recipeListMessages } from "../domain/recipe-list-messages";
 import { publicRecipeTagLabel } from "../domain/recipe-tags";
 import * as styles from "./public-recipe-card.css";
 
@@ -20,7 +21,13 @@ export function formatIngredientPreview({
 
 	const rest = total - names.length;
 
-	return rest > 0 ? `${names.join("・")} ほか${rest}品` : names.join("・");
+	const shown = names.join("・");
+
+	return rest > 0
+		? recipeListMessages.moreIngredients
+				.replace("{names}", () => shown)
+				.replace("{count}", () => String(rest))
+		: shown;
 }
 
 // みんなのレシピの1枚（料理の絵・名前・材料のちょい見せ・作者・タグ）。カード全体が、レシピへのリンク。

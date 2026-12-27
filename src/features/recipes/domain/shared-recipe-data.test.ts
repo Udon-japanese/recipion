@@ -26,11 +26,20 @@ import {
 import { recipeLinkRules } from "./recipe-links";
 import { recipeListMessages } from "./recipe-list-messages";
 import { recipeSnapshotSectionLabels } from "./recipe-snapshot";
-import { isPublicRecipeTag, publicRecipeTagLabels } from "./recipe-tags";
+import {
+	isPublicRecipeTag,
+	publicRecipeTagCategories,
+	recipeTagLimits,
+} from "./recipe-tags";
 import { recipeVisibilityLabels } from "./recipe-visibility-label";
 import { recipeYieldRules } from "./recipe-yield";
 import { scaledAmountUnits } from "./scale-amount";
 import { scaleWeightOptions } from "./scale-weight";
+
+import {
+	recipeUnlockMessages,
+	unlistedShareRules,
+} from "./unlisted-share-link";
 
 // 正規表現は、元の文字列と、大文字小文字を区別しないかを書き出す。
 function toShared(_key: string, value: unknown) {
@@ -45,10 +54,13 @@ describe("アプリと共有するレシピのデータ", () => {
 		await expect(
 			`${JSON.stringify(
 				{
-					publicTags: [...publicRecipeTagLabels].map(([id, label]) => ({
-						id,
-						label,
-					})),
+					publicTagCategories: publicRecipeTagCategories.map(
+						({ label, tags }) => ({
+							label,
+							tags: tags.map(([id, tagLabel]) => ({ id, label: tagLabel })),
+						}),
+					),
+					maxSearchTags: recipeTagLimits.maxSearchTags,
 					visibilityLabels: recipeVisibilityLabels,
 					search: {
 						maxQueryLength: maxSearchQueryLength,
@@ -67,6 +79,8 @@ describe("アプリと共有するレシピのデータ", () => {
 						duplicateModes: duplicateModeOptions,
 					},
 					cookMessages,
+					unlistedShare: unlistedShareRules,
+					unlockMessages: recipeUnlockMessages,
 					listMessages: recipeListMessages,
 					snapshotSectionLabels: recipeSnapshotSectionLabels,
 					yield: recipeYieldRules,

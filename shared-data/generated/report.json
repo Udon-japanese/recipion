@@ -1,0 +1,57 @@
+{
+	"recipe": {
+		"title": "このレシピを通報",
+		"legend": "通報の理由",
+		"reasons": [
+			{
+				"value": "copyright",
+				"label": "権利を侵害している"
+			},
+			{
+				"value": "inappropriate",
+				"label": "不適切な内容"
+			},
+			{
+				"value": "other",
+				"label": "その他"
+			}
+		],
+		"initialReason": "inappropriate",
+		"detailMaxLength": 1000,
+		"resultMessages": {
+			"created": "通報しました。ご連絡ありがとうございます。",
+			"not-found": "このレシピは通報できません。",
+			"own-recipe": "自分のレシピは通報できません。",
+			"duplicate": "このレシピは、すでに通報しています。",
+			"limit": "今日の通報の上限に達しました。明日お試しください。"
+		}
+	},
+	"userName": {
+		"title": "作者の名前を通報",
+		"legend": "理由",
+		"reasons": [
+			{
+				"value": "inappropriate",
+				"label": "不適切な名前"
+			},
+			{
+				"value": "impersonation",
+				"label": "他の人・団体になりすましている"
+			},
+			{
+				"value": "other",
+				"label": "その他"
+			}
+		],
+		"initialReason": "inappropriate",
+		"detailMaxLength": 1000,
+		"resultMessages": {
+			"created": "通報しました。ご連絡ありがとうございます。",
+			"not-found": "このユーザーは通報できません。",
+			"own-profile": "自分は通報できません。",
+			"duplicate": "このユーザー名は、すでに通報しています。",
+			"limit": "今日の通報の上限に達しました。明日お試しください。"
+		}
+	},
+	"failedMessage": "通報できませんでした。もう一度お試しください"
+}

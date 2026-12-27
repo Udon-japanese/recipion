@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Modal } from "#/components/dialog/modal";
 import { Menu, type MenuItem } from "#/components/menu/menu";
-import type { CreateReportResult } from "../application/report-repository";
-import type { UserReportReason } from "../domain/report";
+import type { CreateReportResult, UserReportReason } from "../domain/report";
+import { recipeReportForm, userNameReportForm } from "../domain/report-forms";
 import type {
 	CreateUserNameReportResult,
 	UserNameReportReason,
@@ -42,12 +42,12 @@ export function ReportMenu({
 				items={[
 					...extraItems,
 					{
-						label: "このレシピを通報",
+						label: recipeReportForm.title,
 						icon: "alert-triangle",
 						onSelect: () => setOpened("recipe"),
 					},
 					{
-						label: "作者の名前を通報",
+						label: userNameReportForm.title,
 						icon: "alert-triangle",
 						onSelect: () => setOpened("user"),
 					},
@@ -58,7 +58,9 @@ export function ReportMenu({
 				onOpenChange={(open) => {
 					if (!open) close();
 				}}
-				title={opened === "user" ? "作者の名前を通報" : "このレシピを通報"}
+				title={
+					opened === "user" ? userNameReportForm.title : recipeReportForm.title
+				}
 				narrow
 			>
 				{opened === "recipe" ? (

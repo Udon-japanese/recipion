@@ -4,16 +4,15 @@ import { useButtonAction } from "#/components/button/use-button-action";
 import { Field, TextArea } from "#/components/field/field";
 import { Note } from "#/components/note/note";
 import { RadioList } from "#/components/radio-list/radio-list";
+import {
+	type ReportFormDefinition,
+	reportFailedMessage,
+} from "../domain/report-forms";
 import * as styles from "./report-form.css";
 
 type ReportFormProps<Reason extends string, Result extends string> = {
-	legend: string;
+	form: ReportFormDefinition<Reason, Result | "created">;
 	name: string;
-	reasons: readonly { value: Reason; label: string }[];
-	initialReason: Reason;
-	detailMaxLength: number;
-	// 結果ごとの文言。created だけが、送れたとき。
-	resultMessages: Record<Result | "created", string>;
 	onReport: (input: {
 		reason: Reason;
 		detail: string;
@@ -23,12 +22,8 @@ type ReportFormProps<Reason extends string, Result extends string> = {
 
 // 通報のフォーム（ダイアログの中身）。送れたら、お礼と「閉じる」に替わる。
 export function ReportForm<Reason extends string, Result extends string>({
-	legend,
+	form: { legend, reasons, initialReason, detailMaxLength, resultMessages },
 	name,
-	reasons,
-	initialReason,
-	detailMaxLength,
-	resultMessages,
 	onReport,
 	onClose,
 }: ReportFormProps<Reason, Result>) {
@@ -59,7 +54,7 @@ export function ReportForm<Reason extends string, Result extends string>({
 
 			return false;
 		} catch {
-			setErrorMessage("通報できませんでした。もう一度お試しください");
+			setErrorMessage(reportFailedMessage);
 
 			return false;
 		}

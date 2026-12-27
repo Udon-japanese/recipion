@@ -190,3 +190,24 @@ export const makeableRecipeSchema = v.object({
 	// 行に付ける印（「冷凍で代用」）。なければ null。
 	label: v.nullable(v.string()),
 });
+
+export const ingredientPreviewSchema = v.object({
+	names: v.array(v.string()),
+	total: v.number(),
+});
+
+// GET /recipes/public の応答のうち、アプリが読む欄。
+export const publicRecipeSummarySchema = v.object({
+	publicId: v.string(),
+	name: v.string(),
+	yieldText: v.string(),
+	publicTags: v.array(v.string()),
+	ingredientPreview: ingredientPreviewSchema,
+	authorName: v.string(),
+	authorHandle: v.string(),
+});
+
+export const publicRecipePageSchema = v.object({
+	recipes: v.array(publicRecipeSummarySchema),
+	nextCursor: v.nullable(v.string()),
+});

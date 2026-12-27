@@ -9,6 +9,7 @@ import app.recipion.shared.inventory.InventoryGroupBy
 import app.recipion.shared.inventory.InventoryStorage
 import app.recipion.shared.inventory.InventoryZone
 import app.recipion.shared.recipe.RecipeVisibility
+import app.recipion.shared.report.ReportForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -284,7 +285,9 @@ internal val ingredientLineData: IngredientLineData by lazy { Json.decodeFromStr
 @Serializable
 internal data class RecipeData(
     // 公開用のタグ（語の一覧の順）。
-    val publicTags: List<Tag>,
+    val publicTagCategories: List<TagCategory>,
+    // みんなのレシピで、一度に絞り込みに使えるタグの数。
+    val maxSearchTags: Int,
     val visibilityLabels: Map<RecipeVisibility, String>,
     val search: Search,
     val link: Link,
@@ -299,7 +302,28 @@ internal data class RecipeData(
     val shopping: Shopping,
     val cookMessages: CookMessages,
     val listMessages: ListMessages,
+    val unlistedShare: UnlistedShare,
+    val unlockMessages: UnlockMessages,
 ) {
+    val publicTags: List<Tag> get() = publicTagCategories.flatMap { it.tags }
+
+    @Serializable
+    data class TagCategory(val label: String, val tags: List<Tag>)
+
+    // 限定公開の共有の文から、パスフレーズを読むための決まり。
+    @Serializable
+    data class UnlistedShare(val passphraseKey: String, val passphraseLabel: String, val passphraseCharacterClass: String)
+
+    @Serializable
+    data class UnlockMessages(
+        val title: String,
+        val hint: String,
+        val empty: String,
+        val wrong: String,
+        val locked: String,
+        val failed: String,
+    )
+
     // {query} は、使うときに差し込む。
     @Serializable
     data class ListMessages(
@@ -307,6 +331,8 @@ internal data class RecipeData(
         val noConditionMatch: String,
         val noMakeable: String,
         val noTagMatch: String,
+        val noPublicRecipe: String,
+        val moreIngredients: String,
         val makeableFilter: String,
         val comparing: String,
         val compareFailed: String,
@@ -370,3 +396,9 @@ val iconPaths: Map<String, String> by lazy { Json.decodeFromString(ICONS_JSON) }
 
 // 文言の {max} に、上限を入れる。
 internal fun String.withMax(max: Int): String = replace("{max}", max.toString())
+
+// 通報のフォーム。
+@Serializable
+internal data class ReportData(val recipe: ReportForm, val userName: ReportForm, val failedMessage: String)
+
+internal val reportData: ReportData by lazy { Json.decodeFromString(REPORT_JSON) }

@@ -1,278 +1,314 @@
 {
-	"publicTags": [
-		{
-			"id": "main_dish",
-			"label": "主菜"
-		},
-		{
-			"id": "side_dish",
-			"label": "副菜"
-		},
-		{
-			"id": "soup",
-			"label": "汁物"
-		},
-		{
-			"id": "rice_dish",
-			"label": "ご飯もの"
-		},
-		{
-			"id": "noodle",
-			"label": "麺類"
-		},
-		{
-			"id": "bread",
-			"label": "パン"
-		},
-		{
-			"id": "one_plate",
-			"label": "ワンプレート"
-		},
-		{
-			"id": "salad",
-			"label": "サラダ"
-		},
-		{
-			"id": "appetizer",
-			"label": "おつまみ"
-		},
-		{
-			"id": "snack",
-			"label": "軽食"
-		},
-		{
-			"id": "sweets",
-			"label": "スイーツ"
-		},
-		{
-			"id": "drink",
-			"label": "ドリンク"
-		},
-		{
-			"id": "sauce",
-			"label": "ソース・たれ"
-		},
-		{
-			"id": "pickles",
-			"label": "漬物・保存食"
-		},
-		{
-			"id": "refreshing",
-			"label": "さっぱり"
-		},
-		{
-			"id": "rich",
-			"label": "こってり"
-		},
-		{
-			"id": "sweet",
-			"label": "甘め"
-		},
-		{
-			"id": "spicy",
-			"label": "辛め"
-		},
-		{
-			"id": "hot_spicy",
-			"label": "ピリ辛"
-		},
-		{
-			"id": "sour",
-			"label": "酸味"
-		},
-		{
-			"id": "salty",
-			"label": "塩味"
-		},
-		{
-			"id": "mild",
-			"label": "マイルド"
-		},
-		{
-			"id": "crispy",
-			"label": "カリカリ"
-		},
-		{
-			"id": "crunchy",
-			"label": "シャキシャキ"
-		},
-		{
-			"id": "creamy",
-			"label": "クリーミー"
-		},
-		{
-			"id": "fluffy",
-			"label": "ふわふわ"
-		},
-		{
-			"id": "chewy",
-			"label": "もちもち"
-		},
-		{
-			"id": "quick",
-			"label": "時短"
-		},
-		{
-			"id": "easy",
-			"label": "簡単"
-		},
-		{
-			"id": "no_cook",
-			"label": "火を使わない"
-		},
-		{
-			"id": "microwave",
-			"label": "電子レンジ"
-		},
-		{
-			"id": "one_pan",
-			"label": "ワンパン"
-		},
-		{
-			"id": "make_ahead",
-			"label": "作り置き向き"
-		},
-		{
-			"id": "batch_cooking",
-			"label": "大量調理向き"
-		},
-		{
-			"id": "beginner",
-			"label": "初心者向き"
-		},
-		{
-			"id": "advanced",
-			"label": "本格派"
-		},
-		{
-			"id": "healthy",
-			"label": "ヘルシー"
-		},
-		{
-			"id": "vegetable_rich",
-			"label": "野菜たっぷり"
-		},
-		{
-			"id": "budget",
-			"label": "節約"
-		},
-		{
-			"id": "bento",
-			"label": "お弁当向き"
-		},
-		{
-			"id": "breakfast",
-			"label": "朝食"
-		},
-		{
-			"id": "lunch",
-			"label": "昼食"
-		},
-		{
-			"id": "dinner",
-			"label": "夕食"
-		},
-		{
-			"id": "party",
-			"label": "パーティー"
-		},
-		{
-			"id": "hospitality",
-			"label": "おもてなし"
-		},
-		{
-			"id": "picnic",
-			"label": "ピクニック"
-		},
-		{
-			"id": "camping",
-			"label": "キャンプ"
-		},
-		{
-			"id": "kids",
-			"label": "子ども向き"
-		},
-		{
-			"id": "family",
-			"label": "家族向き"
-		},
-		{
-			"id": "late_night",
-			"label": "夜食"
-		},
-		{
-			"id": "grilled",
-			"label": "焼く"
-		},
-		{
-			"id": "fried",
-			"label": "揚げる"
-		},
-		{
-			"id": "stir_fried",
-			"label": "炒める"
-		},
-		{
-			"id": "simmered",
-			"label": "煮る"
-		},
-		{
-			"id": "steamed",
-			"label": "蒸す"
-		},
-		{
-			"id": "baked",
-			"label": "オーブン"
-		},
-		{
-			"id": "boiled",
-			"label": "茹でる"
-		},
-		{
-			"id": "raw",
-			"label": "生食"
-		},
-		{
-			"id": "fermented",
-			"label": "発酵"
-		},
-		{
-			"id": "air_fryer",
-			"label": "ノンフライヤー"
-		},
-		{
-			"id": "spring",
-			"label": "春"
-		},
-		{
-			"id": "summer",
-			"label": "夏"
-		},
-		{
-			"id": "autumn",
-			"label": "秋"
-		},
-		{
-			"id": "winter",
-			"label": "冬"
-		},
-		{
-			"id": "new_year",
-			"label": "お正月"
-		},
-		{
-			"id": "christmas",
-			"label": "クリスマス"
-		},
-		{
-			"id": "halloween",
-			"label": "ハロウィン"
-		},
-		{
-			"id": "valentines",
-			"label": "バレンタイン"
+	"publicTagCategories": [
+		{
+			"label": "料理の分類",
+			"tags": [
+				{
+					"id": "main_dish",
+					"label": "主菜"
+				},
+				{
+					"id": "side_dish",
+					"label": "副菜"
+				},
+				{
+					"id": "soup",
+					"label": "汁物"
+				},
+				{
+					"id": "rice_dish",
+					"label": "ご飯もの"
+				},
+				{
+					"id": "noodle",
+					"label": "麺類"
+				},
+				{
+					"id": "bread",
+					"label": "パン"
+				},
+				{
+					"id": "one_plate",
+					"label": "ワンプレート"
+				},
+				{
+					"id": "salad",
+					"label": "サラダ"
+				},
+				{
+					"id": "appetizer",
+					"label": "おつまみ"
+				},
+				{
+					"id": "snack",
+					"label": "軽食"
+				},
+				{
+					"id": "sweets",
+					"label": "スイーツ"
+				},
+				{
+					"id": "drink",
+					"label": "ドリンク"
+				},
+				{
+					"id": "sauce",
+					"label": "ソース・たれ"
+				},
+				{
+					"id": "pickles",
+					"label": "漬物・保存食"
+				}
+			]
+		},
+		{
+			"label": "味わい・食感",
+			"tags": [
+				{
+					"id": "refreshing",
+					"label": "さっぱり"
+				},
+				{
+					"id": "rich",
+					"label": "こってり"
+				},
+				{
+					"id": "sweet",
+					"label": "甘め"
+				},
+				{
+					"id": "spicy",
+					"label": "辛め"
+				},
+				{
+					"id": "hot_spicy",
+					"label": "ピリ辛"
+				},
+				{
+					"id": "sour",
+					"label": "酸味"
+				},
+				{
+					"id": "salty",
+					"label": "塩味"
+				},
+				{
+					"id": "mild",
+					"label": "マイルド"
+				},
+				{
+					"id": "crispy",
+					"label": "カリカリ"
+				},
+				{
+					"id": "crunchy",
+					"label": "シャキシャキ"
+				},
+				{
+					"id": "creamy",
+					"label": "クリーミー"
+				},
+				{
+					"id": "fluffy",
+					"label": "ふわふわ"
+				},
+				{
+					"id": "chewy",
+					"label": "もちもち"
+				}
+			]
+		},
+		{
+			"label": "時間・手間",
+			"tags": [
+				{
+					"id": "quick",
+					"label": "時短"
+				},
+				{
+					"id": "easy",
+					"label": "簡単"
+				},
+				{
+					"id": "no_cook",
+					"label": "火を使わない"
+				},
+				{
+					"id": "microwave",
+					"label": "電子レンジ"
+				},
+				{
+					"id": "one_pan",
+					"label": "ワンパン"
+				},
+				{
+					"id": "make_ahead",
+					"label": "作り置き向き"
+				},
+				{
+					"id": "batch_cooking",
+					"label": "大量調理向き"
+				},
+				{
+					"id": "beginner",
+					"label": "初心者向き"
+				},
+				{
+					"id": "advanced",
+					"label": "本格派"
+				}
+			]
+		},
+		{
+			"label": "特徴",
+			"tags": [
+				{
+					"id": "healthy",
+					"label": "ヘルシー"
+				},
+				{
+					"id": "vegetable_rich",
+					"label": "野菜たっぷり"
+				},
+				{
+					"id": "budget",
+					"label": "節約"
+				}
+			]
+		},
+		{
+			"label": "食べる場面",
+			"tags": [
+				{
+					"id": "bento",
+					"label": "お弁当向き"
+				},
+				{
+					"id": "breakfast",
+					"label": "朝食"
+				},
+				{
+					"id": "lunch",
+					"label": "昼食"
+				},
+				{
+					"id": "dinner",
+					"label": "夕食"
+				},
+				{
+					"id": "party",
+					"label": "パーティー"
+				},
+				{
+					"id": "hospitality",
+					"label": "おもてなし"
+				},
+				{
+					"id": "picnic",
+					"label": "ピクニック"
+				},
+				{
+					"id": "camping",
+					"label": "キャンプ"
+				},
+				{
+					"id": "kids",
+					"label": "子ども向き"
+				},
+				{
+					"id": "family",
+					"label": "家族向き"
+				},
+				{
+					"id": "late_night",
+					"label": "夜食"
+				}
+			]
+		},
+		{
+			"label": "調理方法",
+			"tags": [
+				{
+					"id": "grilled",
+					"label": "焼く"
+				},
+				{
+					"id": "fried",
+					"label": "揚げる"
+				},
+				{
+					"id": "stir_fried",
+					"label": "炒める"
+				},
+				{
+					"id": "simmered",
+					"label": "煮る"
+				},
+				{
+					"id": "steamed",
+					"label": "蒸す"
+				},
+				{
+					"id": "baked",
+					"label": "オーブン"
+				},
+				{
+					"id": "boiled",
+					"label": "茹でる"
+				},
+				{
+					"id": "raw",
+					"label": "生食"
+				},
+				{
+					"id": "fermented",
+					"label": "発酵"
+				},
+				{
+					"id": "air_fryer",
+					"label": "ノンフライヤー"
+				}
+			]
+		},
+		{
+			"label": "季節・行事",
+			"tags": [
+				{
+					"id": "spring",
+					"label": "春"
+				},
+				{
+					"id": "summer",
+					"label": "夏"
+				},
+				{
+					"id": "autumn",
+					"label": "秋"
+				},
+				{
+					"id": "winter",
+					"label": "冬"
+				},
+				{
+					"id": "new_year",
+					"label": "お正月"
+				},
+				{
+					"id": "christmas",
+					"label": "クリスマス"
+				},
+				{
+					"id": "halloween",
+					"label": "ハロウィン"
+				},
+				{
+					"id": "valentines",
+					"label": "バレンタイン"
+				}
+			]
 		}
 	],
+	"maxSearchTags": 5,
 	"visibilityLabels": {
 		"private": "非公開",
 		"unlisted": "限定公開",
@@ -336,11 +372,26 @@
 		"corrected": "{amount}から直しました",
 		"unreturnedProduction": "{name}は、すでに使っていたため、{batches}回分は、在庫から減らせませんでした。"
 	},
+	"unlistedShare": {
+		"passphraseKey": "p",
+		"passphraseLabel": "パスフレーズ：",
+		"passphraseCharacterClass": "[ぁ-ゖ]"
+	},
+	"unlockMessages": {
+		"title": "レシピが見つかりません",
+		"hint": "限定公開のレシピは、作者から教えてもらったパスフレーズを入力すると、見られます。",
+		"empty": "パスフレーズを入力してください",
+		"wrong": "パスフレーズが違うか、レシピが見つかりません。",
+		"locked": "間違いが続いたため、しばらく試せません。1時間ほど待ってから、お試しください。",
+		"failed": "確認できませんでした。もう一度お試しください"
+	},
 	"listMessages": {
 		"noQueryMatch": "「{query}」に合うレシピは見つかりませんでした。",
 		"noConditionMatch": "選んだ条件に合うレシピは見つかりませんでした。",
 		"noMakeable": "在庫で作れるレシピは見つかりませんでした。",
 		"noTagMatch": "選んだタグに合うレシピは見つかりませんでした。",
+		"noPublicRecipe": "まだ、ほかの人が公開したレシピはありません。",
+		"moreIngredients": "{names} ほか{count}品",
 		"makeableFilter": "在庫で作れる",
 		"comparing": "在庫と比べています...",
 		"compareFailed": "在庫と比べられませんでした。時間をおいて、もう一度お試しください。"

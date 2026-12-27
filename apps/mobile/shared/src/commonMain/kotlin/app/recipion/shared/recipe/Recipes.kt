@@ -1,6 +1,7 @@
 package app.recipion.shared.recipe
 
 import app.recipion.shared.api.gen.MakeableRecipe
+import app.recipion.shared.api.gen.PublicRecipePage
 import app.recipion.shared.api.gen.RecipeCookPage
 import app.recipion.shared.api.gen.RecipeCookPlan
 import app.recipion.shared.api.gen.RecipeCookStats
@@ -183,6 +184,8 @@ private data class WireHouseholdSize(val householdSize: Double?)
 internal fun decodeHouseholdSize(body: String): Double? = wireJson.decodeFromString<WireHouseholdSize>(body).householdSize
 
 internal fun decodeRecipeCookPlan(body: String): RecipeCookPlan = wireJson.decodeFromString(body)
+
+internal fun decodePublicRecipePage(body: String): PublicRecipePage = wireJson.decodeFromString(body)
 
 internal fun decodeRecipeCookPage(body: String): RecipeCookPage = wireJson.decodeFromString(body)
 

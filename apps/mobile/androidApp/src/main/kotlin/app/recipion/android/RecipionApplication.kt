@@ -10,6 +10,7 @@ import app.recipion.shared.inventory.InventoryPurchaseSyncer
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.createLocalDatabase
 import app.recipion.shared.recipe.RecipeRepository
+import app.recipion.shared.report.ReportRemote
 import app.recipion.shared.shopping.ShoppingMemoStore
 import app.recipion.shared.shopping.ShoppingSyncer
 import io.ktor.client.engine.okhttp.OkHttp
@@ -24,6 +25,7 @@ interface AppDependencies {
     val purchaseSyncer: InventoryPurchaseSyncer
     val inventoryRepository: InventoryRepository
     val recipeRepository: RecipeRepository
+    val reports: ReportRemote
 }
 
 class RecipionApplication : Application(), AppDependencies {
@@ -64,6 +66,8 @@ class RecipionApplication : Application(), AppDependencies {
     override val recipeRepository: RecipeRepository by lazy {
         RecipeRepository(localDatabase, api.recipes)
     }
+
+    override val reports: ReportRemote get() = api.reports
 
     override fun onCreate() {
         super.onCreate()

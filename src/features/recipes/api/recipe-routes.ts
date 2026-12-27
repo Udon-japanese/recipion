@@ -17,6 +17,7 @@ import { prepareRecipeForStorage } from "../application/prepare-recipe-for-stora
 import {
 	linkedRecipesSchema,
 	makeableRecipeSchema,
+	publicRecipePageSchema,
 	recipeCookPageSchema,
 	recipeCookPlanSchema,
 	recipeCookStatsSchema,
@@ -259,18 +260,31 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 				return c.json(await (await operationsFor(c)).getOwn(publicId), 200);
 			})
 			// みんなのレシピ（全体公開）の一覧と検索。
-			.get("/public", validate("query", searchPublicQuerySchema), async (c) => {
-				const { query, cursor, tags } = c.req.valid("query");
+			.get(
+				"/public",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"みんなのレシピ（新しい順）と、続きの取り方",
+							publicRecipePageSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 429),
+					},
+				}),
+				validate("query", searchPublicQuerySchema),
+				async (c) => {
+					const { query, cursor, tags } = c.req.valid("query");
 
-				return c.json(
-					await (await operationsFor(c)).searchPublic({
-						query,
-						cursor: cursor ?? null,
-						tags: tags ?? [],
-					}),
-					200,
-				);
-			})
+					return c.json(
+						await (await operationsFor(c)).searchPublic({
+							query,
+							cursor: cursor ?? null,
+							tags: tags ?? [],
+						}),
+						200,
+					);
+				},
+			)
 			// 在庫で作れる自分のレシピ（一覧の絞り込み）。
 			.get(
 				"/makeable",
@@ -347,13 +361,27 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 					);
 				},
 			)
-			.post("/unlock", validate("json", unlockInputSchema), async (c) =>
-				c.json(
-					{
-						result: await (await operationsFor(c)).unlock(c.req.valid("json")),
+			.post(
+				"/unlock",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"開けたか（違う・存在しない・非公開は、どれも wrong）",
+							v.object({ result: v.picklist(["unlocked", "wrong", "locked"]) }),
+						),
+						...errorResponses(...sessionErrorStatuses),
 					},
-					200,
-				),
+				}),
+				validate("json", unlockInputSchema),
+				async (c) =>
+					c.json(
+						{
+							result: await (await operationsFor(c)).unlock(
+								c.req.valid("json"),
+							),
+						},
+						200,
+					),
 			)
 			.get("/passphrase", validate("query", publicIdQuerySchema), async (c) => {
 				const { publicId } = c.req.valid("query");

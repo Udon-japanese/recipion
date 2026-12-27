@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -38,6 +42,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
@@ -50,9 +55,12 @@ import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeParent
 import app.recipion.shared.recipe.RecipeShoppingViewModel
 import app.recipion.shared.recipe.RecipeTextPart
+import app.recipion.shared.recipe.RecipeUnlock
 import app.recipion.shared.recipe.RecipeView
 import app.recipion.shared.recipe.label
 import app.recipion.shared.recipe.recipeTextParts
+import app.recipion.shared.report.ReportTarget
+import app.recipion.shared.report.ReportViewModel
 
 // wantedYield は、開いたときに見せる、できあがりの数（null は、いつもの量）。
 typealias OpenRecipe = (publicId: String, wantedYield: Double?) -> Unit
@@ -62,6 +70,7 @@ fun RecipeDetailScreen(
     viewModel: RecipeDetailViewModel,
     shopping: RecipeShoppingViewModel,
     cook: RecipeCookViewModel,
+    report: ReportViewModel,
     onOpenShopping: () -> Unit,
     onOpen: OpenRecipe,
     onBack: () -> Unit,
@@ -95,16 +104,18 @@ fun RecipeDetailScreen(
         }
 
         if (state.isMissing) {
-            Text("レシピが見つかりません。削除されたか、見られなくなっています。", modifier = Modifier.padding(16.dp))
+            UnlockForm(state.unlock, viewModel)
         }
 
         state.view?.let {
             CookResultSheet(it.recipe.name, cookState, cook)
+            ReportSheet(report)
             RecipeBody(
                 it,
                 state,
                 viewModel,
                 cookStatsLabel = cookState.stats?.label(),
+                reportAction = { ReportActions(it, report::open) },
                 cookAction = { CookAction(it, state.yieldControl?.current, cookState, cook) },
                 onAddToShopping = {
                     shopping.open(state.yieldControl?.current)
@@ -112,6 +123,37 @@ fun RecipeDetailScreen(
                 },
                 onOpen,
             )
+        }
+    }
+}
+
+// レシピが見つからないとき。限定公開なら、パスフレーズで開ける（どれなのかは、サーバーも教えない）。
+@Composable
+private fun UnlockForm(unlock: RecipeUnlock, viewModel: RecipeDetailViewModel) {
+    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(unlock.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Text(unlock.hint)
+        OutlinedTextField(
+            value = unlock.text,
+            onValueChange = viewModel::typePassphrase,
+            label = { Text("パスフレーズ") },
+            singleLine = true,
+            isError = unlock.errorMessage != null,
+            supportingText = unlock.errorMessage?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { viewModel.unlock() }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(onClick = viewModel::unlock, enabled = !unlock.isWorking, modifier = Modifier.fillMaxWidth()) { Text("開く") }
+    }
+}
+
+// 他の人のレシピの通報。
+@Composable
+private fun ReportActions(view: RecipeView, onReport: (ReportTarget) -> Unit) {
+    Row {
+        listOf(ReportTarget.Recipe(view.recipe.publicId), ReportTarget.UserName(view.author.handle)).forEach { target ->
+            TextButton(onClick = { onReport(target) }) { Text(target.form.title) }
         }
     }
 }
@@ -127,6 +169,7 @@ private fun RecipeBody(
     state: RecipeDetailUiState,
     viewModel: RecipeDetailViewModel,
     cookStatsLabel: String?,
+    reportAction: @Composable () -> Unit,
     cookAction: @Composable () -> Unit,
     onAddToShopping: () -> Unit,
     onOpen: OpenRecipe,
@@ -166,6 +209,8 @@ private fun RecipeBody(
             pane == RecipePane.Prepare -> PreparePane(recipe, state, viewModel, checkedIds, onCheck = { checkedIds = it }, onAddToShopping, cookAction, onOpen)
             else -> CookPane(recipe, state.keepsScreenOn, viewModel::setKeepsScreenOn, cookAction, onOpen)
         }
+
+        if (!view.isOwn) reportAction()
     }
 }
 

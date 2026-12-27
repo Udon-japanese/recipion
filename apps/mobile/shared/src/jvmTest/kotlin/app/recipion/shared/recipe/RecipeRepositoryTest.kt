@@ -8,6 +8,7 @@ import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.buildLocalDatabase
 import app.recipion.shared.runViewModelTest
 import app.recipion.shared.shopping.OwnerScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -32,12 +33,21 @@ class RecipeRepositoryTest {
     private var respondList: () -> String = { listBody("r1") }
     private var respondView: () -> String = { RECIPE_VIEW_EXAMPLE_JSON }
     private var respondLinked: (List<String>) -> String = { "{}" }
+    private var respondPublic: suspend (String, List<String>, String?) -> String = { _, _, _ -> error("使わない") }
+    private val triedPassphrases = mutableListOf<String>()
     private var respondMakeable: () -> String = { "[]" }
     private var respondCooks: (String?) -> String = { error("使わない") }
     private var respondHouseholdSize: () -> String = { """{"householdSize":null}""" }
     private val repository = RecipeRepository(
         database,
         object : UnusedRecipeRemote() {
+            override suspend fun searchPublic(query: String, tagIds: List<String>, cursor: String?) = respondPublic(query, tagIds, cursor)
+
+            override suspend fun unlock(publicId: String, passphrase: String): String {
+                triedPassphrases += passphrase
+                return if (passphrase == "ねこりんご") "unlocked" else "wrong"
+            }
+
             override suspend fun fetchMakeable(ownerScope: OwnerScope.User) = respondMakeable()
 
             override suspend fun fetchCooks(ownerScope: OwnerScope.User, cursor: String?) = respondCooks(cursor)
@@ -224,5 +234,72 @@ class RecipeRepositoryTest {
         viewModel.loadMore()
         assertEquals(listOf("e", "c", "b", "a"), ids())
         assertEquals(false, viewModel.state.value.hasMore)
+    }
+
+    // 見つからないレシピ：リンクのパスフレーズは1回だけ自分から試し、開けたら読み直す。
+    @Test
+    fun unlocksSharedRecipe() = runViewModelTest {
+        respondView = { if ("ねこりんご" in triedPassphrases) RECIPE_VIEW_EXAMPLE_JSON else "null" }
+
+        val viewModel = RecipeDetailViewModel(user, "r1", repository, sharedPassphrase = "ちがう").tracked()
+
+        repeat(2) {
+            viewModel.refresh()
+            viewModel.state.first { it.isMissing && !it.isLoading && !it.unlock.isWorking }
+        }
+        assertEquals(listOf("ちがう"), triedPassphrases)
+        assertNotNull(viewModel.state.value.unlock.errorMessage)
+
+        viewModel.typePassphrase("ねこりんご")
+        viewModel.unlock()
+        assertEquals(false, viewModel.state.first { it.view != null }.isMissing)
+    }
+
+    // みんなのレシピ：続きは足し、条件を変えたら入れ替える。前の検索の結果が遅れて届いても、混ざらない。
+    @Test
+    fun searchesPublicRecipes() = runViewModelTest {
+        fun page(vararg ids: String, next: String?) = ids.joinToString(",", """{"recipes":[""", """],"nextCursor":${next?.let { "\"$it\"" }}}""") {
+            """{"publicId":"$it","name":"$it","yieldText":"","publicTags":["new_tag"],"ingredientPreview":{"names":["卵"],"total":3},"authorName":"a","authorHandle":"a"}"""
+        }
+        val slow = CompletableDeferred<Unit>()
+
+        respondPublic = { query, tags, cursor ->
+            when {
+                query == "遅い" -> page("slow", next = null).also { slow.await() }
+                tags.isNotEmpty() -> page("tagged-${tags.single()}", next = null)
+                cursor == null -> page("a", "b", next = "c1")
+                else -> page("b", "c", next = null)
+            }
+        }
+
+        val viewModel = PublicRecipesViewModel(repository).tracked()
+        suspend fun ids() = viewModel.state.first { !it.isLoading }.recipes?.map { it.publicId }
+
+        viewModel.start()
+        assertEquals(listOf("a", "b"), ids())
+        viewModel.loadMore()
+        assertEquals(listOf("a", "b", "c"), ids())
+        assertEquals("卵 ほか2品" to emptyList(), viewModel.state.value.recipes?.first()?.run { ingredientPreview.label() to tagLabels() })
+
+        // 読み終えた一覧の更新に失敗しても、やり直せる。
+        val respond = respondPublic
+        respondPublic = { _, _, _ -> error("失敗") }
+        viewModel.reload()
+        assertEquals(listOf("a", "b", "c"), ids())
+        respondPublic = respond
+        viewModel.retry()
+        assertEquals(listOf("a", "b"), ids())
+
+        viewModel.type("遅い")
+        viewModel.submit()
+        assertNull(viewModel.state.value.recipes)
+        viewModel.type("")
+        viewModel.submit()
+        slow.complete(Unit)
+        assertEquals(listOf("a", "b"), ids())
+
+        val tag = publicTagCategories.first().tags.first()
+        viewModel.chooseTags(setOf(tag))
+        assertEquals(listOf("tagged-${tag.id}"), ids())
     }
 }

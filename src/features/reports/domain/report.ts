@@ -43,6 +43,16 @@ export const createReportInputSchema = v.object({
 	detail: v.pipe(v.string(), v.trim(), v.maxLength(reportDetailMaxLength)),
 });
 
+export type CreateReportResult =
+	| "created"
+	// 存在しない、または、通報する人には見えないレシピ。
+	| "not-found"
+	| "own-recipe"
+	// 同じレシピを、未対応のまま、重ねて通報した。
+	| "duplicate"
+	// 1日の通報の上限を超えた。
+	| "limit";
+
 export const resolveReportInputSchema = v.object({
 	reportId: v.pipe(v.string(), v.uuid()),
 	action: v.picklist(reportActions),
