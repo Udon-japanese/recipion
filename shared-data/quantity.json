@@ -14,6 +14,16 @@
 		}
 	},
 	"largerMeasureFactor": 1000,
+	"cookingVolumes": { "大さじ": 15, "小さじ": 5, "カップ": 200 },
+	"genericCountUnit": "個",
+	"countLikeUnits": ["個", "本", "枚", "玉", "丁", "株", "粒", "切れ", "片", "尾"],
+	"inputUnitCodes": {
+		"個": "count",
+		"g": "g",
+		"kg": "kg",
+		"ml": "ml",
+		"l": "l"
+	},
 	"vulgarFractions": {
 		"½": "1/2",
 		"⅓": "1/3",

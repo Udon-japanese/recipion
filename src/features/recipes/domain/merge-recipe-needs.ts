@@ -8,33 +8,22 @@ import {
 	formatAmounts,
 	formatQuantity,
 } from "#/features/quantity/domain/format-quantity";
+import {
+	findMeasureUnit,
+	toBaseMeasure,
+} from "#/features/quantity/domain/measure-units";
 import type { RecipeShoppingNeed } from "./plan-shopping-from-recipe";
 
-// 同じ単位の仲間（重さ・体積）にそろえるための係数。大さじ1＝15ml、小さじ1＝5ml、カップ1＝200ml。
-const massUnitGrams: Record<string, number> = { g: 1, kg: 1000 };
-const volumeUnitMilliliters: Record<string, number> = {
-	ml: 1,
-	cc: 1,
-	l: 1000,
-	大さじ: 15,
-	小さじ: 5,
-	カップ: 200,
-};
+// 同じ仲間（重さ・体積・同じ単位）の行を、まとめる。
+function dimensionOf(need: RecipeShoppingNeed): string {
+	return (
+		toBaseMeasure(need.unitLabel)?.kind ??
+		`unit:${need.unitLabel?.toLocaleLowerCase("ja-JP") ?? ""}`
+	);
+}
 
-type Dimension = "mass" | "volume" | `unit:${string}`;
-
-function dimensionOf(need: RecipeShoppingNeed): Dimension {
-	const unit = need.unitLabel?.toLocaleLowerCase("ja-JP") ?? "";
-
-	if (unit in massUnitGrams) {
-		return "mass";
-	}
-
-	if (unit in volumeUnitMilliliters) {
-		return "volume";
-	}
-
-	return `unit:${unit}`;
+function toBaseQuantity(line: RecipeShoppingNeed): number {
+	return (line.quantity ?? 0) * (toBaseMeasure(line.unitLabel)?.perUnit ?? 1);
 }
 
 function round(value: number): number {
@@ -66,15 +55,8 @@ function sumLines(lines: readonly RecipeShoppingNeed[]): {
 	const dimension = dimensionOf(first);
 	const isSameLabel = lines.every((line) => line.unitLabel === first.unitLabel);
 
-	if (dimension === "mass") {
-		const grams = lines.reduce(
-			(sum, line) =>
-				sum +
-				(line.quantity ?? 0) *
-					(massUnitGrams[line.unitLabel?.toLocaleLowerCase("ja-JP") ?? ""] ??
-						1),
-			0,
-		);
+	if (dimension === "weight") {
+		const grams = lines.reduce((sum, line) => sum + toBaseQuantity(line), 0);
 
 		return isSameLabel && first.unitLabel === "kg"
 			? { quantity: round(grams / 1000), unitLabel: "kg" }
@@ -92,12 +74,7 @@ function sumLines(lines: readonly RecipeShoppingNeed[]): {
 		}
 
 		const milliliters = lines.reduce(
-			(sum, line) =>
-				sum +
-				(line.quantity ?? 0) *
-					(volumeUnitMilliliters[
-						line.unitLabel?.toLocaleLowerCase("ja-JP") ?? ""
-					] ?? 1),
+			(sum, line) => sum + toBaseQuantity(line),
 			0,
 		);
 
@@ -125,7 +102,7 @@ function describeAmounts(
 		(quantity) =>
 			formatQuantity(quantity, {
 				grouping: false,
-				allowFractions: unitLabel === null || !(unitLabel in massUnitGrams),
+				allowFractions: findMeasureUnit(unitLabel)?.kind !== "weight",
 			}).replace(" ", "と"),
 		{ grouping: false },
 	);
@@ -201,7 +178,7 @@ export function mergeRecipeNeeds(
 		);
 
 		// 数量のある行を、換算できる仲間ごとに分ける（出てきた順）。
-		const buckets = new Map<Dimension, RecipeShoppingNeed[]>();
+		const buckets = new Map<string, RecipeShoppingNeed[]>();
 
 		for (const line of quantified) {
 			const dimension = dimensionOf(line);

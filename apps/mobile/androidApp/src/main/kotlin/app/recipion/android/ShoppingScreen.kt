@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.recipion.shared.quantity.formatAmountForUnit
+import app.recipion.shared.shopping.convertedAmountLabel
 import app.recipion.shared.shopping.ShoppingItem
 import app.recipion.shared.shopping.ShoppingItemStatus
 import app.recipion.shared.shopping.ShoppingMemoViewModel
@@ -209,7 +210,11 @@ private fun ShoppingItemRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(item.name, textDecoration = if (checked) TextDecoration.LineThrough else null)
             Text(
-                listOfNotNull(formatAmountForUnit(item.quantity, item.unitLabel), storeName).joinToString("・"),
+                listOfNotNull(
+                    formatAmountForUnit(item.quantity, item.unitLabel) +
+                        convertedAmountLabel(item.quantity, item.inventoryConversion)?.let { "（$it）" }.orEmpty(),
+                    storeName,
+                ).joinToString("・"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

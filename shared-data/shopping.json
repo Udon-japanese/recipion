@@ -9,6 +9,7 @@
 		"max": 5,
 		"fallbackUnits": ["個", "本", "パック", "袋", "g"]
 	},
+	"maxConversionMemoriesPerItem": 2,
 	"stores": {
 		"max": 20,
 		"maxNameLength": 30,

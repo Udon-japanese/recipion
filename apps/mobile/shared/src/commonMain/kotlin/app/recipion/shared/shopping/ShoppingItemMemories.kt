@@ -10,15 +10,15 @@ fun ShoppingMemoData.findItemMemory(itemName: String): ShoppingItemMemory? {
     return itemMemories.find { it.nameKey == nameKey }
 }
 
+internal fun isSameUnit(left: String?, right: String?): Boolean = foldText(left.orEmpty()) == foldText(right.orEmpty())
+
 // 食材と単位の換算の記憶（いちばん新しく使ったもの）。
-internal fun ShoppingMemoData.findConversion(itemName: String, unitLabel: String?): InventoryConversion? {
+internal fun ShoppingMemoData.findConversionMemory(itemName: String, unitLabel: String?): ShoppingConversionMemory? {
     val nameKey = normalizeIngredientName(itemName) ?: return null
-    val unit = foldText(unitLabel.orEmpty())
 
     return conversionMemories
-        .filter { it.nameKey == nameKey && foldText(it.unitLabel.orEmpty()) == unit }
+        .filter { it.nameKey == nameKey && isSameUnit(it.unitLabel, unitLabel) }
         .maxByOrNull { it.usedAt }
-        ?.inventoryConversion
 }
 
 internal fun ShoppingItem.toMemory(usedAt: Double): ShoppingItemMemory? =

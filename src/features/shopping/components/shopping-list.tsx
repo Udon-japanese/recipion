@@ -37,7 +37,10 @@ import {
 	toggleShoppingItem,
 } from "../domain/shopping-item";
 import { findShoppingItemMemory } from "../domain/shopping-item-memory";
-import { groupShoppingByStore, isForCurrentStore } from "../domain/shopping-store";
+import {
+	groupShoppingByStore,
+	isForCurrentStore,
+} from "../domain/shopping-store";
 import { useShoppingBranches } from "../hooks/use-shopping-branches";
 import { useShoppingConversionDefaults } from "../hooks/use-shopping-conversion-defaults";
 import { useShoppingItemMemories } from "../hooks/use-shopping-item-memories";

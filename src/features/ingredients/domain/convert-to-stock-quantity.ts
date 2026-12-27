@@ -1,3 +1,8 @@
+import {
+	findMeasureUnit,
+	toBaseMeasure,
+} from "#/features/quantity/domain/measure-units";
+import quantityData from "../../../../shared-data/quantity.json";
 import type {
 	IngredientCatalogEntry,
 	IngredientStockUnitCode,
@@ -9,70 +14,40 @@ type BaseQuantity =
 	| { kind: "volume"; milliliters: number }
 	| { kind: "count"; unitLabel: string | null; count: number };
 
-const massUnitGrams: Record<string, number> = {
-	g: 1,
-	kg: 1000,
-};
-
-// 大さじ1＝15ml、小さじ1＝5ml、カップ1＝200ml。
-const volumeUnitMilliliters: Record<string, number> = {
-	ml: 1,
-	cc: 1,
-	l: 1000,
-	大さじ: 15,
-	小さじ: 5,
-	カップ: 200,
-};
-
-// 買うときに使う、重さ・体積の単位（大さじ・カップなど、料理の計量の単位は含めない）。
-const purchaseVolumeUnits: ReadonlySet<string> = new Set(["ml", "cc", "l"]);
-
 /**
  * 重さ・体積の単位（g・kg・ml・cc・l）で買ったときの、在庫の単位（g か ml）と、1単位あたりの量（1kg＝1000g）。
- * 食材によらず決まる。ほかの単位なら null。
+ * 食材によらず決まる。ほかの単位（大さじ・カップなど、料理の計量の単位も）なら null。
  */
 export function toMeasuredStockUnit(
 	unitLabel: string,
 ): { stockUnitCode: "g" | "ml"; perUnit: number } | null {
-	const unit = unitLabel.trim().toLocaleLowerCase("ja-JP");
-	const grams = massUnitGrams[unit];
+	const measure = findMeasureUnit(unitLabel) && toBaseMeasure(unitLabel);
 
-	if (grams !== undefined) {
-		return { stockUnitCode: "g", perUnit: grams };
-	}
-
-	const milliliters = purchaseVolumeUnits.has(unit)
-		? volumeUnitMilliliters[unit]
-		: undefined;
-
-	return milliliters === undefined
-		? null
-		: { stockUnitCode: "ml", perUnit: milliliters };
+	return (
+		measure && {
+			stockUnitCode: measure.kind === "weight" ? "g" : "ml",
+			perUnit: measure.perUnit,
+		}
+	);
 }
 
 function toBaseQuantity(
 	quantity: number,
 	unitLabel: string | null,
 ): BaseQuantity {
-	const normalizedUnitLabel = unitLabel?.trim().toLocaleLowerCase("ja-JP");
+	const measure = toBaseMeasure(unitLabel);
 
-	if (normalizedUnitLabel && normalizedUnitLabel in massUnitGrams) {
-		return {
-			kind: "mass",
-			grams: quantity * (massUnitGrams[normalizedUnitLabel] ?? 1),
-		};
-	}
+	if (measure) {
+		const amount = quantity * measure.perUnit;
 
-	if (normalizedUnitLabel && normalizedUnitLabel in volumeUnitMilliliters) {
-		return {
-			kind: "volume",
-			milliliters: quantity * (volumeUnitMilliliters[normalizedUnitLabel] ?? 1),
-		};
+		return measure.kind === "weight"
+			? { kind: "mass", grams: amount }
+			: { kind: "volume", milliliters: amount };
 	}
 
 	return {
 		kind: "count",
-		unitLabel: normalizedUnitLabel ?? null,
+		unitLabel: unitLabel?.trim().toLocaleLowerCase("ja-JP") ?? null,
 		count: quantity,
 	};
 }
@@ -91,7 +66,7 @@ function findUnitWeight(
 }
 
 // 「個」は、どの数え方にも使える総称。在庫の単位が「個」なら、数え方の違い（本・枚など）は、区別しない。
-const genericCountLabel = "個";
+const genericCountLabel = quantityData.genericCountUnit;
 
 // 在庫の単位が個数のとき、重さや体積から個数を出すための、1つ分の重さ。在庫の単位の呼び名（本・玉・枚など）に
 // 合う重さがあれば、それを使う。なければ、代表の重さ（中サイズ、なければ最初の定義）を使う。

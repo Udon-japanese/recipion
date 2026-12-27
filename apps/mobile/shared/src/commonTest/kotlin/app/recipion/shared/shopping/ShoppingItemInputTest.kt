@@ -103,8 +103,8 @@ class ShoppingItemInputTest {
         val milk = ShoppingMemoData(itemMemories = listOf(itemMemory("牛乳", "本", quantity = 2.0, categoryId = "other")))
         val filled = ShoppingItemDraft().rename("牛乳", milk)
 
-        assertEquals(ShoppingItemDraft("牛乳", "2", "本", "other"), filled)
-        assertEquals(ShoppingItemDraft("卵", "1", "", "eggs"), filled.rename("卵", milk))
+        assertEquals(ShoppingItemDraft("牛乳", "2", "本", categoryId = "other"), filled)
+        assertEquals(ShoppingItemDraft("卵", "1", "", categoryId = "eggs"), filled.rename("卵", milk))
 
         val chosen = ShoppingItemDraft().withQuantity("3").withCategory("deli").rename("牛乳", milk)
 
@@ -128,23 +128,6 @@ class ShoppingItemInputTest {
         )) {
             assertNotNull(draft.errorMessage(), "$draft")
         }
-    }
-
-    // 換算は、記憶の新しいものを写す。直して単位が変わったら、古い換算を残さない。
-    @Test
-    fun conversionFollowsNameAndUnit() {
-        val memo = ShoppingMemoData(
-            conversionMemories = listOf(conversionMemory("卵", "パック", 1.0, 6.0), conversionMemory("卵", "パック", 2.0, 10.0)),
-        )
-        val egg = create(ShoppingItemDraft("卵", "1", "パック"), memo)
-
-        assertEquals(10.0, egg.inventoryConversion?.stockQuantityPerInputUnit)
-
-        val edited = draftOf(egg).withQuantity("1/2").applyTo(egg, ShoppingMemoData(), T2)
-
-        assertEquals(0.5, edited.quantity)
-        assertEquals(egg.inventoryConversion, edited.inventoryConversion)
-        assertNull(draftOf(egg).withUnit("個").applyTo(egg, memo, T2).inventoryConversion)
     }
 
     // 決めていないものだけを埋め、変えた項目だけを返す（変えていない行に、送る印を付けない）。

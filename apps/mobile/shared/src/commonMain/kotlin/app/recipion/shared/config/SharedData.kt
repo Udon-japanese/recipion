@@ -20,6 +20,11 @@ internal val authData: AuthData = Json.decodeFromString(AUTH_JSON)
 internal data class QuantityData(
     val measures: Measures,
     val largerMeasureFactor: Int,
+    // 料理の計量の単位が、何 ml か。
+    val cookingVolumes: Map<String, Double>,
+    val genericCountUnit: String,
+    val countLikeUnits: Set<String>,
+    val inputUnitCodes: Map<String, String>,
     val vulgarFractions: Map<String, String>,
     val fractionDenominators: List<Int>,
     val defaultStockUnitLabels: Map<StockUnitCode, String>,
@@ -44,6 +49,7 @@ internal data class ShoppingData(
     val maxNameLength: Int,
     val sync: Sync,
     val unitChips: UnitChips,
+    val maxConversionMemoriesPerItem: Int,
     val stores: Stores,
     val errorMessages: ErrorMessages,
 ) {

@@ -52,6 +52,7 @@ val generateSharedTestData = registerJsonConstants(
     sharedDataDir,
     mapOf(
         "EMAIL_ADDRESS_CASES_JSON" to "test-cases/email-address.json",
+        "INVENTORY_CONVERSION_CASES_JSON" to "test-cases/inventory-conversion.json",
         "OTP_DIGITS_CASES_JSON" to "test-cases/otp-digits.json",
         "QUANTITY_CASES_JSON" to "test-cases/quantity.json",
         "SEND_CODE_REQUEST_HASH_CASES_JSON" to "test-cases/send-code-request-hash.json",

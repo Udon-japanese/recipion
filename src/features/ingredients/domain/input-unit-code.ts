@@ -1,14 +1,12 @@
-const unitCodes: Record<string, string> = {
-	個: "count",
-	g: "g",
-	kg: "kg",
-	ml: "ml",
-	l: "l",
-};
+import quantityData from "../../../../shared-data/quantity.json";
+
+const unitCodes: ReadonlyMap<string, string> = new Map(
+	Object.entries(quantityData.inputUnitCodes),
+);
 
 // 買った単位の呼び名から、換算の inputUnitCode を作る。個数の総称と重さ・体積はコード、それ以外は呼び名のまま（袋・パック・本など）。
 export function toInputUnitCode(unit: string): string {
-	return unitCodes[unit.toLocaleLowerCase("ja-JP")] ?? unit;
+	return unitCodes.get(unit.toLocaleLowerCase("ja-JP")) ?? unit;
 }
 
 // 移行のため（2026-11-27）：以前のカタログのプリセットは、inputUnitCode に英語のコードを入れていた。

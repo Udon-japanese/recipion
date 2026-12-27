@@ -4,6 +4,7 @@ import { toInputUnitCode } from "#/features/ingredients/domain/input-unit-code";
 import { normalizeIngredientName } from "#/features/ingredients/domain/normalize-ingredient-name";
 import { formatAmountForUnit } from "#/features/quantity/domain/format-quantity";
 import { foldText } from "#/text/fold-text";
+import shoppingData from "../../../../shared-data/shopping.json";
 import type { ParsedShoppingMemoLine } from "./parse-shopping-memo";
 import {
 	isSameUnitConversion,
@@ -49,7 +50,7 @@ function normalizeUnit(unit: string | null): string | null {
 }
 
 // 食材ごとに残す記憶の数（「前の買い方」のチップと同じ数）。
-export const maxConversionMemoriesPerItem = 2;
+export const { maxConversionMemoriesPerItem } = shoppingData;
 
 // 2つの記憶が、同じ内容か（同じなら、使った時刻だけを新しくする）。
 export function isSameConversionDefault(

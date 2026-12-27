@@ -1,6 +1,7 @@
 package app.recipion.shared.quantity
 
 import app.recipion.shared.config.QUANTITY_CASES_JSON
+import app.recipion.shared.shopping.StockUnitCode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -16,6 +17,9 @@ private data class FormatCase(val value: Double, val expected: String)
 private data class AmountCase(val quantity: Double, val unit: String?, val expected: String)
 
 @Serializable
+private data class StockAmountCase(val quantity: Double, val stockUnitCode: StockUnitCode, val unit: String, val expected: String)
+
+@Serializable
 private data class ToggleCase(val unit: String, val expected: String?)
 
 @Serializable
@@ -24,6 +28,7 @@ private data class QuantityCases(
     val format: List<FormatCase>,
     val formatForInput: List<FormatCase>,
     val formatAmount: List<AmountCase>,
+    val formatStockAmount: List<StockAmountCase>,
     val toggleUnit: List<ToggleCase>,
 )
 
@@ -41,6 +46,9 @@ class QuantityTest {
         for (case in cases.format) assertEquals(case.expected, formatQuantity(case.value), "${case.value}")
         for (case in cases.formatForInput) assertEquals(case.expected, formatQuantity(case.value, grouping = false), "${case.value}")
         for (case in cases.formatAmount) assertEquals(case.expected, formatAmountForUnit(case.quantity, case.unit), "$case")
+        for (case in cases.formatStockAmount) {
+            assertEquals(case.expected, formatStockAmount(case.quantity, case.stockUnitCode, case.unit), "$case")
+        }
     }
 
     @Test

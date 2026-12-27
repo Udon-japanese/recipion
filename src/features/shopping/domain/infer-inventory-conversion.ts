@@ -5,6 +5,8 @@ import {
 import { getDefaultStockUnitLabel } from "#/features/ingredients/domain/default-stock-unit-label";
 import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingredient-catalog";
 import { toInputUnitCode } from "#/features/ingredients/domain/input-unit-code";
+import { findMeasureUnit } from "#/features/quantity/domain/measure-units";
+import quantityData from "../../../../shared-data/quantity.json";
 import type {
 	ShoppingItem,
 	ShoppingItemInventoryConversion,
@@ -12,18 +14,9 @@ import type {
 
 // 在庫の単位が個数の食材で、数えるときの単位として、そのまま 1 つ 1 つに換算してよいもの。
 // 「袋」「パック」などは、食材ごとに中身の数が違うので、数量プリセットがある場合だけ換算する。
-const countLikeUnits: ReadonlySet<string> = new Set([
-	"個",
-	"本",
-	"枚",
-	"玉",
-	"丁",
-	"株",
-	"粒",
-	"切れ",
-	"片",
-	"尾",
-]);
+const countLikeUnits: ReadonlySet<string> = new Set(
+	quantityData.countLikeUnits,
+);
 
 /**
  * 買い物メモの項目（食材名と単位）から、在庫への換算を決める。決められなければ null。
@@ -100,15 +93,13 @@ export function inferInventoryConversion(
 		return conversion(stockUnitCode, 1);
 	}
 
-	if (stockUnitCode === "count" && !countLikeUnits.has(unit)) {
-		// 重さ・体積の単位だけ、カタログの重さで換算できる（「袋」などは決めない）。
-		const isWeightOrVolume = ["g", "kg", "ml", "l"].includes(
-			unit.toLocaleLowerCase("ja-JP"),
-		);
-
-		if (!isWeightOrVolume) {
-			return null;
-		}
+	// 重さ・体積の単位は、カタログの重さで換算できる（「袋」などは決めない）。
+	if (
+		stockUnitCode === "count" &&
+		!countLikeUnits.has(unit) &&
+		!findMeasureUnit(unit)
+	) {
+		return null;
 	}
 
 	const perUnit = convertToStockQuantity(

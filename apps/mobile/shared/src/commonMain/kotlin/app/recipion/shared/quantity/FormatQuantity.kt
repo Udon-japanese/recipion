@@ -1,6 +1,7 @@
 package app.recipion.shared.quantity
 
 import app.recipion.shared.config.quantityData
+import app.recipion.shared.shopping.StockUnitCode
 import app.recipion.shared.text.toFixedString
 import kotlin.math.abs
 import kotlin.math.floor
@@ -56,4 +57,17 @@ fun formatAmountForUnit(value: Double, unitLabel: String?): String {
     }
 
     return formatQuantity(value, allowFractions = measure == null) + (unitLabel ?: "")
+}
+
+// 在庫の単位での量を、丸めて書く（「約」は付けない）。個数は分数か小数第1位まで。g・ml は、10以上は整数、それ未満は小数第1位まで。
+fun formatStockAmount(value: Double, stockUnitCode: StockUnitCode, stockUnitLabel: String): String {
+    val tenths = floor(value * 10 + 0.5) / 10
+
+    if (stockUnitCode == StockUnitCode.Count) {
+        val text = formatQuantity(value)
+
+        return (if ('.' in text) formatQuantity(tenths, allowFractions = false) else text) + stockUnitLabel
+    }
+
+    return formatAmountForUnit(if (value >= 10) floor(value + 0.5) else tenths, stockUnitLabel)
 }

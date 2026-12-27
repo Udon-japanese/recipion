@@ -23,6 +23,11 @@ const measures: Record<MeasureKind, Measure> = quantityData.measures;
 
 const measureKinds = Object.keys(measures) as MeasureKind[];
 
+// 料理の計量の単位（大さじなど）が、何 ml か。
+const cookingVolumes: ReadonlyMap<string, number> = new Map(
+	Object.entries(quantityData.cookingVolumes),
+);
+
 type MeasureUnit = { kind: MeasureKind; isLarger: boolean };
 
 /** 単位が、重さ・体積のどちらの、基本か 1000 倍か。ほかの単位なら null。 */
@@ -48,6 +53,29 @@ export function findMeasureUnit(
 	}
 
 	return null;
+}
+
+/**
+ * 重さ・体積の単位1つが、基本の単位（g・ml）でいくつか。大さじ・カップなど、料理の計量の単位も読む。
+ * ほかの単位なら null。
+ */
+export function toBaseMeasure(
+	unit: string | null | undefined,
+): { kind: MeasureKind; perUnit: number } | null {
+	const found = findMeasureUnit(unit);
+
+	if (found) {
+		return {
+			kind: found.kind,
+			perUnit: found.isLarger ? largerMeasureFactor : 1,
+		};
+	}
+
+	const milliliters = cookingVolumes.get(foldText(unit ?? ""));
+
+	return milliliters === undefined
+		? null
+		: { kind: "volume", perUnit: milliliters };
 }
 
 /** 種類と大きさから、単位の文字（g・kg・ml・L）。 */

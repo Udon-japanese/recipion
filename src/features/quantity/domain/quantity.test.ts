@@ -1,8 +1,10 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
 import {
 	format,
 	formatAmount,
 	formatForInput,
+	formatStockAmount as formatStockAmountCases,
 	parse,
 } from "../../../../shared-data/test-cases/quantity.json";
 import {
@@ -99,16 +101,11 @@ describe("formatAmounts（範囲の両端）", () => {
 });
 
 describe("formatStockAmountWithUnit（在庫の量は、今の丸めのあとで切り替える）", () => {
-	it.each([
-		{ quantity: 1333.333, code: "g", unit: "g", expected: "1.333kg" },
-		{ quantity: 999.6, code: "g", unit: "g", expected: "1kg" },
-		{ quantity: 999.4, code: "g", unit: "g", expected: "999g" },
-		{ quantity: 2500, code: "ml", unit: "ml", expected: "2.5L" },
-		{ quantity: 1500, code: "count", unit: "個", expected: "1,500個" },
-		{ quantity: 1 / 3, code: "count", unit: "個", expected: "1/3個" },
-	] as const)(
+	it.each(formatStockAmountCases)(
 		"$quantity $unit → $expected",
-		({ quantity, code, unit, expected }) => {
+		({ quantity, stockUnitCode, unit, expected }) => {
+			const code = v.parse(v.picklist(["count", "g", "ml"]), stockUnitCode);
+
 			expect(formatStockAmountWithUnit(quantity, code, unit)).toBe(expected);
 		},
 	);

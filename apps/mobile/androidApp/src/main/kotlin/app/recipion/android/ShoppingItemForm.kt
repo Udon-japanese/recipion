@@ -36,10 +36,12 @@ import app.recipion.shared.shopping.ShoppingItemDraft
 import app.recipion.shared.shopping.ShoppingItemEdit
 import app.recipion.shared.shopping.ShoppingItemForm
 import app.recipion.shared.shopping.ShoppingStore
+import app.recipion.shared.shopping.isChosen
 import app.recipion.shared.shopping.isSameUnitChip
 import app.recipion.shared.shopping.rename
 import app.recipion.shared.shopping.unitAfterChip
 import app.recipion.shared.shopping.withCategory
+import app.recipion.shared.shopping.withChoice
 import app.recipion.shared.shopping.withQuantity
 import app.recipion.shared.shopping.withStore
 import app.recipion.shared.shopping.withUnit
@@ -75,6 +77,22 @@ fun ShoppingItemDetailFields(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.weight(1f),
             )
+        }
+
+        // 前の買い方・よく使う数量。
+        if (form.amountChoices.isNotEmpty()) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                form.amountChoices.forEach { choice ->
+                    FilterChip(
+                        selected = draft.isChosen(choice),
+                        onClick = { onChange { it.withChoice(choice) } },
+                        label = { Text(choice.label) },
+                    )
+                }
+            }
         }
 
         Row(

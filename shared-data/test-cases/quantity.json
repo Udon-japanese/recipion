@@ -74,5 +74,15 @@
 		{ "unit": "L", "expected": "ml" },
 		{ "unit": "個", "expected": null },
 		{ "unit": "", "expected": null }
+	],
+	"formatStockAmount": [
+		{"quantity": 1333.333, "stockUnitCode": "g", "unit": "g", "expected": "1.333kg"},
+		{"quantity": 999.6, "stockUnitCode": "g", "unit": "g", "expected": "1kg"},
+		{"quantity": 999.4, "stockUnitCode": "g", "unit": "g", "expected": "999g"},
+		{"quantity": 3.14, "stockUnitCode": "g", "unit": "g", "expected": "3.1g"},
+		{"quantity": 2500, "stockUnitCode": "ml", "unit": "ml", "expected": "2.5L"},
+		{"quantity": 1500, "stockUnitCode": "count", "unit": "個", "expected": "1,500個"},
+		{"quantity": 0.333333, "stockUnitCode": "count", "unit": "個", "expected": "1/3個"},
+		{"quantity": 1.818182, "stockUnitCode": "count", "unit": "個", "expected": "1.8個"}
 	]
 }

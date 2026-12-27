@@ -1,6 +1,8 @@
 package app.recipion.shared.ingredient
 
 import app.recipion.shared.config.INGREDIENT_CATALOG_JSON
+import app.recipion.shared.shopping.InventoryConversion
+import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -12,16 +14,26 @@ data class IngredientCatalogEntry(
     val name: String,
     val aliases: List<String>,
     val stockUnitCode: StockUnitCode,
+    val defaultTrackingMode: InventoryTrackingMode,
+    val density: Density? = null,
     val categoryId: String? = null,
     val presets: List<PurchasePreset> = emptyList(),
     val unitWeights: List<UnitWeight> = emptyList(),
     val usualRetailUnit: UsualRetailUnit? = null,
 ) {
     @Serializable
-    data class PurchasePreset(val unitLabel: String)
+    data class PurchasePreset(
+        val label: String,
+        val quantity: Double,
+        val unitLabel: String,
+        val inventoryConversion: InventoryConversion,
+    )
 
     @Serializable
-    data class UnitWeight(val unit: String)
+    data class Density(val gramsPerMl: Double)
+
+    @Serializable
+    data class UnitWeight(val unit: String, val grams: Double, val size: String? = null)
 
     @Serializable
     data class UsualRetailUnit(val unitLabel: String)

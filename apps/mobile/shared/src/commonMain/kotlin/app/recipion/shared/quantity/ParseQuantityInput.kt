@@ -41,5 +41,5 @@ private fun divide(numerator: String, denominator: String): Double? {
     return if (divisor == 0.0) null else numerator.toDouble() / divisor
 }
 
-private fun round6(value: Double): Double =
+internal fun round6(value: Double): Double =
     if (value.isFinite()) toFixedString(value, 6).toDouble() else value

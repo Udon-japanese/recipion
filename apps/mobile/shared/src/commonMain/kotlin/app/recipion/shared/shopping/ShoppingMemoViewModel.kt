@@ -41,6 +41,7 @@ data class ShoppingMemoUiState(
 
 data class ShoppingItemForm(
     val draft: ShoppingItemDraft = ShoppingItemDraft(),
+    val amountChoices: List<ShoppingAmountChoice> = emptyList(),
     val unitChips: List<String> = emptyList(),
 )
 
@@ -71,7 +72,7 @@ class ShoppingMemoViewModel(
         viewModelScope.launch {
             store.watch(ownerScope).collect { stored ->
                 memo = stored
-                mutableState.update { 
+                mutableState.update {
                     it.copy(
                         isLoading = false,
                         items = visibleShoppingItems(stored.items),
@@ -119,7 +120,7 @@ class ShoppingMemoViewModel(
         }
 
         mutableState.update { it.copy(addForm = ShoppingItemForm(draft.next())) }
-        write { store.update(ownerScope) { withMemory(createShoppingItem(draft, it), it) } }
+        write { store.update(ownerScope) { withMemory(createShoppingItem(draft, it), it, isConversionChosen = draft.inventoryConversion != null) } }
     }
 
     fun startEdit(id: String) {
@@ -150,7 +151,13 @@ class ShoppingMemoViewModel(
             store.update(ownerScope) { current ->
                 // 直している間に、ほかの端末で消された項目は、戻さない。
                 current.items.find { it.id == edit.itemId }
-                    ?.let { withMemory(draft.applyTo(it, current, isoTimestampNow()), current) }
+                    ?.let {
+                        withMemory(
+                            draft.applyTo(it, isoTimestampNow()),
+                            current,
+                            isConversionChosen = draft.inventoryConversion != null && draft.inventoryConversion != it.inventoryConversion,
+                        )
+                    }
                     ?: ShoppingMemoChange()
             }
         }
@@ -172,12 +179,18 @@ class ShoppingMemoViewModel(
         }
     }
 
-    private fun formOf(draft: ShoppingItemDraft) = ShoppingItemForm(draft, listShoppingUnitChips(draft.name, memo))
+    private fun formOf(draft: ShoppingItemDraft) = 
+        ShoppingItemForm(draft, listAmountChoices(draft.name, memo), listShoppingUnitChips(draft.name, memo))
 
-    // 足した・直した項目を、その食材の前の買い方・いつも買う店として覚える。
-    private fun withMemory(item: ShoppingItem, current: ShoppingMemoData): ShoppingMemoChange =
-        ShoppingMemoChange(put = listOfNotNull(item, item.toMemory(usedAt = Clock.System.now().toEpochMilliseconds().toDouble()))) +
-            rememberStoreChange(current, item)
+    // 足した・直した項目を、その食材の前の買い方・いつも買う店として覚える。換算は、自分で決めたときだけ覚える。
+    private fun withMemory(item: ShoppingItem, current: ShoppingMemoData, isConversionChosen: Boolean): ShoppingMemoChange {
+        val usedAt = Clock.System.now().toEpochMilliseconds().toDouble()
+        val conversionChange = if (isConversionChosen) rememberConversionChange(current, item, usedAt) else ShoppingMemoChange()
+
+        return ShoppingMemoChange(put = listOfNotNull(item, item.toMemory(usedAt))) +
+            rememberStoreChange(current, item) +
+            conversionChange
+    }
 
     fun setGroupedByStore(grouped: Boolean) {
         mutableState.update { it.copy(isGroupedByStore = grouped) }

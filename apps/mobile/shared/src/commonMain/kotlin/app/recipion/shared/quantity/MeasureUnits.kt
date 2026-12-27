@@ -25,5 +25,16 @@ internal fun findMeasureUnit(unit: String?): MeasureUnit? {
     }
 }
 
+// 重さ・体積の単位1つが、基本の単位（g・ml）でいくつか。大さじ・カップなど、料理の計量の単位も読む。ほかの単位は null。
+internal data class BaseMeasure(val kind: MeasureKind, val perUnit: Double)
+
+internal fun toBaseMeasure(unit: String?): BaseMeasure? {
+    findMeasureUnit(unit)?.let {
+        return BaseMeasure(it.kind, if (it.isLarger) quantityData.largerMeasureFactor.toDouble() else 1.0)
+    }
+
+    return quantityData.cookingVolumes[foldText(unit.orEmpty())]?.let { BaseMeasure(MeasureKind.Volume, it) }
+}
+
 // 単位をもう一度押したときの、次の単位（g ⇄ kg、ml・cc → L → ml）。対がなければ null。
 fun toggleMeasureUnit(unit: String?): String? = findMeasureUnit(unit)?.counterpart

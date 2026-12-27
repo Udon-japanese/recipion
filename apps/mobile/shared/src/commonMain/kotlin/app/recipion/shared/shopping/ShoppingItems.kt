@@ -43,7 +43,7 @@ fun createShoppingItem(
         updatedAt = now,
     )
 
-    return draft.applyTo(empty, memo, now)
+    return draft.applyTo(empty, now)
 }
 
 fun toggleShoppingItem(item: ShoppingItem, now: String = isoTimestampNow()): ShoppingItem =
