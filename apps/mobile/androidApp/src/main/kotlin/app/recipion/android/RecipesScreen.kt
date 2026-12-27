@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -39,29 +40,48 @@ import app.recipion.shared.recipe.RecipeSummary
 import app.recipion.shared.recipe.RecipeVisibility
 import app.recipion.shared.recipe.label
 import app.recipion.shared.shopping.OwnerScope
+import java.io.Serializable
+
+// wantedYield は、材料のリンクから開いたときの、要る量（できあがりの数）。
+private data class OpenedRecipe(val publicId: String, val wantedYield: Double?) : Serializable
 
 // 一覧と、その上に重ねて開いたレシピ（本文のリンクから、別のレシピへ続けて開ける）。
 @Composable
 fun RecipesTab(ownerScope: OwnerScope.User, repository: RecipeRepository, account: @Composable () -> Unit) {
-    var openedIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var opened by rememberSaveable { mutableStateOf(emptyList<OpenedRecipe>()) }
     // レシピを見て戻っても、一覧の位置を保つ。
     val listState = rememberLazyListState()
-    val openedId = openedIds.lastOrNull()
+    // リンク先を見て戻っても、下のレシピのチェックと位置を保つ。
+    val screens = rememberSaveableStateHolder()
+    val current = opened.lastOrNull()
 
-    if (openedId == null) {
+    if (current == null) {
         RecipeListScreen(
             viewModel(key = "recipes:${ownerScope.key}") { RecipeListViewModel(ownerScope, repository) },
             listState,
-            onOpen = { openedIds = listOf(it) },
+            onOpen = { opened = listOf(OpenedRecipe(it, wantedYield = null)) },
             account = account,
         )
     } else {
-        BackHandler { openedIds = openedIds.dropLast(1) }
-        RecipeDetailScreen(
-            viewModel(key = "recipe:${ownerScope.key}:$openedId") { RecipeDetailViewModel(ownerScope, openedId, repository) },
-            onOpen = { if (it != openedId) openedIds = openedIds + it },
-            onBack = { openedIds = openedIds.dropLast(1) },
-        )
+        val screenKey = "${opened.size}:${current.publicId}"
+
+        fun goBack() {
+            opened = opened.dropLast(1)
+            screens.removeState(screenKey)
+        }
+
+        BackHandler(onBack = ::goBack)
+        screens.SaveableStateProvider(screenKey) {
+            RecipeDetailScreen(
+                viewModel(key = "recipe:${ownerScope.key}:${current.publicId}:${current.wantedYield}") {
+                    RecipeDetailViewModel(ownerScope, current.publicId, repository, current.wantedYield)
+                },
+                onOpen = { publicId, wantedYield ->
+                    if (publicId != current.publicId) opened = opened + OpenedRecipe(publicId, wantedYield)
+                },
+                onBack = ::goBack,
+            )
+        }
     }
 }
 

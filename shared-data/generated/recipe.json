@@ -291,6 +291,21 @@
 		},
 		"missingText": "（見つからないレシピ）"
 	},
+	"linkedRecipe": {
+		"batchUnits": [
+			"量",
+			"倍"
+		],
+		"maxTargets": 30,
+		"initiallyOpenDepth": 2
+	},
+	"snapshotSectionLabels": {
+		"yieldText": "できあがり",
+		"ingredients": "材料",
+		"preparations": "下準備",
+		"instructions": "作り方",
+		"note": "メモ"
+	},
 	"yield": {
 		"maxWanted": 1000,
 		"patterns": {

@@ -104,5 +104,14 @@
 			"parts": []
 		}
 	},
-	"parent": null
+	"parent": {
+		"status": "visible",
+		"publicId": "r0",
+		"name": "基本のカレー",
+		"authorName": "れしぽよ",
+		"changedSections": [
+			"ingredients",
+			"instructions"
+		]
+	}
 }

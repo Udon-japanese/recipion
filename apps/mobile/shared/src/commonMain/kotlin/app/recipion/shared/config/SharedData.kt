@@ -287,6 +287,9 @@ internal data class RecipeData(
     val visibilityLabels: Map<RecipeVisibility, String>,
     val search: Search,
     val link: Link,
+    val linkedRecipe: LinkedRecipe,
+    // もとのレシピの、変わった部分の名前。
+    val snapshotSectionLabels: Map<String, String>,
     val `yield`: Yield,
     val scaleWeights: List<ScaleWeight>,
     val scaledAmountUnits: ScaledAmountUnits,
@@ -298,6 +301,10 @@ internal data class RecipeData(
         @Serializable
         data class Patterns(val number: Pattern, val dimensionAfter: Pattern, val dimensionBefore: Pattern, val rangeBefore: Pattern)
     }
+
+    // batchUnits は、数をそのまま「何回分」と読む単位。
+    @Serializable
+    data class LinkedRecipe(val batchUnits: List<String>, val maxTargets: Int, val initiallyOpenDepth: Int)
 
     @Serializable
     data class ScaleWeight(val weight: Double, val label: String)

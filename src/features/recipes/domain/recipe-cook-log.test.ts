@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import dateCases from "../../../../shared-data/test-cases/recipe-dates.json";
 import {
 	describeRecipeDates,
 	formatCookDate,
@@ -49,51 +50,8 @@ describe("formatCookDate", () => {
 	});
 });
 
-describe("describeRecipeDates", () => {
-	it.each([
-		{
-			title: "非公開は登録日。同じ日の保存し直しでは、更新を出さない",
-			dates: {
-				createdAt: "2026-11-01T01:00:00.000Z",
-				publishedAt: null,
-				updatedAt: "2026-11-01T14:00:00.000Z",
-			},
-			expected: [{ label: "登録", date: "2026年11月1日" }],
-		},
-		{
-			title: "非公開で、後の日に保存し直したら、更新も出す",
-			dates: {
-				createdAt: "2026-11-01T01:00:00.000Z",
-				publishedAt: null,
-				updatedAt: "2026-11-01T15:00:00.000Z",
-			},
-			expected: [
-				{ label: "登録", date: "2026年11月1日" },
-				{ label: "更新", date: "2026年11月2日" },
-			],
-		},
-		{
-			title: "公開したレシピは公開日。公開する前の直しは、更新に数えない",
-			dates: {
-				createdAt: "2026-10-01T01:00:00.000Z",
-				publishedAt: "2026-11-03T01:00:00.000Z",
-				updatedAt: "2026-11-03T01:00:00.000Z",
-			},
-			expected: [{ label: "公開", date: "2026年11月3日" }],
-		},
-		{
-			title: "公開したあとの日に直したら、更新も出す",
-			dates: {
-				createdAt: "2026-10-01T01:00:00.000Z",
-				publishedAt: "2026-11-03T01:00:00.000Z",
-				updatedAt: "2026-11-05T01:00:00.000Z",
-			},
-			expected: [
-				{ label: "公開", date: "2026年11月3日" },
-				{ label: "更新", date: "2026年11月5日" },
-			],
-		},
-	])("$title", ({ dates, expected }) => {
+describe("describeRecipeDates（アプリと共通のデータ）", () => {
+	it.each(dateCases)("$title", ({ dates, expected }) => {
 		expect(describeRecipeDates(dates)).toEqual(expected);
 	});
 });

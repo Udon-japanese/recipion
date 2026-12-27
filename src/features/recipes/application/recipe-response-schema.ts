@@ -47,4 +47,20 @@ export const viewableRecipeSchema = v.object({
 		updatedAt: v.string(),
 	}),
 	author: v.object({ name: v.string(), handle: v.string() }),
+	// もとにしたレシピ（写したレシピでなければ null）。
+	parent: v.nullable(
+		v.variant("status", [
+			v.object({
+				status: v.literal("visible"),
+				publicId: v.string(),
+				name: v.string(),
+				authorName: v.nullable(v.string()),
+				changedSections: v.array(v.string()),
+			}),
+			v.object({ status: v.literal("missing") }),
+		]),
+	),
 });
+
+// POST /recipes/linked の応答（公開 ID → レシピ）。
+export const linkedRecipesSchema = v.record(v.string(), recipeDetailSchema);

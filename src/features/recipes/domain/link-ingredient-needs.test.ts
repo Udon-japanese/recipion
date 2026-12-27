@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import cases from "../../../../shared-data/test-cases/recipe-scale.json";
 import {
 	findMissingIngredientLinks,
+	isFixedLinkedBatch,
 	linkedRecipeBatchRatio,
-	linkedRecipeRatio,
 	resolveIngredientLinks,
 } from "./link-ingredient-needs";
 import type { RecipeShoppingNeed } from "./plan-shopping-from-recipe";
@@ -77,64 +78,13 @@ describe("findMissingIngredientLinks", () => {
 	});
 });
 
-describe("linkedRecipeRatio", () => {
-	it.each([
-		["量", { quantity: 0.5, unitLabel: "量" }, "4人分", 0.5],
-		["倍", { quantity: 2, unitLabel: "倍" }, "4人分", 2],
-		["単位なしの分数", { quantity: 1 / 3, unitLabel: null }, "4人分", 1 / 3],
-		["人分÷リンク先の人数", { quantity: 2, unitLabel: "人分" }, "4人分", 0.5],
-		["個÷リンク先の個数", { quantity: 6, unitLabel: "個" }, "12個", 0.5],
-		[
-			"最後の「分」は比べない",
-			{ quantity: 3, unitLabel: "個" },
-			"12個分",
-			0.25,
-		],
-		["単位が違う", { quantity: 2, unitLabel: "人分" }, "12個", 1],
-		[
-			"リンク先が増減できない",
-			{ quantity: 2, unitLabel: "人分" },
-			"作りやすい分量",
-			1,
-		],
-		[
-			"g（リンク先の重さは分からない）",
-			{ quantity: 50, unitLabel: "g" },
-			"4人分",
-			1,
-		],
-		["数量なし（1回分）", { quantity: null, unitLabel: null }, "4人分", 1],
-	] as const)("%s", (_, need, targetYield, expected) => {
-		expect(linkedRecipeRatio(need, targetYield)).toBeCloseTo(expected);
-	});
-});
+describe("リンク先の何回分か（アプリと共通のデータ）", () => {
+	it.each(cases.linkedBatches)("$title", (testCase) => {
+		const { need, target, parentRatio, expected, isFixed } = testCase;
 
-describe("linkedRecipeBatchRatio", () => {
-	it.each([
-		{
-			title: "このレシピの割合 × リンクの行の割合",
-			need: { quantity: 0.5, unitLabel: "量" },
-			target: { yieldText: "4人分" },
-			parentRatio: 2,
-			expected: 1,
-		},
-		{
-			title: "リンクの行の増減のしかたは、このレシピの割合に掛ける",
-			need: { quantity: 1, unitLabel: "量", scaleWeight: 0.5 },
-			target: { yieldText: "4人分" },
-			parentRatio: 2,
-			expected: 1.5,
-		},
-		{
-			title: "リンク先が「この分量で作る」なら、いつも1回分",
-			need: { quantity: 0.5, unitLabel: "量" },
-			target: { yieldText: "4人分", scalable: false },
-			parentRatio: 3,
-			expected: 1,
-		},
-	])("$title", ({ need, target, parentRatio, expected }) => {
 		expect(linkedRecipeBatchRatio(need, target, parentRatio)).toBeCloseTo(
 			expected,
 		);
+		expect(isFixedLinkedBatch(need, target, parentRatio)).toBe(isFixed);
 	});
 });

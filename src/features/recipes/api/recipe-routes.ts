@@ -13,10 +13,12 @@ import { withExpectedUserId } from "#/integrations/better-auth/expected-user";
 import type { ResolvedSession } from "#/integrations/better-auth/resolve-session";
 import { prepareRecipeForStorage } from "../application/prepare-recipe-for-storage";
 import {
+	linkedRecipesSchema,
 	recipeSummarySchema,
 	viewableRecipeSchema,
 } from "../application/recipe-response-schema";
 import { maxHouseholdSize, minHouseholdSize } from "../domain/household-size";
+import { linkedRecipeRules } from "../domain/link-ingredient-needs";
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
 import { recipeSnapshotSchema } from "../domain/recipe-snapshot";
 import { maxRecipeYieldLength } from "../domain/recipe-yield";
@@ -95,11 +97,10 @@ const unlockInputSchema = v.object({
 	passphrase: v.pipe(v.string(), v.maxLength(200)),
 });
 
-// 前もって取るリンク先の数の上限（画面の maxPreloadedLinkTargets）と同じ。
-const linkedInputSchema = v.object({
+const linkedInputSchema = withExpectedUserId({
 	publicIds: v.pipe(
 		v.array(v.pipe(v.string(), v.maxLength(100))),
-		v.maxLength(30),
+		v.maxLength(linkedRecipeRules.maxTargets),
 	),
 });
 
@@ -304,11 +305,26 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 				},
 			)
 			// 読むだけだが、ID が最大 30 個で URL が長くなるため、POST で受ける。
-			.post("/linked", validate("json", linkedInputSchema), async (c) =>
-				c.json(
-					await (await operationsFor(c)).linked(c.req.valid("json").publicIds),
-					200,
-				),
+			.post(
+				"/linked",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"リンク先のレシピ（見つからない・見られないものは含めない）",
+							linkedRecipesSchema,
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate("json", linkedInputSchema),
+				async (c) => {
+					const { publicIds, expectedUserId } = c.req.valid("json");
+
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).linked(publicIds),
+						200,
+					);
+				},
 			)
 			.get(
 				"/linkable-users",

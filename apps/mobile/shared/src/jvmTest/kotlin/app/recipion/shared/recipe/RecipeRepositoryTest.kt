@@ -14,6 +14,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -33,6 +35,7 @@ class RecipeRepositoryTest {
     private val database: LocalDatabase = buildLocalDatabase(Room.inMemoryDatabaseBuilder<LocalDatabase>())
     private var respondList: () -> String = { listBody("r1") }
     private var respondView: () -> String = { RECIPE_VIEW_EXAMPLE_JSON }
+    private var respondLinked: (List<String>) -> String = { "{}" }
     private var respondHouseholdSize: () -> String = { """{"householdSize":null}""" }
     private val repository = RecipeRepository(
         database,
@@ -42,6 +45,8 @@ class RecipeRepositoryTest {
             override suspend fun fetchHouseholdSize(ownerScope: OwnerScope.User) = respondHouseholdSize()
 
             override suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String) = respondView()
+
+            override suspend fun fetchLinked(ownerScope: OwnerScope.User, publicIds: List<String>) = respondLinked(publicIds)
         },
     )
 
@@ -100,6 +105,26 @@ class RecipeRepositoryTest {
             assertNull(repository.cachedRecipe(user, "r1"), case.label)
         }
         assertNotNull(repository.cachedList(user))
+    }
+
+    // リンク先の材料は、読めなければ、開いたことのある自分のレシピから出す。
+    @Test
+    fun loadsLinkedRecipes() = runTest {
+        val example = checkNotNull(repository.loadRecipe(user, "r1").value).recipe
+        val recipe = example.copy(ingredients = listOf(RecipeIngredient("l", "[[ルウ]]", null)))
+        val body = Json.parseToJsonElement(RECIPE_VIEW_EXAMPLE_JSON).jsonObject.getValue("recipe")
+
+        respondLinked = { ids -> """{"${ids.single()}":$body}""" }
+        assertEquals(mapOf("r2" to example), repository.loadLinkedRecipes(user, recipe))
+        assertEquals(emptyMap(), repository.loadLinkedRecipes(user, example))
+
+        respondLinked = { throw IOException() }
+        assertEquals(emptyMap(), repository.loadLinkedRecipes(user, recipe))
+        repository.loadRecipe(user, "r2")
+        assertEquals(mapOf("r2" to example), repository.loadLinkedRecipes(user, recipe))
+
+        respondLinked = { throw ApiException("AUTH_REQUIRED", 401, "ログインしてください") }
+        assertFailsWith<ApiException> { repository.loadLinkedRecipes(user, recipe) }
     }
 
     // うちの人数の量で見せ、「元に戻す」はレシピの量にする。人数を読めなくても、レシピは出す。

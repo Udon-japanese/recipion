@@ -2,6 +2,7 @@ package app.recipion.shared.recipe
 
 import app.recipion.shared.api.Loaded
 import app.recipion.shared.api.loadOrCached
+import app.recipion.shared.config.recipeData
 import app.recipion.shared.localdb.DeviceSettingRow
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.RecipeCacheRow
@@ -21,6 +22,9 @@ interface RecipeRemote {
 
     // GET /api/v1/recipes/view（見つからない・見られないときは null）
     suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String): String
+
+    // POST /api/v1/recipes/linked（リンク先の中のリンクも、たどって返る）
+    suspend fun fetchLinked(ownerScope: OwnerScope.User, publicIds: List<String>): String
 }
 
 // 一覧と、うちの人数の控えの行。
@@ -87,6 +91,31 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
             }
 
             view
+        }
+    }
+
+    // 材料のリンク先のレシピ（公開 ID → レシピ）。他の人のレシピも混ざるので、控えない。
+    // 読めなければ、開いたことのある自分のレシピの控えから集める。
+    suspend fun loadLinkedRecipes(ownerScope: OwnerScope.User, recipe: Recipe): Map<String, Recipe> {
+        val ids = recipe.linkedIngredientIds().ifEmpty { return emptyMap() }
+
+        return loadOrCached(cached = { Loaded(cachedLinkedRecipes(ownerScope, recipe)) }) {
+            decodeLinkedRecipes(remote.fetchLinked(ownerScope, ids))
+        }.value
+    }
+
+    suspend fun cachedLinkedRecipes(ownerScope: OwnerScope.User, recipe: Recipe): Map<String, Recipe> = buildMap {
+        val waiting = ArrayDeque(recipe.linkedIngredientIds())
+        val seen = mutableSetOf(recipe.publicId)
+
+        while (waiting.isNotEmpty() && size < recipeData.linkedRecipe.maxTargets) {
+            val id = waiting.removeFirst()
+            val linked = if (seen.add(id)) cachedRecipe(ownerScope, id)?.value?.recipe else null
+
+            if (linked != null) {
+                put(id, linked)
+                waiting += linked.linkedIngredientIds()
+            }
         }
     }
 

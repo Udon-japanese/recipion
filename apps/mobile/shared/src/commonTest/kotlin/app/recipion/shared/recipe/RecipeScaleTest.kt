@@ -29,10 +29,25 @@ private data class WantedYieldCase(
 )
 
 @Serializable
-private data class CaseItem(val quantity: Double?, val unitLabel: String?, val amountText: String?, val scaleWeight: Double = 1.0)
+private data class CaseItem(val quantity: Double?, val unitLabel: String?, val amountText: String? = null, val scaleWeight: Double = 1.0)
+
+private fun CaseItem.toIngredient() = RecipeIngredient("i", "材料", amountText, quantity, unitLabel, scaleWeight)
 
 @Serializable
 private data class AmountCase(val title: String, val item: CaseItem, val ratio: Double, val expected: String?)
+
+@Serializable
+private data class CaseTarget(val yieldText: String, val scalable: Boolean = true)
+
+@Serializable
+private data class LinkedBatchCase(
+    val title: String,
+    val need: CaseItem,
+    val target: CaseTarget,
+    val parentRatio: Double,
+    val expected: Double,
+    val isFixed: Boolean,
+)
 
 @Serializable
 private data class ScaleCases(
@@ -41,6 +56,7 @@ private data class ScaleCases(
     val wantedInputs: List<WantedInputCase>,
     val wantedYields: List<WantedYieldCase>,
     val amounts: List<AmountCase>,
+    val linkedBatches: List<LinkedBatchCase>,
 )
 
 // Web と同じデータで、同じ結果になること。
@@ -62,9 +78,17 @@ class RecipeScaleTest {
     @Test
     fun amountsMatchWeb() {
         for (case in cases.amounts) {
-            val item = RecipeIngredient("i", "材料", case.item.amountText, case.item.quantity, case.item.unitLabel, case.item.scaleWeight)
+            assertEquals(case.expected, case.item.toIngredient().scaledAmountText(case.ratio), case.title)
+        }
+    }
 
-            assertEquals(case.expected, item.scaledAmountText(case.ratio), case.title)
+    @Test
+    fun linkedBatchesMatchWeb() {
+        for (case in cases.linkedBatches) {
+            val batch = linkedBatchOf(case.need.toIngredient(), case.target.yieldText, case.target.scalable, case.parentRatio)
+
+            assertEquals(case.expected, batch.ratio, absoluteTolerance = 1e-9, case.title)
+            assertEquals(case.isFixed, batch.isFixed, case.title)
         }
     }
 

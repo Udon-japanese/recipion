@@ -10,14 +10,15 @@ import { DishCoverView } from "#/features/dish-art/components/dish-cover-view";
 import type { RecipeDetail } from "../application/recipe-repository";
 import { findIngredientLinkTarget } from "../domain/ingredient-link-target";
 import {
+	isFixedLinkedBatch,
 	linkedRecipeBatchRatio,
-	linkedRecipeRatio,
+	linkedRecipeRules,
 } from "../domain/link-ingredient-needs";
 import type { RecipeEditorIngredientNode } from "../domain/recipe-editor-document";
 import { type RecipeLinkView, stripLinkBrackets } from "../domain/recipe-links";
 import { scaleRecipeYieldText } from "../domain/recipe-yield";
 import { scaleIngredientAmountText } from "../domain/scale-amount";
-import { scaleWeightLabel, weightedRatio } from "../domain/scale-weight";
+import { scaleWeightLabel } from "../domain/scale-weight";
 import { RecipeText } from "./recipe-text";
 import * as styles from "./recipe-view.css";
 
@@ -27,9 +28,6 @@ type OpenLink = (
 	trigger: HTMLElement,
 	ratio?: number,
 ) => void;
-
-// リンクのレシピを、材料の下に、その場で開く（2段目まで最初から開き、3段目からは、押して開く）。
-const initiallyOpenDepth = 2;
 
 // 材料のグループの囲みの色の数（recipe-view.css.ts の groupBox と合わせる）。
 const groupToneCount = 5;
@@ -129,15 +127,13 @@ function LinkedIngredient({
 	recipe: RecipeDetail;
 	linkViews: readonly RecipeLinkView[];
 }) {
-	const [isOpen, setIsOpen] = useState(tree.depth <= initiallyOpenDepth);
+	const [isOpen, setIsOpen] = useState(
+		tree.depth <= linkedRecipeRules.initiallyOpenDepth,
+	);
 	// リンク先の分量に掛ける割合：このレシピの割合 × リンクの行の割合（半分・2人分など）。
 	// リンク先が「この分量で作る」なら、いつも1回分。
 	const childRatio = linkedRecipeBatchRatio(node, recipe, tree.ratio);
-	const isFixedBatch =
-		recipe.scalable === false &&
-		weightedRatio(tree.ratio, node.scaleWeight) *
-			linkedRecipeRatio(node, recipe.yieldText) !==
-			1;
+	const isFixedBatch = isFixedLinkedBatch(node, recipe, tree.ratio);
 	const content = (
 		<>
 			<div className={styles.linkedHeader}>

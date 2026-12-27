@@ -1,9 +1,12 @@
 package app.recipion.shared.recipe
 
 import app.recipion.shared.config.recipeData
+import app.recipion.shared.inventory.japanDateOf
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonClassDiscriminator
 import app.recipion.shared.api.gen.RecipeSummary as WireRecipeSummary
 
 @Serializable
@@ -36,9 +39,61 @@ internal fun publicRecipeTagLabel(id: String): String? = recipeData.publicTags.f
 
 // レシピの画面に出す分（GET /api/v1/recipes/view）。材料が union で、生成器が型を作れないため、手で書く。
 @Serializable
-data class RecipeView(val recipe: Recipe, val isOwn: Boolean, val author: Author) {
+data class RecipeView(
+    val recipe: Recipe,
+    val isOwn: Boolean,
+    val author: Author,
+    val dates: RecipeDates,
+    val parent: RecipeParent? = null,
+) {
     @Serializable
     data class Author(val name: String, val handle: String)
+}
+
+// 日時は ISO 8601。publishedAt は、公開した日時（非公開なら null）。
+@Serializable
+data class RecipeDates(val createdAt: String, val publishedAt: String?, val updatedAt: String) {
+    // 画面に出す日付（「公開：2026年11月5日」）。更新は、その日より後の日に保存し直したときだけ。Web の describeRecipeDates と同じ決まり。
+    val labels: List<String>
+        get() {
+            val base = publishedAt ?: createdAt
+
+            return listOfNotNull(
+                "${if (publishedAt == null) "登録" else "公開"}：${formatRecipeDate(base)}",
+                "更新：${formatRecipeDate(updatedAt)}".takeIf { japanDateOf(updatedAt) > japanDateOf(base) },
+            )
+        }
+}
+
+private fun formatRecipeDate(timestamp: String): String {
+    val (year, month, day) = japanDateOf(timestamp).split('-').map { it.toInt() }
+
+    return "${year}年${month}月${day}日"
+}
+
+// もとにしたレシピの、見る人にとっての様子。
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+@JsonClassDiscriminator("status")
+sealed interface RecipeParent {
+    // authorName は、見る人自身のレシピなら null。
+    @Serializable
+    @SerialName("visible")
+    data class Visible(
+        val publicId: String,
+        val name: String,
+        val authorName: String?,
+        val changedSections: List<String> = emptyList(),
+    ) : RecipeParent {
+        // 写したあとに変わった部分（「材料・作り方」）。なければ null。
+        val changedLabel: String?
+            get() = changedSections.mapNotNull { recipeData.snapshotSectionLabels[it] }.joinToString("・").ifEmpty { null }
+    }
+
+    // 削除されたか、見られない。
+    @Serializable
+    @SerialName("missing")
+    data object Missing : RecipeParent
 }
 
 @Serializable
@@ -116,6 +171,8 @@ internal fun decodeRecipeSummaries(body: String): List<RecipeSummary> =
 private data class WireHouseholdSize(val householdSize: Double?)
 
 internal fun decodeHouseholdSize(body: String): Double? = wireJson.decodeFromString<WireHouseholdSize>(body).householdSize
+
+internal fun decodeLinkedRecipes(body: String): Map<String, Recipe> = wireJson.decodeFromString(body)
 
 // 見つからない・見られないレシピは、null。
 internal fun decodeRecipeView(body: String): RecipeView? = wireJson.decodeFromString(body)

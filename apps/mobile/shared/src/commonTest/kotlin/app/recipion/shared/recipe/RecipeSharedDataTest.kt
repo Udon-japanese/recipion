@@ -1,5 +1,6 @@
 package app.recipion.shared.recipe
 
+import app.recipion.shared.config.RECIPE_DATES_CASES_JSON
 import app.recipion.shared.config.RECIPE_LIST_CASES_JSON
 import app.recipion.shared.config.RECIPE_TEXT_CASES_JSON
 import app.recipion.shared.config.RECIPE_VIEW_EXAMPLE_JSON
@@ -34,6 +35,12 @@ private data class TextCase(val text: String, val parts: List<CasePart>)
 
 @Serializable
 private data class TextCases(val linkViews: List<RecipeLinkView>, val cases: List<TextCase>)
+
+@Serializable
+private data class CaseDate(val label: String, val date: String)
+
+@Serializable
+private data class DatesCase(val title: String, val dates: RecipeDates, val expected: List<CaseDate>)
 
 // Web と同じデータで、同じ結果になること。
 class RecipeSharedDataTest {
@@ -76,6 +83,13 @@ class RecipeSharedDataTest {
         }
     }
 
+    @Test
+    fun datesMatchWeb() {
+        for (case in Json.decodeFromString<List<DatesCase>>(RECIPE_DATES_CASES_JSON)) {
+            assertEquals(case.expected.map { "${it.label}：${it.date}" }, case.dates.labels, case.title)
+        }
+    }
+
     // サーバーの契約に合う例を、手で書いた型で読める。
     @Test
     fun readsViewExample() {
@@ -91,6 +105,7 @@ class RecipeSharedDataTest {
         assertEquals(listOf("主菜"), view.recipe.publicTagLabels)
         assertEquals("全体公開", view.recipe.visibility.label)
         assertEquals(RecipeView.Author("れしぴょなー", "recipyo"), view.author)
+        assertEquals("材料・作り方", (view.parent as? RecipeParent.Visible)?.changedLabel)
         assertNull(decodeRecipeView("null"))
     }
 }

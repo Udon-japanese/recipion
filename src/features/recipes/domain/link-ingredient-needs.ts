@@ -55,11 +55,23 @@ export function resolveIngredientLinks(
 	});
 }
 
+// 数を、そのまま「何回分」と読む単位。
+const batchUnits = ["量", "倍"];
+
+// アプリ（Kotlin）と共有する決まり（shared-data/generated/recipe.json に書き出す）。
+export const linkedRecipeRules = {
+	batchUnits,
+	// 1度に取るリンク先の数の上限（画面と、API の入力）。
+	maxTargets: 30,
+	// 材料の下に、この段まで最初から開く（その先は、押して開く）。
+	initiallyOpenDepth: 2,
+};
+
 // リンク先のレシピの、何回分を使うか（割合）。
 // - 単位のない分数、「量」「倍」：その数（半分＝0.5、2倍＝2）
 // - リンク先のできあがりと同じ単位（「人分」「個」など。最後の「分」は比べない）：数÷リンク先のできあがりの数
 // - 数量がない、ほかの単位（g など。リンク先のできあがりの量が分からない）、リンク先が増減できない：1回分
-export function linkedRecipeRatio(
+function linkedRecipeRatio(
 	need: Pick<RecipeShoppingNeed, "quantity" | "unitLabel">,
 	targetYieldText: string,
 ): number {
@@ -69,7 +81,7 @@ export function linkedRecipeRatio(
 		return 1;
 	}
 
-	if (unitLabel === null || unitLabel === "量" || unitLabel === "倍") {
+	if (unitLabel === null || batchUnits.includes(unitLabel)) {
 		return quantity;
 	}
 
@@ -85,18 +97,43 @@ export function linkedRecipeRatio(
 	return 1;
 }
 
+type LinkedNeed = Pick<
+	RecipeShoppingNeed,
+	"quantity" | "unitLabel" | "scaleWeight"
+>;
+
+type LinkedTarget = { yieldText: string; scalable?: boolean };
+
 // リンク先のレシピを、何回分作るか。このレシピの割合（量を変えたとき）× リンクの行の割合。
 // - リンクの行の増減のしかた（やや控えめなど）は、このレシピの割合に掛ける。
 // - リンク先が「この分量で作る」（scalable が false）なら、いつも1回分。
 export function linkedRecipeBatchRatio(
-	need: Pick<RecipeShoppingNeed, "quantity" | "unitLabel" | "scaleWeight">,
-	target: { yieldText: string; scalable?: boolean },
+	need: LinkedNeed,
+	target: LinkedTarget,
 	parentRatio: number,
 ): number {
-	if (target.scalable === false) {
-		return 1;
-	}
+	return target.scalable === false
+		? 1
+		: wantedBatchRatio(need, target, parentRatio);
+}
 
+// 1回分でない量が要るのに、リンク先が「この分量で作る」ため、1回分のままにしているか。
+export function isFixedLinkedBatch(
+	need: LinkedNeed,
+	target: LinkedTarget,
+	parentRatio: number,
+): boolean {
+	return (
+		target.scalable === false &&
+		wantedBatchRatio(need, target, parentRatio) !== 1
+	);
+}
+
+function wantedBatchRatio(
+	need: LinkedNeed,
+	target: LinkedTarget,
+	parentRatio: number,
+): number {
 	return (
 		weightedRatio(parentRatio, need.scaleWeight) *
 		linkedRecipeRatio(need, target.yieldText)

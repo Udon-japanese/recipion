@@ -255,6 +255,14 @@ class RecipionApi(
         override suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String): String =
             get("$RECIPES_PATH/view", ownerScope, "publicId" to publicId)
 
+        override suspend fun fetchLinked(ownerScope: OwnerScope.User, publicIds: List<String>): String =
+            send("$RECIPES_PATH/linked") { path ->
+                client.post(path) {
+                    withToken()
+                    jsonBody(withExpectedUserId(JsonObject(mapOf("publicIds" to json.encodeToJsonElement(publicIds))), ownerScope))
+                }
+            }.bodyAsText()
+
         private suspend fun get(path: String, ownerScope: OwnerScope.User, vararg query: Pair<String, String>): String =
             send(path) {
                 client.get(it) {

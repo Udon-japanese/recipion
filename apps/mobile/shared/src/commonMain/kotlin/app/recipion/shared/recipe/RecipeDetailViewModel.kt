@@ -18,6 +18,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 data class RecipeDetailUiState(
     val view: RecipeView? = null,
+    // 材料のリンク先のレシピ（公開 ID → レシピ）。
+    val linkedRecipes: Map<String, Recipe> = emptyMap(),
     // 削除されたか、見られないレシピ。
     val isMissing: Boolean = false,
     val isLoading: Boolean = false,
@@ -37,15 +39,19 @@ data class RecipeDetailUiState(
     }
 
     // 分量に掛ける割合。
-    val ratio: Double get() = yieldControl?.ratio ?: 1.0
+    private val ratio: Double get() = yieldControl?.ratio ?: 1.0
+
+    val ingredients: RecipeIngredientList? = view?.recipe?.let { RecipeIngredientList(it, ratio, linkedRecipes) }
 }
 
 class RecipeDetailViewModel(
     private val ownerScope: OwnerScope.User,
     private val publicId: String,
     private val repository: RecipeRepository,
+    // 開いたときに見せる、できあがりの数（材料のリンクから開いたときの、要る量）。
+    initialYield: Double? = null,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(RecipeDetailUiState())
+    private val mutableState = MutableStateFlow(RecipeDetailUiState(chosenYield = initialYield))
 
     val state: StateFlow<RecipeDetailUiState> = mutableState.asStateFlow()
 
@@ -64,16 +70,20 @@ class RecipeDetailViewModel(
 
                     mutableState.update { it.copy(householdSize = householdSize, keepsScreenOn = keepsScreenOn) }
                     repository.cachedRecipe(ownerScope, publicId)?.let { cached ->
-                        mutableState.update { it.copy(view = cached.value) }
+                        val linkedRecipes = cached.value?.let { repository.cachedLinkedRecipes(ownerScope, it.recipe) }.orEmpty()
+
+                        mutableState.update { it.copy(view = cached.value, linkedRecipes = linkedRecipes) }
                     }
                 }
 
                 val householdSize = loadHouseholdSize()
                 val loaded = repository.loadRecipe(ownerScope, publicId)
+                val linkedRecipes = loaded.value?.let { repository.loadLinkedRecipes(ownerScope, it.recipe) }.orEmpty()
 
                 mutableState.update {
                     it.copy(
                         view = loaded.value,
+                        linkedRecipes = linkedRecipes,
                         householdSize = householdSize,
                         isMissing = loaded.value == null,
                         cachedAt = loaded.cachedAt,

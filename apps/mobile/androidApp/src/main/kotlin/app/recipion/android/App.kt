@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +106,7 @@ private fun TabsFor(
     account: @Composable () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Shopping) }
+    val tabs = rememberSaveableStateHolder()
     // キーボードを出している間は、ナビをたたんで、入力の場所を空ける。
     val isKeyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
@@ -112,25 +114,28 @@ private fun TabsFor(
 
     Column {
         Box(modifier = Modifier.weight(1f)) {
-            when (tab) {
-                Tab.Shopping -> ShoppingScreen(
-                    viewModel(key = "shopping:${ownerScope.key}") {
-                        ShoppingMemoViewModel(ownerScope, dependencies.shoppingSyncer, dependencies.purchaseSyncer, dependencies.inventoryRepository)
-                    },
-                    account = account,
-                )
-                Tab.Inventory -> when (ownerScope) {
-                    OwnerScope.Guest -> GuestScreen(tab.label, onLogin)
-                    is OwnerScope.User -> InventoryScreen(
-                        viewModel(key = "inventory:${ownerScope.key}") {
-                            InventoryViewModel(ownerScope, dependencies.inventoryRepository, dependencies.purchaseSyncer)
+            // 別のタブを見て戻っても、開いていたレシピや位置を保つ（ログインする人が変わったら、別のもの）。
+            tabs.SaveableStateProvider("$tab:${ownerScope.key}") {
+                when (tab) {
+                    Tab.Shopping -> ShoppingScreen(
+                        viewModel(key = "shopping:${ownerScope.key}") {
+                            ShoppingMemoViewModel(ownerScope, dependencies.shoppingSyncer, dependencies.purchaseSyncer, dependencies.inventoryRepository)
                         },
                         account = account,
                     )
-                }
-                Tab.Recipes -> when (ownerScope) {
-                    OwnerScope.Guest -> GuestScreen(tab.label, onLogin)
-                    is OwnerScope.User -> RecipesTab(ownerScope, dependencies.recipeRepository, account)
+                    Tab.Inventory -> when (ownerScope) {
+                        OwnerScope.Guest -> GuestScreen(tab.label, onLogin)
+                        is OwnerScope.User -> InventoryScreen(
+                            viewModel(key = "inventory:${ownerScope.key}") {
+                                InventoryViewModel(ownerScope, dependencies.inventoryRepository, dependencies.purchaseSyncer)
+                            },
+                            account = account,
+                        )
+                    }
+                    Tab.Recipes -> when (ownerScope) {
+                        OwnerScope.Guest -> GuestScreen(tab.label, onLogin)
+                        is OwnerScope.User -> RecipesTab(ownerScope, dependencies.recipeRepository, account)
+                    }
                 }
             }
         }

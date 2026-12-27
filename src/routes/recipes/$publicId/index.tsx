@@ -53,6 +53,7 @@ import {
 	usesHouseholdSize,
 } from "#/features/recipes/domain/household-size";
 import { collectRecipeLinkTargetIds } from "#/features/recipes/domain/ingredient-link-target";
+import { linkedRecipeRules } from "#/features/recipes/domain/link-ingredient-needs";
 import type {
 	RecipeCookStats,
 	RecipeDates,
@@ -71,9 +72,6 @@ import {
 } from "#/features/recipes/infrastructure/shared-passphrase-storage";
 import { ReportMenu } from "#/features/reports/components/report-menu";
 import * as reportsApi from "#/features/reports/infrastructure/reports-api";
-
-// 前もって取るリンク先の数の上限（API の /recipes/linked の入力の上限と同じ）。
-const maxPreloadedLinkTargets = 30;
 
 export const Route = createFileRoute("/recipes/$publicId/")({
 	// n：見る人が選んだ、できあがりの数（「4人分」のレシピを2人分で見る、など）。なければ、レシピの量のまま。
@@ -98,7 +96,7 @@ export const Route = createFileRoute("/recipes/$publicId/")({
 
 		const linkTargetIds = collectRecipeLinkTargetIds(viewable.recipe).slice(
 			0,
-			maxPreloadedLinkTargets,
+			linkedRecipeRules.maxTargets,
 		);
 		// 限定公開の持ち主には、パスフレーズも、画面を出す前に取る（帯に、読み込み中を挟まない）。
 		const [linkedRecipes, passphrase] = await Promise.all([

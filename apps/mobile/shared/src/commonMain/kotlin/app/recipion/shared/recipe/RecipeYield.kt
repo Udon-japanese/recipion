@@ -49,8 +49,11 @@ internal fun scaleRecipeYieldText(text: String, ratio: Double): String {
 // 見る人が打った、できあがりの数。0 以下・上限を超える・読めないときは null。
 internal fun parseWantedYieldInput(text: String): Double? = parseQuantityInput(text)?.takeIf { it > 0 && it <= rules.maxWanted }
 
+// 単位の比べ方：最後の「分」は比べない（「2人分」と「2人」、「12個分」と「12個」）。
+internal fun normalizeYieldUnit(unit: String): String = normalizeNfkc(unit).trim().removeSuffix("分")
+
 // うちの人数を使うレシピか（できあがりの単位が「人分」）。
-private fun RecipeYield.usesHouseholdSize(): Boolean = normalizeNfkc(suffix).trim().removeSuffix("分") == "人"
+private fun RecipeYield.usesHouseholdSize(): Boolean = normalizeYieldUnit(suffix) == "人"
 
 // 見せるできあがりの数（null は、レシピの量のまま）。自分で選んだ数 → うちの人数（「人分」のレシピだけ）→ レシピの量。
 internal fun resolveWantedYield(yieldText: String, scalable: Boolean, chosen: Double?, householdSize: Double?): Double? = when {

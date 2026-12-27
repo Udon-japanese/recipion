@@ -2,22 +2,15 @@ package app.recipion.android
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -30,17 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -48,9 +36,6 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
@@ -59,19 +44,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.recipion.shared.recipe.Recipe
 import app.recipion.shared.recipe.RecipeDetailUiState
 import app.recipion.shared.recipe.RecipeDetailViewModel
-import app.recipion.shared.recipe.RecipeIngredient
-import app.recipion.shared.recipe.RecipeIngredientGroup
+import app.recipion.shared.recipe.RecipeParent
 import app.recipion.shared.recipe.RecipeTextPart
 import app.recipion.shared.recipe.RecipeView
-import app.recipion.shared.recipe.YieldControl
 import app.recipion.shared.recipe.label
-import app.recipion.shared.recipe.plainRecipeText
 import app.recipion.shared.recipe.recipeTextParts
-import app.recipion.shared.recipe.scaleNote
-import app.recipion.shared.recipe.scaledAmountText
+
+// wantedYield は、開いたときに見せる、できあがりの数（null は、いつもの量）。
+typealias OpenRecipe = (publicId: String, wantedYield: Double?) -> Unit
 
 @Composable
-fun RecipeDetailScreen(viewModel: RecipeDetailViewModel, onOpen: (publicId: String) -> Unit, onBack: () -> Unit) {
+fun RecipeDetailScreen(viewModel: RecipeDetailViewModel, onOpen: OpenRecipe, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LifecycleResumeEffect(viewModel) {
@@ -111,7 +94,7 @@ private fun RecipeBody(
     view: RecipeView,
     state: RecipeDetailUiState,
     viewModel: RecipeDetailViewModel,
-    onOpen: (publicId: String) -> Unit,
+    onOpen: OpenRecipe,
 ) {
     val recipe = view.recipe
     val hasPrepare = recipe.ingredients.isNotEmpty() || recipe.preparations.isNotEmpty()
@@ -128,7 +111,7 @@ private fun RecipeBody(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        RecipeHeading(view)
+        RecipeHeading(view, onOpen)
 
         if (hasPrepare && hasCook) {
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -152,7 +135,7 @@ private fun RecipeBody(
 }
 
 @Composable
-private fun RecipeHeading(view: RecipeView) {
+private fun RecipeHeading(view: RecipeView, onOpen: OpenRecipe) {
     val recipe = view.recipe
     val tags = recipe.publicTagLabels + recipe.personalTags.map { "$it（自分だけ）" }
 
@@ -163,6 +146,29 @@ private fun RecipeHeading(view: RecipeView) {
             style = MaterialTheme.typography.bodySmall,
         )
         if (tags.isNotEmpty()) Text("タグ：${tags.joinToString("、")}", style = MaterialTheme.typography.bodySmall)
+        Text(view.dates.labels.joinToString("　"), style = MaterialTheme.typography.bodySmall)
+        view.parent?.let { ParentLine(it, onOpen) }
+    }
+}
+
+// 写したレシピの、もとにしたレシピ。
+@Composable
+private fun ParentLine(parent: RecipeParent, onOpen: OpenRecipe) {
+    val styles = linkStyles()
+
+    when (parent) {
+        RecipeParent.Missing -> Text("（見つからないレシピ）をもとに", style = MaterialTheme.typography.bodySmall)
+        is RecipeParent.Visible -> {
+            Text(
+                buildAnnotatedString {
+                    parent.authorName?.let { append("${it}さんの") }
+                    withLink(LinkAnnotation.Clickable(parent.publicId, styles) { onOpen(parent.publicId, null) }) { append("『${parent.name}』") }
+                    append("をもとに")
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+            parent.changedLabel?.let { Text("もとのレシピの${it}が変わりました", style = MaterialTheme.typography.bodySmall) }
+        }
     }
 }
 
@@ -174,22 +180,9 @@ private fun PreparePane(
     // null は、チェックリストで見ていないとき。
     checkedIds: List<String>?,
     onCheck: (List<String>?) -> Unit,
-    onOpen: (publicId: String) -> Unit,
+    onOpen: OpenRecipe,
 ) {
-    @Composable
-    fun Ingredient(ingredient: RecipeIngredient, modifier: Modifier = Modifier) {
-        IngredientRow(
-            ingredient,
-            recipe,
-            state.ratio,
-            isChecked = checkedIds?.contains(ingredient.id),
-            onCheck = { checked -> onCheck(checkedIds.orEmpty() - ingredient.id + if (checked) listOf(ingredient.id) else emptyList()) },
-            onOpen,
-            modifier,
-        )
-    }
-
-    if (recipe.ingredients.isNotEmpty()) {
+    state.ingredients?.takeIf { recipe.ingredients.isNotEmpty() }?.let { ingredients ->
         RecipeSection("材料") {
             val control = state.yieldControl
 
@@ -197,15 +190,7 @@ private fun PreparePane(
 
             LabeledSwitch("チェックリストで見る", checkedIds != null) { onCheck(if (it) emptyList() else null) }
 
-            recipe.ingredients.forEach { node ->
-                when (node) {
-                    is RecipeIngredient -> Ingredient(node)
-                    is RecipeIngredientGroup -> {
-                        GroupHeading(node, checkedIds, onCheck)
-                        node.children.forEach { Ingredient(it, Modifier.padding(start = 12.dp)) }
-                    }
-                }
-            }
+            IngredientList(ingredients, checkedIds, onCheck, onOpen)
         }
     }
 
@@ -217,75 +202,7 @@ private fun PreparePane(
 }
 
 @Composable
-private fun GroupHeading(group: RecipeIngredientGroup, checkedIds: List<String>?, onCheck: (List<String>) -> Unit) {
-    Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            group.name,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (checkedIds != null) {
-            val ids = group.children.map { it.id }
-            val isAllChecked = checkedIds.containsAll(ids)
-
-            TextButton(onClick = { onCheck(checkedIds - ids.toSet() + if (isAllChecked) emptyList() else ids) }) {
-                Text(if (isAllChecked) "全部外す" else "全部チェック")
-            }
-        }
-    }
-}
-
-// 「− 3人分 ＋」。数は、打って変えることもできる。
-@Composable
-private fun YieldStepper(control: YieldControl, originalText: String, viewModel: RecipeDetailViewModel) {
-    // 打っている途中の文字。打っている途中は、量を変えない。
-    var draft by remember { mutableStateOf<String?>(null) }
-    val focusManager = LocalFocusManager.current
-    val fewer = control.step(-1)
-    val more = control.step(1)
-
-    fun commit() {
-        draft?.let(viewModel::typeYield)
-        draft = null
-    }
-
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(
-            onClick = { fewer?.let(viewModel::chooseYield) },
-            enabled = fewer != null,
-            modifier = Modifier.semantics { contentDescription = "量を減らす" },
-        ) { Text("−") }
-        Text(control.recipeYield.prefix)
-        BasicTextField(
-            value = draft ?: control.quantityText,
-            onValueChange = { draft = it },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleMedium.copy(
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-                textDecoration = TextDecoration.Underline,
-            ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            modifier = Modifier
-                .width(IntrinsicSize.Min)
-                .widthIn(min = 32.dp)
-                .onFocusChanged { if (!it.isFocused) commit() }
-                .semantics { contentDescription = "できあがりの数" },
-        )
-        Text(control.recipeYield.suffix)
-        TextButton(
-            onClick = { more?.let(viewModel::chooseYield) },
-            enabled = more != null,
-            modifier = Modifier.semantics { contentDescription = "量を増やす" },
-        ) { Text("＋") }
-    }
-    if (control.isChanged) TextButton(onClick = viewModel::resetYield) { Text("元の量（$originalText）に戻す") }
-}
-
-@Composable
-private fun LabeledSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun LabeledSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
@@ -311,7 +228,7 @@ private fun CookPane(
     recipe: Recipe,
     keepsScreenOn: Boolean,
     onKeepScreenOn: (Boolean) -> Unit,
-    onOpen: (publicId: String) -> Unit,
+    onOpen: OpenRecipe,
 ) {
     if (recipe.instructions.isNotEmpty()) {
         RecipeSection("作り方") {
@@ -332,7 +249,7 @@ private fun CookPane(
 }
 
 @Composable
-private fun RecipeSection(title: String, content: @Composable () -> Unit) {
+internal fun RecipeSection(title: String, content: @Composable () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -342,36 +259,7 @@ private fun RecipeSection(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun IngredientRow(
-    ingredient: RecipeIngredient,
-    recipe: Recipe,
-    ratio: Double,
-    // null は、チェックリストで見ていないとき。
-    isChecked: Boolean?,
-    onCheck: (Boolean) -> Unit,
-    onOpen: (publicId: String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (isChecked != null) {
-            val label = "${plainRecipeText(ingredient.name, recipe.linkViews)}をチェック"
-
-            Checkbox(checked = isChecked, onCheckedChange = onCheck, modifier = Modifier.semantics { contentDescription = label })
-        }
-        RecipeText(ingredient.name, recipe, onOpen, modifier = Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
-            ingredient.scaledAmountText(ratio)?.let { Text(it) }
-            ingredient.scaleNote(ratio)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        }
-    }
-}
-
-@Composable
-private fun MarkedLine(mark: String, text: String, recipe: Recipe, onOpen: (publicId: String) -> Unit) {
+private fun MarkedLine(mark: String, text: String, recipe: Recipe, onOpen: OpenRecipe) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(mark)
         RecipeText(text, recipe, onOpen)
@@ -380,13 +268,13 @@ private fun MarkedLine(mark: String, text: String, recipe: Recipe, onOpen: (publ
 
 // 本文。[[ラベル]] は、リンク先のレシピの名前にして、押すと開く。
 @Composable
-private fun RecipeText(text: String, recipe: Recipe, onOpen: (publicId: String) -> Unit, modifier: Modifier = Modifier) {
+internal fun RecipeText(text: String, recipe: Recipe, onOpen: OpenRecipe, modifier: Modifier = Modifier) {
     val styles = linkStyles()
     val content: AnnotatedString = buildAnnotatedString {
         recipeTextParts(text, recipe.linkViews).forEach { part ->
             when (part) {
                 is RecipeTextPart.Link ->
-                    withLink(LinkAnnotation.Clickable(part.publicId, styles) { onOpen(part.publicId) }) { append(part.text) }
+                    withLink(LinkAnnotation.Clickable(part.publicId, styles) { onOpen(part.publicId, null) }) { append(part.text) }
                 is RecipeTextPart.Plain, is RecipeTextPart.Missing -> append(part.text)
             }
         }

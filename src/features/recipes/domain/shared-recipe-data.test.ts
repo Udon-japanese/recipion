@@ -10,6 +10,7 @@ import {
 	filterOwnRecipes,
 	parseOwnRecipeTagFilters,
 } from "./filter-own-recipes";
+import { linkedRecipeRules } from "./link-ingredient-needs";
 import { leadingUnits } from "./merge-recipe-needs";
 import {
 	maxSearchQueryLength,
@@ -17,6 +18,7 @@ import {
 	maxSearchTerms,
 } from "./public-recipe-search";
 import { recipeLinkRules } from "./recipe-links";
+import { recipeSnapshotSectionLabels } from "./recipe-snapshot";
 import { isPublicRecipeTag, publicRecipeTagLabels } from "./recipe-tags";
 import { recipeVisibilityLabels } from "./recipe-visibility-label";
 import { recipeYieldRules } from "./recipe-yield";
@@ -51,6 +53,8 @@ describe("アプリと共有するレシピのデータ", () => {
 						pattern: recipeLinkRules.pattern,
 						missingText: missingRecipeText,
 					},
+					linkedRecipe: linkedRecipeRules,
+					snapshotSectionLabels: recipeSnapshotSectionLabels,
 					yield: recipeYieldRules,
 					scaleWeights: scaleWeightOptions,
 					scaledAmountUnits,
