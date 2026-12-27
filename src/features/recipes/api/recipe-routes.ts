@@ -100,6 +100,14 @@ const householdSizeResponses = {
 	...errorResponses(...sessionErrorStatuses),
 };
 
+const passphraseResponses = {
+	200: jsonResponse(
+		"自分の限定公開のレシピの、パスフレーズ（限定公開でなければ null）",
+		v.object({ passphrase: v.nullable(v.string()) }),
+	),
+	...errorResponses(...sessionErrorStatuses, 404),
+};
+
 const unlockInputSchema = v.object({
 	publicId: publicIdSchema,
 	passphrase: v.pipe(v.string(), v.maxLength(200)),
@@ -383,18 +391,27 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 						200,
 					),
 			)
-			.get("/passphrase", validate("query", publicIdQuerySchema), async (c) => {
-				const { publicId } = c.req.valid("query");
+			.get(
+				"/passphrase",
+				describeRoute({ responses: passphraseResponses }),
+				validate("query", publicIdQuerySchema),
+				async (c) => {
+					const { publicId } = c.req.valid("query");
 
-				return c.json(
-					{
-						passphrase: await (await operationsFor(c)).getPassphrase(publicId),
-					},
-					200,
-				);
-			})
+					return c.json(
+						{
+							passphrase: await (await operationsFor(c)).getPassphrase(
+								publicId,
+							),
+						},
+						200,
+					);
+				},
+			)
 			.post(
 				"/passphrase/regenerate",
+				describeRoute({ responses: passphraseResponses }),
+
 				validate("json", publicIdQuerySchema),
 				async (c) => {
 					const { publicId } = c.req.valid("json");
@@ -536,11 +553,21 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 					);
 				},
 			)
-			.post("/delete", validate("json", publicIdQuerySchema), async (c) => {
-				const { publicId } = c.req.valid("json");
+			.post(
+				"/delete",
+				describeRoute({
+					responses: {
+						200: jsonResponse("消した", v.object({ deleted: v.literal(true) })),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
+				validate("json", publicIdQuerySchema),
+				async (c) => {
+					const { publicId } = c.req.valid("json");
 
-				return c.json(await (await operationsFor(c)).delete(publicId), 200);
-			})
+					return c.json(await (await operationsFor(c)).delete(publicId), 200);
+				},
+			)
 			.post(
 				"/fork",
 				validate(

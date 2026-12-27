@@ -375,7 +375,8 @@
 	"unlistedShare": {
 		"passphraseKey": "p",
 		"passphraseLabel": "パスフレーズ：",
-		"passphraseCharacterClass": "[ぁ-ゖ]"
+		"passphraseCharacterClass": "[ぁ-ゖ]",
+		"shareText": "レシピ「{name}」（限定公開）\nパスフレーズ：{passphrase}"
 	},
 	"unlockMessages": {
 		"title": "レシピが見つかりません",
@@ -384,6 +385,21 @@
 		"wrong": "パスフレーズが違うか、レシピが見つかりません。",
 		"locked": "間違いが続いたため、しばらく試せません。1時間ほど待ってから、お試しください。",
 		"failed": "確認できませんでした。もう一度お試しください"
+	},
+	"ownerMessages": {
+		"delete": {
+			"title": "このレシピを削除しますか？",
+			"body": "削除すると、元に戻せません。",
+			"confirm": "削除する",
+			"failed": "レシピを削除できませんでした"
+		},
+		"passphrase": {
+			"note": "ログインしていて、このパスフレーズか、共有したリンクを知っている人だけが見られます。",
+			"regenerateTitle": "パスフレーズを作り直しますか？",
+			"regenerateBody": "これまでに開けた人も、新しいパスフレーズを入れないと見られなくなります。共有したリンクも使えなくなります。",
+			"regenerated": "パスフレーズを作り直しました",
+			"regenerateFailed": "作り直せませんでした。もう一度お試しください"
+		}
 	},
 	"listMessages": {
 		"noQueryMatch": "「{query}」に合うレシピは見つかりませんでした。",

@@ -4,6 +4,7 @@ import { useButtonAction } from "#/components/button/use-button-action";
 import { ConfirmDialog } from "#/components/dialog/confirm-dialog";
 import { Note } from "#/components/note/note";
 import { showToast } from "#/components/toast/toast-store";
+import { recipeOwnerMessages } from "../domain/recipe-owner-messages";
 import {
 	buildUnlistedShareText,
 	buildUnlistedShareUrl,
@@ -39,13 +40,13 @@ export function RecipePassphraseSection({
 			setIsConfirming(false);
 			showToast({
 				id: "recipe-passphrase",
-				message: "パスフレーズを作り直しました",
+				message: recipeOwnerMessages.passphrase.regenerated,
 				icon: "check",
 			});
 
 			return true;
 		} catch {
-			setMessage("作り直せませんでした。もう一度お試しください");
+			setMessage(recipeOwnerMessages.passphrase.regenerateFailed);
 
 			return false;
 		}
@@ -148,14 +149,12 @@ export function RecipePassphraseSection({
 					</Button>
 				</div>
 			</div>
-			<p className={styles.note}>
-				ログインしていて、このパスフレーズか、共有したリンクを知っている人だけが見られます。
-			</p>
+			<p className={styles.note}>{recipeOwnerMessages.passphrase.note}</p>
 			{message ? <Note>{message}</Note> : null}
 
 			<ConfirmDialog
 				open={isConfirming}
-				title="パスフレーズを作り直しますか？"
+				title={recipeOwnerMessages.passphrase.regenerateTitle}
 				cancelLabel="やめる"
 				confirmLabel="作り直す"
 				danger
@@ -163,7 +162,7 @@ export function RecipePassphraseSection({
 				onCancel={() => setIsConfirming(false)}
 				onConfirm={() => void action.run(regenerate)}
 			>
-				これまでに開けた人も、新しいパスフレーズを入れないと見られなくなります。共有したリンクも使えなくなります。
+				{recipeOwnerMessages.passphrase.regenerateBody}
 			</ConfirmDialog>
 		</section>
 	);

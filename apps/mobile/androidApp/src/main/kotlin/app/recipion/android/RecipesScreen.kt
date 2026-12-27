@@ -41,6 +41,7 @@ import app.recipion.shared.recipe.RecipeCookViewModel
 import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeListUiState
 import app.recipion.shared.recipe.RecipeListViewModel
+import app.recipion.shared.recipe.RecipeOwnerViewModel
 import app.recipion.shared.recipe.RecipeShoppingViewModel
 import app.recipion.shared.recipe.RecipeSummary
 import app.recipion.shared.recipe.RecipeVisibility
@@ -142,6 +143,7 @@ fun RecipesTab(
                     RecipeCookViewModel(ownerScope, current.publicId, repository, dependencies.inventoryRepository)
                 },
                 viewModel(key = "report:${ownerScope.key}") { ReportViewModel(dependencies.reports) },
+                viewModel(key = "recipe-owner:${ownerScope.key}:${current.publicId}") { RecipeOwnerViewModel(ownerScope, current.publicId, repository) },
                 onOpenShopping = onOpenShopping,
                 onOpen = { publicId, wantedYield ->
                     if (publicId != current.publicId) opened = opened + OpenedRecipe(publicId, wantedYield)

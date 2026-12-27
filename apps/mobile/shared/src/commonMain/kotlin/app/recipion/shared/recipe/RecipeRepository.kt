@@ -44,6 +44,15 @@ interface RecipeRemote {
     // POST /api/v1/recipes/cooks/cancel（同じ）
     suspend fun cancelCook(recipePublicId: String, sourceId: String): String
 
+    // GET /api/v1/recipes/passphrase（限定公開でなければ null）
+    suspend fun fetchPassphrase(publicId: String): String?
+
+    // POST /api/v1/recipes/passphrase/regenerate
+    suspend fun regeneratePassphrase(publicId: String): String?
+
+    // POST /api/v1/recipes/delete
+    suspend fun delete(publicId: String)
+
     // GET /api/v1/recipes/public
     suspend fun searchPublic(query: String, tagIds: List<String>, cursor: String?): String
 
@@ -189,6 +198,16 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
 
     internal suspend fun searchPublic(search: PublicRecipeSearch, cursor: String?): PublicRecipePage =
         decodePublicRecipePage(remote.searchPublic(search.query, search.tags.map { it.id }, cursor))
+
+    // 自分の限定公開のレシピの、パスフレーズ。端末には控えない。
+    internal suspend fun passphrase(publicId: String): String? = remote.fetchPassphrase(publicId)
+
+    internal suspend fun regeneratePassphrase(publicId: String): String? = remote.regeneratePassphrase(publicId)
+
+    internal suspend fun deleteRecipe(ownerScope: OwnerScope.User, publicId: String) = mutex.withLock {
+        remote.delete(publicId)
+        dao.deleteCache(ownerScope.key, publicId)
+    }
 
     // 限定公開のレシピを、パスフレーズで開ける。戻り値は、サーバーの結果。
     internal suspend fun unlock(publicId: String, passphrase: String): String = remote.unlock(publicId, passphrase)

@@ -52,6 +52,7 @@ import app.recipion.shared.recipe.Recipe
 import app.recipion.shared.recipe.RecipeCookViewModel
 import app.recipion.shared.recipe.RecipeDetailUiState
 import app.recipion.shared.recipe.RecipeDetailViewModel
+import app.recipion.shared.recipe.RecipeOwnerViewModel
 import app.recipion.shared.recipe.RecipeParent
 import app.recipion.shared.recipe.RecipeShoppingViewModel
 import app.recipion.shared.recipe.RecipeTextPart
@@ -71,6 +72,7 @@ fun RecipeDetailScreen(
     shopping: RecipeShoppingViewModel,
     cook: RecipeCookViewModel,
     report: ReportViewModel,
+    owner: RecipeOwnerViewModel,
     onOpenShopping: () -> Unit,
     onOpen: OpenRecipe,
     onBack: () -> Unit,
@@ -115,7 +117,7 @@ fun RecipeDetailScreen(
                 state,
                 viewModel,
                 cookStatsLabel = cookState.stats?.label(),
-                reportAction = { ReportActions(it, report::open) },
+                bottomAction = { if (it.isOwn) RecipeOwnerActions(it.recipe, owner, onDeleted = onBack) else ReportActions(it, report::open) },
                 cookAction = { CookAction(it, state.yieldControl?.current, cookState, cook) },
                 onAddToShopping = {
                     shopping.open(state.yieldControl?.current)
@@ -169,7 +171,7 @@ private fun RecipeBody(
     state: RecipeDetailUiState,
     viewModel: RecipeDetailViewModel,
     cookStatsLabel: String?,
-    reportAction: @Composable () -> Unit,
+    bottomAction: @Composable () -> Unit,
     cookAction: @Composable () -> Unit,
     onAddToShopping: () -> Unit,
     onOpen: OpenRecipe,
@@ -210,7 +212,7 @@ private fun RecipeBody(
             else -> CookPane(recipe, state.keepsScreenOn, viewModel::setKeepsScreenOn, cookAction, onOpen)
         }
 
-        if (!view.isOwn) reportAction()
+        bottomAction()
     }
 }
 

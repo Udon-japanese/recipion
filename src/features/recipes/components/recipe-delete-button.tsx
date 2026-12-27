@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "#/components/dialog/confirm-dialog";
 import { describeError } from "#/errors/user-facing-error";
+import { recipeOwnerMessages } from "../domain/recipe-owner-messages";
 
 type RecipeDeleteButtonProps = {
 	// 確認のダイアログを開く（メニューの「削除」から）。
@@ -25,7 +26,7 @@ export function RecipeDeleteButton({
 		try {
 			await onDelete();
 		} catch (error) {
-			setErrorMessage(describeError(error, "レシピを削除できませんでした"));
+			setErrorMessage(describeError(error, recipeOwnerMessages.delete.failed));
 		} finally {
 			setIsDeleting(false);
 		}
@@ -34,9 +35,9 @@ export function RecipeDeleteButton({
 	return (
 		<ConfirmDialog
 			open={open}
-			title="このレシピを削除しますか？"
+			title={recipeOwnerMessages.delete.title}
 			cancelLabel="キャンセル"
-			confirmLabel="削除する"
+			confirmLabel={recipeOwnerMessages.delete.confirm}
 			danger
 			pending={isDeleting}
 			onCancel={() => {
@@ -45,7 +46,7 @@ export function RecipeDeleteButton({
 			}}
 			onConfirm={() => void handleDelete()}
 		>
-			削除すると、元に戻せません。
+			{recipeOwnerMessages.delete.body}
 			{errorMessage ? (
 				<>
 					<br />

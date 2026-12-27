@@ -12,6 +12,8 @@ export const unlistedShareRules = {
 	passphraseKey,
 	passphraseLabel,
 	passphraseCharacterClass,
+	// リンクに添える文（リンクが開けないときのために、パスフレーズも書く）。
+	shareText: `レシピ「{name}」（限定公開）\n${passphraseLabel}{passphrase}`,
 };
 
 // レシピが見つからないときに、限定公開のパスフレーズを聞く画面の文（アプリにも渡す）。
@@ -35,12 +37,13 @@ export function buildUnlistedShareUrl(
 	return `${origin}/recipes/${encodeURIComponent(publicId)}#${fragment.toString()}`;
 }
 
-// 共有のときに添える文（リンクが開けないときのために、パスフレーズも書く）。
 export function buildUnlistedShareText(
 	recipeName: string,
 	passphrase: string,
 ): string {
-	return `レシピ「${recipeName}」（限定公開）\n${passphraseLabel}${passphrase}`;
+	return unlistedShareRules.shareText
+		.replace("{name}", () => recipeName)
+		.replace("{passphrase}", () => passphrase);
 }
 
 // パスフレーズの部分（先頭から、語に使う文字が続くところまで）。

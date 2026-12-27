@@ -34,6 +34,7 @@ class RecipeRepositoryTest {
     private var respondView: () -> String = { RECIPE_VIEW_EXAMPLE_JSON }
     private var respondLinked: (List<String>) -> String = { "{}" }
     private var respondPublic: suspend (String, List<String>, String?) -> String = { _, _, _ -> error("使わない") }
+    private var respondDelete: () -> Unit = {}
     private val triedPassphrases = mutableListOf<String>()
     private var respondMakeable: () -> String = { "[]" }
     private var respondCooks: (String?) -> String = { error("使わない") }
@@ -42,6 +43,8 @@ class RecipeRepositoryTest {
         database,
         object : UnusedRecipeRemote() {
             override suspend fun searchPublic(query: String, tagIds: List<String>, cursor: String?) = respondPublic(query, tagIds, cursor)
+
+            override suspend fun delete(publicId: String) = respondDelete()
 
             override suspend fun unlock(publicId: String, passphrase: String): String {
                 triedPassphrases += passphrase
@@ -234,6 +237,25 @@ class RecipeRepositoryTest {
         viewModel.loadMore()
         assertEquals(listOf("e", "c", "b", "a"), ids())
         assertEquals(false, viewModel.state.value.hasMore)
+    }
+
+    // 消せたら控えも消す。消せなかったら、控えは残して理由を出す。
+    @Test
+    fun deletesRecipe() = runViewModelTest {
+        repository.loadRecipe(user, "r1")
+        respondDelete = { throw IOException() }
+
+        val viewModel = RecipeOwnerViewModel(user, "r1", repository).tracked()
+
+        viewModel.delete()
+        assertEquals(false, viewModel.state.first { it.errorMessage != null }.isDeleted)
+        assertNotNull(repository.cachedRecipe(user, "r1"))
+
+        viewModel.state.first { !it.isWorking }
+        respondDelete = {}
+        viewModel.delete()
+        assertNull(viewModel.state.first { it.isDeleted }.errorMessage)
+        assertNull(repository.cachedRecipe(user, "r1"))
     }
 
     // 見つからないレシピ：リンクのパスフレーズは1回だけ自分から試し、開けたら読み直す。

@@ -9,6 +9,7 @@ import app.recipion.shared.inventory.InventoryGroupBy
 import app.recipion.shared.inventory.InventoryStorage
 import app.recipion.shared.inventory.InventoryZone
 import app.recipion.shared.recipe.RecipeVisibility
+import app.recipion.shared.recipe.RecipeOwnerMessages
 import app.recipion.shared.report.ReportForm
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -304,6 +305,7 @@ internal data class RecipeData(
     val listMessages: ListMessages,
     val unlistedShare: UnlistedShare,
     val unlockMessages: UnlockMessages,
+    val ownerMessages: RecipeOwnerMessages,
 ) {
     val publicTags: List<Tag> get() = publicTagCategories.flatMap { it.tags }
 
@@ -312,7 +314,7 @@ internal data class RecipeData(
 
     // 限定公開の共有の文から、パスフレーズを読むための決まり。
     @Serializable
-    data class UnlistedShare(val passphraseKey: String, val passphraseLabel: String, val passphraseCharacterClass: String)
+    data class UnlistedShare(val passphraseKey: String, val passphraseLabel: String, val passphraseCharacterClass: String, val shareText: String)
 
     @Serializable
     data class UnlockMessages(

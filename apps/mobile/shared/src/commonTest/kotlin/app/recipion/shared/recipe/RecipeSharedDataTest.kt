@@ -111,13 +111,16 @@ class RecipeSharedDataTest {
         }
     }
 
-    // 共有のリンクと文を、いっしょに貼っても、リンクだけでも読める。
+    // 共有の文は Web と同じ形になる。リンクと文を、いっしょに貼っても、リンクだけでも読める。
     @Test
     fun readsSharedLinks() {
         val data = Json.decodeFromString<ShareCases>(RECIPE_SHARE_CASES_JSON)
         val shared = SharedRecipeLink(data.share.publicId, data.share.passphrase)
 
-        assertEquals(listOf(shared, shared), listOf(data.share.url, "${data.share.text}\n${data.share.url}").map(::parseSharedRecipeLink))
+        val written = with(data.share) { unlistedShareText(url.substringBefore("/recipes/"), publicId, recipeName, passphrase) }
+
+        assertEquals("${data.share.text}\n${data.share.url}", written)
+        assertEquals(listOf(shared, shared), listOf(data.share.url, written).map(::parseSharedRecipeLink))
 
         for (case in data.cases) {
             assertEquals(case.publicId?.let { SharedRecipeLink(it, case.passphrase) }, parseSharedRecipeLink(case.text), case.title)

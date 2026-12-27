@@ -309,6 +309,20 @@ class RecipionApi(
         override suspend fun cancelCook(recipePublicId: String, sourceId: String): String =
             post("$RECIPES_PATH/cooks/cancel", json.encodeToJsonElement(mapOf("recipePublicId" to recipePublicId, "sourceId" to sourceId)))
 
+        override suspend fun fetchPassphrase(publicId: String): String? =
+            passphraseOf(send("$RECIPES_PATH/passphrase") { client.get(it) { withToken(); parameter("publicId", publicId) } }.bodyAsText())
+
+        override suspend fun regeneratePassphrase(publicId: String): String? =
+            passphraseOf(post("$RECIPES_PATH/passphrase/regenerate", publicIdBody(publicId)))
+
+        override suspend fun delete(publicId: String) {
+            post("$RECIPES_PATH/delete", publicIdBody(publicId))
+        }
+
+        private fun passphraseOf(body: String): String? = json.parseToJsonElement(body).jsonObject.string("passphrase")
+
+        private fun publicIdBody(publicId: String) = JsonObject(mapOf("publicId" to JsonPrimitive(publicId)))
+
         override suspend fun searchPublic(query: String, tagIds: List<String>, cursor: String?): String =
             send("$RECIPES_PATH/public") {
                 client.get(it) {

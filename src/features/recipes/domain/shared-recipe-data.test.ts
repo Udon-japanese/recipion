@@ -25,6 +25,7 @@ import {
 } from "./public-recipe-search";
 import { recipeLinkRules } from "./recipe-links";
 import { recipeListMessages } from "./recipe-list-messages";
+import { recipeOwnerMessages } from "./recipe-owner-messages";
 import { recipeSnapshotSectionLabels } from "./recipe-snapshot";
 import {
 	isPublicRecipeTag,
@@ -35,7 +36,6 @@ import { recipeVisibilityLabels } from "./recipe-visibility-label";
 import { recipeYieldRules } from "./recipe-yield";
 import { scaledAmountUnits } from "./scale-amount";
 import { scaleWeightOptions } from "./scale-weight";
-
 import {
 	recipeUnlockMessages,
 	unlistedShareRules,
@@ -81,6 +81,7 @@ describe("アプリと共有するレシピのデータ", () => {
 					cookMessages,
 					unlistedShare: unlistedShareRules,
 					unlockMessages: recipeUnlockMessages,
+					ownerMessages: recipeOwnerMessages,
 					listMessages: recipeListMessages,
 					snapshotSectionLabels: recipeSnapshotSectionLabels,
 					yield: recipeYieldRules,

@@ -20,6 +20,12 @@ open class UnusedRecipeRemote : RecipeRemote {
 
     override suspend fun cancelCook(recipePublicId: String, sourceId: String): String = error("使わない")
 
+    override suspend fun fetchPassphrase(publicId: String): String? = error("使わない")
+
+    override suspend fun regeneratePassphrase(publicId: String): String? = error("使わない")
+
+    override suspend fun delete(publicId: String): Unit = error("使わない")
+
     override suspend fun searchPublic(query: String, tagIds: List<String>, cursor: String?): String = error("使わない")
 
     override suspend fun unlock(publicId: String, passphrase: String): String = error("使わない")
