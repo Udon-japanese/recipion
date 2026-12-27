@@ -1,7 +1,7 @@
 // ログインのあとに戻る先（/login?redirect=…）。アプリの中のパスだけを受け付ける（外のサイトへ飛ばされないように）。
 const baseForCheck = "https://app.invalid";
 
-// 戻ってよいパス（パスとクエリ）。だめなら undefined（ホームに移る）。フラグメントは捨てる。
+// 戻ってよいパス（パスとクエリ）。だめなら undefined（START_PATH に移る）。フラグメントは捨てる。
 export function toSafeRedirectPath(
 	value: string | undefined,
 ): string | undefined {

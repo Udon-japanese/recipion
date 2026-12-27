@@ -1,5 +1,6 @@
 import { ButtonLink } from "#/components/button/button-link";
 import { Mascot } from "#/components/mascot/mascot";
+import { START_PATH } from "#/config/app";
 import * as styles from "./account-deleted-page.css";
 
 // アカウントを削除したあとの画面。
@@ -12,8 +13,8 @@ export function AccountDeletedPage() {
 				アカウントと保存した情報を削除しました。ご利用ありがとうございました。
 			</p>
 			{/* 端末のデータを消したあとなので、ページを読み込み直して、最初の状態から始める。 */}
-			<ButtonLink to="/" reloadDocument>
-				トップへ
+			<ButtonLink to={START_PATH} reloadDocument>
+				買い物メモへ
 			</ButtonLink>
 		</section>
 	);
