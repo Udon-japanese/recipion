@@ -132,8 +132,9 @@ export async function searchPublicRecipes(input: {
 
 // 本人のうちの人数（設定していなければ null）。
 export async function getHouseholdSize() {
-	return (await readApiResponse(await recipes["household-size"].$get()))
-		.householdSize;
+	return (
+		await readApiResponse(await recipes["household-size"].$get({ query: {} }))
+	).householdSize;
 }
 
 export async function updateHouseholdSize(householdSize: number | null) {

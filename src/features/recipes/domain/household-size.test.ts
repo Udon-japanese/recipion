@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import cases from "../../../../shared-data/test-cases/recipe-scale.json";
 import {
 	newRecipeYieldText,
 	resolveWantedYield,
@@ -27,53 +28,17 @@ describe("newRecipeYieldText", () => {
 	});
 });
 
-describe("resolveWantedYield", () => {
-	it.each([
-		{
-			title: "URL の ?n= がいちばん先",
-			recipe: { yieldText: "2人分" },
-			urlWanted: 5,
-			householdSize: 3,
-			expected: 5,
+describe("resolveWantedYield（アプリと共通のデータ）", () => {
+	it.each(cases.wantedYields)(
+		"$title",
+		({ yieldText, scalable, chosen, householdSize, expected }) => {
+			expect(
+				resolveWantedYield({
+					recipe: { yieldText, scalable },
+					urlWanted: chosen ?? undefined,
+					householdSize,
+				}) ?? null,
+			).toBe(expected);
 		},
-		{
-			title: "?n= がなければ、うちの人数",
-			recipe: { yieldText: "2人分" },
-			urlWanted: undefined,
-			householdSize: 3,
-			expected: 3,
-		},
-		{
-			title: "うちの人数がなければ、レシピの量のまま",
-			recipe: { yieldText: "2人分" },
-			urlWanted: undefined,
-			householdSize: null,
-			expected: undefined,
-		},
-		{
-			title: "「人分」でないレシピには、うちの人数を使わない",
-			recipe: { yieldText: "12個" },
-			urlWanted: undefined,
-			householdSize: 3,
-			expected: undefined,
-		},
-		{
-			title: "「人分」でないレシピも、?n= は使う",
-			recipe: { yieldText: "12個" },
-			urlWanted: 6,
-			householdSize: 3,
-			expected: 6,
-		},
-		{
-			title: "「この分量で作る」レシピは、いつもレシピの量",
-			recipe: { yieldText: "2人分", scalable: false },
-			urlWanted: 5,
-			householdSize: 3,
-			expected: undefined,
-		},
-	])("$title", ({ recipe, urlWanted, householdSize, expected }) => {
-		expect(resolveWantedYield({ recipe, urlWanted, householdSize })).toBe(
-			expected,
-		);
-	});
+	);
 });

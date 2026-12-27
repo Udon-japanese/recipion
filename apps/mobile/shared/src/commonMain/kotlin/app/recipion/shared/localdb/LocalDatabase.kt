@@ -74,7 +74,7 @@ data class InventoryCacheRow(
     val payload: String,
 )
 
-// 最後に読めたレシピ（サーバーの応答の JSON のまま）。publicId が空の行は、一覧。
+// 最後に読めたレシピ（サーバーの応答の JSON のまま）。publicId が空の行は一覧、"household-size" はうちの人数。
 @Entity(tableName = "recipe_cache", primaryKeys = ["ownerScope", "publicId"])
 data class RecipeCacheRow(
     val ownerScope: String,

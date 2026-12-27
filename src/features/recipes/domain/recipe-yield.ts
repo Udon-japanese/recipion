@@ -15,13 +15,14 @@ export const maxRecipeYieldLength = 30;
 export const defaultRecipeYieldText = "2人分";
 
 // 数（整数・小数・分数）。
-const numberPattern = /\d+(?:\.\d+)?(?:\/\d+)?/gu;
+const numberPattern = /[0-9]+(?:\.[0-9]+)?(?:\/[0-9]+)?/gu;
 // 寸法の数：後ろに長さ・型の大きさの単位が続く（「18cm」「5号」）か、「×」で次の数につながる（「25×6」の 25）。
-const dimensionAfterPattern = /^\s*(?:cm|mm|センチ|インチ|号|寸|[×xX*]\s*\d)/u;
+const dimensionAfterPattern =
+	/^\s*(?:cm|mm|センチ|インチ|号|寸|[×xX*]\s*[0-9])/u;
 // 寸法の数：「×」で前の数につながる（「25×6」の 6）。「15cm×2台」の 2 は、前が数ではないので寸法にしない。
-const dimensionBeforePattern = /\d\s*[×xX*]\s*$/u;
+const dimensionBeforePattern = /[0-9]\s*[×xX*]\s*$/u;
 // 「2〜3人分」の「〜3」のような、範囲の後ろの数（増減しない）。
-const rangeBeforePattern = /\d\s*(?:[~〜～\-−ー－]|から)\s*$/u;
+const rangeBeforePattern = /[0-9]\s*(?:[~〜～\-−ー－]|から)\s*$/u;
 
 function parseNumber(text: string): number {
 	const [numerator, denominator] = text.split("/");
@@ -80,6 +81,17 @@ export function formatRecipeYieldQuantity(quantity: number): string {
 
 // 見る人が選べる、できあがりの数の上限（詳細の URL の ?n= の上限と同じ）。
 export const maxWantedYield = 1000;
+
+// アプリ（Kotlin）と共有する決まり（shared-data/generated/recipe.json に書き出す）。
+export const recipeYieldRules = {
+	maxWanted: maxWantedYield,
+	patterns: {
+		number: numberPattern,
+		dimensionAfter: dimensionAfterPattern,
+		dimensionBefore: dimensionBeforePattern,
+		rangeBefore: rangeBeforePattern,
+	},
+};
 
 // 見る人が打った、できあがりの数（「16」「１６」「1.5」「1/2」）。0 以下・上限を超える・読めないときは null。
 export function parseWantedYieldInput(text: string): number | null {

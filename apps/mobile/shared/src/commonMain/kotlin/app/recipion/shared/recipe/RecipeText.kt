@@ -43,3 +43,7 @@ fun recipeTextParts(text: String, linkViews: List<RecipeLinkView>): List<RecipeT
 
     if (position < text.length) add(RecipeTextPart.Plain(text.substring(position)))
 }
+
+// 括弧のない、ふつうの文字（読み上げなど）。
+fun plainRecipeText(text: String, linkViews: List<RecipeLinkView>): String =
+    recipeTextParts(text, linkViews).joinToString("") { it.text }

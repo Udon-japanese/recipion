@@ -53,6 +53,8 @@ data class Recipe(
     val sourceUrl: String?,
     val linkViews: List<RecipeLinkView>,
     val visibility: RecipeVisibility = RecipeVisibility.Private,
+    // false は「この分量で作る」（量を変えない）。
+    val scalable: Boolean = true,
     val publicTags: List<String> = emptyList(),
     val personalTags: List<String> = emptyList(),
 ) {
@@ -71,6 +73,10 @@ data class RecipeIngredient(
     override val id: String,
     override val name: String,
     val amountText: String?,
+    val quantity: Double? = null,
+    val unitLabel: String? = null,
+    // 量を変えたときの増減のしかた（1 は、量に合わせて増減）。
+    val scaleWeight: Double = 1.0,
 ) : RecipeIngredientNode
 
 @Serializable
@@ -105,6 +111,11 @@ internal fun decodeRecipeSummaries(body: String): List<RecipeSummary> =
             personalTags = wire.personalTags,
         )
     }
+
+@Serializable
+private data class WireHouseholdSize(val householdSize: Double?)
+
+internal fun decodeHouseholdSize(body: String): Double? = wireJson.decodeFromString<WireHouseholdSize>(body).householdSize
 
 // 見つからない・見られないレシピは、null。
 internal fun decodeRecipeView(body: String): RecipeView? = wireJson.decodeFromString(body)

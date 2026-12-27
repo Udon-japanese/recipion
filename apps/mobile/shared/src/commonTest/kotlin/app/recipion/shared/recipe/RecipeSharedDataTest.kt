@@ -83,8 +83,8 @@ class RecipeSharedDataTest {
 
         assertEquals(
             listOf(
-                RecipeIngredient("i1", "玉ねぎ", "2個"),
-                RecipeIngredientGroup("g1", "A", listOf(RecipeIngredient("i2", "塩", null), RecipeIngredient("i3", "しょうゆ", "大さじ1"))),
+                RecipeIngredient("i1", "玉ねぎ", "2個", 2.0, "個"),
+                RecipeIngredientGroup("g1", "A", listOf(RecipeIngredient("i2", "塩", null), RecipeIngredient("i3", "しょうゆ", "大さじ1", 1.0, "大さじ", scaleWeight = 0.8))),
             ),
             view.recipe.ingredients,
         )

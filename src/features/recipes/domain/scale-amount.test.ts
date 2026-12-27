@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import cases from "../../../../shared-data/test-cases/recipe-scale.json";
 import {
 	describeScaledAmount,
 	roundScaledQuantity,
@@ -38,86 +39,8 @@ describe("describeScaledAmount", () => {
 	});
 });
 
-describe("scaleIngredientAmountText", () => {
-	it.each([
-		{
-			title: "割合が1なら、原文のまま",
-			item: { quantity: 2, unitLabel: "個", amountText: "2コ" },
-			ratio: 1,
-			expected: "2コ",
-		},
-		{
-			title: "数量に割合を掛ける",
-			item: { quantity: 2, unitLabel: "個", amountText: "2個" },
-			ratio: 0.5,
-			expected: "1個",
-		},
-		{
-			title: "範囲は、下限と上限に掛ける",
-			item: { quantity: null, unitLabel: "g", amountText: "60~70g" },
-			ratio: 0.5,
-			expected: "30~35g",
-		},
-		{
-			title: "数量にできない分量は、原文のまま",
-			item: { quantity: null, unitLabel: null, amountText: "少々" },
-			ratio: 2,
-			expected: "少々",
-		},
-		{
-			title: "括弧の言い換えの分量も、同じ割合で掛ける",
-			item: { quantity: 1, unitLabel: "丁", amountText: "1丁(300g)" },
-			ratio: 2,
-			expected: "2丁(600g)",
-		},
-		{
-			title: "言い換えも、丸めたら「約」を付ける",
-			item: { quantity: 1, unitLabel: "枚", amountText: "1枚(約250g)" },
-			ratio: 1 / 3,
-			expected: "約1/2枚(約83g)",
-		},
-		{
-			title: "言い換えが範囲なら、下限と上限を掛ける",
-			item: { quantity: 1, unitLabel: "枚", amountText: "1枚(200~250g)" },
-			ratio: 2,
-			expected: "2枚(400~500g)",
-		},
-		{
-			title: "分量でない括弧の補足は、そのまま付ける",
-			item: { quantity: 1, unitLabel: "丁", amountText: "1丁(木綿)" },
-			ratio: 2,
-			expected: "2丁(木綿)",
-		},
-		{
-			title: "割合の単位（人分）の括弧は、言い換えにしない",
-			item: { quantity: 4, unitLabel: "個", amountText: "4個(2人分)" },
-			ratio: 2,
-			expected: "8個(2人分)",
-		},
-		{
-			title: "増減のしかた（やや控えめ）を掛ける：2倍で1.8倍",
-			item: {
-				quantity: 10,
-				unitLabel: "g",
-				amountText: "10g",
-				scaleWeight: 0.8,
-			},
-			ratio: 2,
-			expected: "18g",
-		},
-		{
-			title: "固定の材料は、量を変えても原文のまま",
-			item: { quantity: 1, unitLabel: "個", amountText: "1個", scaleWeight: 0 },
-			ratio: 3,
-			expected: "1個",
-		},
-		{
-			title: "分量のない材料は、なし",
-			item: { quantity: null, unitLabel: null, amountText: null },
-			ratio: 2,
-			expected: null,
-		},
-	])("$title", ({ item, ratio, expected }) => {
+describe("scaleIngredientAmountText（アプリと共通のデータ）", () => {
+	it.each(cases.amounts)("$title", ({ item, ratio, expected }) => {
 		expect(scaleIngredientAmountText(item, ratio)).toBe(expected);
 	});
 });

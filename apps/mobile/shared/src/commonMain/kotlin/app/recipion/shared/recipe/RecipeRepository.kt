@@ -2,6 +2,7 @@ package app.recipion.shared.recipe
 
 import app.recipion.shared.api.Loaded
 import app.recipion.shared.api.loadOrCached
+import app.recipion.shared.localdb.DeviceSettingRow
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.RecipeCacheRow
 import app.recipion.shared.shopping.OwnerScope
@@ -15,16 +16,23 @@ interface RecipeRemote {
     // GET /api/v1/recipes
     suspend fun fetchList(ownerScope: OwnerScope.User): String
 
+    // GET /api/v1/recipes/household-size
+    suspend fun fetchHouseholdSize(ownerScope: OwnerScope.User): String
+
     // GET /api/v1/recipes/view（見つからない・見られないときは null）
     suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String): String
 }
 
-// 一覧の控えの行。
+// 一覧と、うちの人数の控えの行。
 private const val LIST_ID = ""
+private const val HOUSEHOLD_SIZE_ID = "household-size"
+
+private const val KEEPS_SCREEN_ON_KEY = "recipe.keepsScreenOn"
 
 // レシピを読む。一覧と、開いた自分のレシピを端末に控え、読めなければ控えを使う。
 class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote) {
     private val dao = database.recipeCache()
+    private val settingsDao = database.deviceSettings()
 
     // ログアウトで消したあとに、読み込み中だったものを書かない。
     private val mutex = Mutex()
@@ -54,7 +62,7 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
 
                 dao.putCache(RecipeCacheRow(ownerScope.key, LIST_ID, cachedAt = now, payload = body))
                 // ほかの端末で消したレシピの控えも消す。
-                val keptIds = recipes.mapTo(mutableSetOf(LIST_ID)) { it.publicId }
+                val keptIds = recipes.mapTo(mutableSetOf(LIST_ID, HOUSEHOLD_SIZE_ID)) { it.publicId }
                 dao.cachedIds(ownerScope.key).filterNot(keptIds::contains).forEach { dao.deleteCache(ownerScope.key, it) }
 
                 recipes
@@ -81,6 +89,23 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
             view
         }
     }
+
+    // うちの人数（設定していなければ null）。
+    suspend fun householdSize(ownerScope: OwnerScope.User, now: String = isoTimestampNow()): Loaded<Double?> = mutex.withLock {
+        loadOrCached(cached = { cachedHouseholdSize(ownerScope) }) {
+            val body = remote.fetchHouseholdSize(ownerScope)
+
+            decodeHouseholdSize(body).also { dao.putCache(RecipeCacheRow(ownerScope.key, HOUSEHOLD_SIZE_ID, cachedAt = now, payload = body)) }
+        }
+    }
+
+    suspend fun cachedHouseholdSize(ownerScope: OwnerScope.User): Loaded<Double?>? =
+        cached(ownerScope, HOUSEHOLD_SIZE_ID, ::decodeHouseholdSize)
+
+    // レシピを見ているあいだ、画面を消さないか（この端末の設定。初めは、消さない）。
+    suspend fun keepsScreenOn(): Boolean = settingsDao.value(KEEPS_SCREEN_ON_KEY)?.toBooleanStrictOrNull() ?: true
+
+    suspend fun rememberKeepsScreenOn(keepsOn: Boolean) = settingsDao.put(DeviceSettingRow(KEEPS_SCREEN_ON_KEY, "$keepsOn"))
 
     suspend fun clear(ownerScope: OwnerScope.User) = mutex.withLock { dao.deleteCaches(ownerScope.key) }
 }

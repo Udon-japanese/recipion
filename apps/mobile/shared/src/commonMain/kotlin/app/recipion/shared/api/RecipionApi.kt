@@ -250,6 +250,8 @@ class RecipionApi(
     val recipes: RecipeRemote = object : RecipeRemote {
         override suspend fun fetchList(ownerScope: OwnerScope.User): String = get(RECIPES_PATH, ownerScope)
 
+        override suspend fun fetchHouseholdSize(ownerScope: OwnerScope.User): String = get("$RECIPES_PATH/household-size", ownerScope)
+
         override suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String): String =
             get("$RECIPES_PATH/view", ownerScope, "publicId" to publicId)
 

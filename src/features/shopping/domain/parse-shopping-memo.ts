@@ -49,11 +49,11 @@ const headingDecoration =
 	/^[＜<【\u005b［■□◆◇▼▽●○◎＃#《〈☆★@]+|[＞>】\]］》〉:]+$/gu;
 
 // 「卵 ×3」「卵x3」：個数。
-const timesPattern = /^(?<name>.+?)\s*[×xX]\s*(?<count>\d+)$/u;
+const timesPattern = /^(?<name>.+?)\s*[×xX]\s*(?<count>[0-9]+)$/u;
 
 // 「牛乳 2」「レタス 1/2」：単位がない数字。
 const unitlessPattern =
-	/^(?<name>.*[^\d\s/.])\s*(?<number>\d+\/\d+|\d+(?:\.\d+)?)$/u;
+	/^(?<name>.*[^0-9\s/.])\s*(?<number>[0-9]+\/[0-9]+|[0-9]+(?:\.[0-9]+)?)$/u;
 
 // 行の終わりの「@店名」：その項目だけの店。
 const inlineStorePattern = /^(?<body>.*?)\s*@(?<store>[^\s@]+)$/u;
@@ -71,7 +71,7 @@ export const shoppingMemoLineRules = {
 };
 
 function toNumber(text: string): number {
-	const fraction = text.match(/^(\d+)\/(\d+)$/u);
+	const fraction = text.match(/^([0-9]+)\/([0-9]+)$/u);
 
 	if (fraction) {
 		return Number(fraction[1]) / Number(fraction[2]);

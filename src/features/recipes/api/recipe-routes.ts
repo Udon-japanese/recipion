@@ -9,10 +9,7 @@ import {
 	sessionErrorStatuses,
 } from "#/api/openapi";
 import { validate } from "#/api/validate";
-import {
-	expectedUserIdSchema,
-	withExpectedUserId,
-} from "#/integrations/better-auth/expected-user";
+import { withExpectedUserId } from "#/integrations/better-auth/expected-user";
 import type { ResolvedSession } from "#/integrations/better-auth/resolve-session";
 import { prepareRecipeForStorage } from "../application/prepare-recipe-for-storage";
 import {
@@ -84,6 +81,14 @@ const householdSizeInputSchema = v.object({
 		),
 	),
 });
+
+const householdSizeResponses = {
+	200: jsonResponse(
+		"うちの人数（設定していなければ null）",
+		v.object({ householdSize: v.nullable(v.number()) }),
+	),
+	...errorResponses(...sessionErrorStatuses),
+};
 
 const unlockInputSchema = v.object({
 	publicId: publicIdSchema,
@@ -158,10 +163,7 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 						...errorResponses(...sessionErrorStatuses),
 					},
 				}),
-				validate(
-					"query",
-					v.object({ expectedUserId: v.optional(expectedUserIdSchema) }),
-				),
+				validate("query", withExpectedUserId({})),
 				async (c) => {
 					const { expectedUserId } = c.req.valid("query");
 
@@ -214,16 +216,26 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 				);
 			})
 			// うちの人数（「人分」のレシピを、この人数の量で見る・買い物メモに入れる）。
-			.get("/household-size", async (c) =>
-				c.json(
-					{
-						householdSize: await (await operationsFor(c)).getHouseholdSize(),
-					},
-					200,
-				),
+			.get(
+				"/household-size",
+				describeRoute({ responses: householdSizeResponses }),
+				validate("query", withExpectedUserId({})),
+				async (c) => {
+					const { expectedUserId } = c.req.valid("query");
+
+					return c.json(
+						{
+							householdSize: await (
+								await operationsFor(c, expectedUserId)
+							).getHouseholdSize(),
+						},
+						200,
+					);
+				},
 			)
 			.post(
 				"/household-size",
+				describeRoute({ responses: householdSizeResponses }),
 				validate("json", householdSizeInputSchema),
 				async (c) =>
 					c.json(

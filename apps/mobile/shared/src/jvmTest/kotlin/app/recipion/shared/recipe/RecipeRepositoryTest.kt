@@ -33,10 +33,13 @@ class RecipeRepositoryTest {
     private val database: LocalDatabase = buildLocalDatabase(Room.inMemoryDatabaseBuilder<LocalDatabase>())
     private var respondList: () -> String = { listBody("r1") }
     private var respondView: () -> String = { RECIPE_VIEW_EXAMPLE_JSON }
+    private var respondHouseholdSize: () -> String = { """{"householdSize":null}""" }
     private val repository = RecipeRepository(
         database,
         object : RecipeRemote {
             override suspend fun fetchList(ownerScope: OwnerScope.User) = respondList()
+
+            override suspend fun fetchHouseholdSize(ownerScope: OwnerScope.User) = respondHouseholdSize()
 
             override suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String) = respondView()
         },
@@ -97,6 +100,43 @@ class RecipeRepositoryTest {
             assertNull(repository.cachedRecipe(user, "r1"), case.label)
         }
         assertNotNull(repository.cachedList(user))
+    }
+
+    // うちの人数の量で見せ、「元に戻す」はレシピの量にする。人数を読めなくても、レシピは出す。
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun showsRecipeForHousehold() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+
+        try {
+            suspend fun open(): RecipeDetailViewModel = RecipeDetailViewModel(user, "r1", repository).also { viewModel ->
+                viewModel.refresh()
+                viewModel.state.first { !it.isLoading && it.view != null }
+            }
+            fun RecipeDetailViewModel.shown() = state.value.yieldControl?.current
+
+            respondHouseholdSize = { throw ApiException("INTERNAL", 500, "失敗") }
+            assertEquals(4.0, open().shown())
+
+            respondHouseholdSize = { """{"householdSize":3}""" }
+            val viewModel = open()
+            assertEquals(3.0, viewModel.shown())
+
+            viewModel.typeYield("1/2")
+            assertEquals(0.5, viewModel.shown())
+            viewModel.typeYield("0")
+            assertEquals(0.5, viewModel.shown())
+            viewModel.resetYield()
+            assertEquals(4.0, viewModel.shown())
+
+            // 通信できないときも、控えた人数で見せる。一覧を読み直しても、控えは残る。
+            repository.loadList(user)
+            respondHouseholdSize = { throw IOException() }
+            respondView = { throw IOException() }
+            assertEquals(3.0, open().shown())
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     // 読み直してなくなったタグは、絞り込みから外す（一覧が空のままにならない）。

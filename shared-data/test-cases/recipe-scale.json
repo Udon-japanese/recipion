@@ -1,0 +1,516 @@
+{
+	"yields": [
+		{
+			"text": "4人分",
+			"expected": {
+				"prefix": "",
+				"quantity": 4,
+				"suffix": "人分"
+			}
+		},
+		{
+			"text": "12個",
+			"expected": {
+				"prefix": "",
+				"quantity": 12,
+				"suffix": "個"
+			}
+		},
+		{
+			"text": "18cmのパウンド型1台",
+			"expected": {
+				"prefix": "18cmのパウンド型",
+				"quantity": 1,
+				"suffix": "台"
+			}
+		},
+		{
+			"text": "１．５人分",
+			"expected": {
+				"prefix": "",
+				"quantity": 1.5,
+				"suffix": "人分"
+			}
+		},
+		{
+			"text": "1/2本分",
+			"expected": {
+				"prefix": "",
+				"quantity": 0.5,
+				"suffix": "本分"
+			}
+		},
+		{
+			"text": "15cm×2台",
+			"expected": {
+				"prefix": "15cm×",
+				"quantity": 2,
+				"suffix": "台"
+			}
+		},
+		{
+			"text": "1台（直径18cm）",
+			"expected": {
+				"prefix": "",
+				"quantity": 1,
+				"suffix": "台(直径18cm)"
+			}
+		},
+		{
+			"text": "作りやすい分量",
+			"expected": null
+		},
+		{
+			"text": "2〜3人分",
+			"expected": null
+		},
+		{
+			"text": "2~3人分",
+			"expected": null
+		},
+		{
+			"text": "2から3人分",
+			"expected": null
+		},
+		{
+			"text": "0人分",
+			"expected": null
+		},
+		{
+			"text": "",
+			"expected": null
+		},
+		{
+			"text": "1/0個",
+			"expected": null
+		},
+		{
+			"text": "25×6×5cmパウンドケーキ型",
+			"expected": null
+		},
+		{
+			"text": "25x6x5cmのパウンド型",
+			"expected": null
+		},
+		{
+			"text": "18cmのタルト型",
+			"expected": null
+		},
+		{
+			"text": "18センチの丸型",
+			"expected": null
+		},
+		{
+			"text": "5号のケーキ型",
+			"expected": null
+		},
+		{
+			"text": "20×20cmの角型",
+			"expected": null
+		}
+	],
+	"scaledYields": [
+		{
+			"text": "4人分",
+			"ratio": 1,
+			"expected": "4人分"
+		},
+		{
+			"text": "4人分",
+			"ratio": 0.5,
+			"expected": "2人分"
+		},
+		{
+			"text": "12個",
+			"ratio": 1.5,
+			"expected": "18個"
+		},
+		{
+			"text": "18cmの型1台",
+			"ratio": 0.5,
+			"expected": "18cmの型1/2台"
+		},
+		{
+			"text": "18cmの型1台",
+			"ratio": 1.5,
+			"expected": "18cmの型1と1/2台"
+		},
+		{
+			"text": "作りやすい分量",
+			"ratio": 2,
+			"expected": "作りやすい分量の2倍"
+		},
+		{
+			"text": "作りやすい分量",
+			"ratio": 0.5,
+			"expected": "作りやすい分量の1/2倍"
+		},
+		{
+			"text": "25×6×5cmパウンドケーキ型",
+			"ratio": 2,
+			"expected": "25×6×5cmパウンドケーキ型の2倍"
+		}
+	],
+	"wantedInputs": [
+		{
+			"text": "16",
+			"expected": 16
+		},
+		{
+			"text": "１６",
+			"expected": 16
+		},
+		{
+			"text": " 16 ",
+			"expected": 16
+		},
+		{
+			"text": "1.5",
+			"expected": 1.5
+		},
+		{
+			"text": "1/2",
+			"expected": 0.5
+		},
+		{
+			"text": "1と1/2",
+			"expected": 1.5
+		},
+		{
+			"text": "1000",
+			"expected": 1000
+		},
+		{
+			"text": "",
+			"expected": null
+		},
+		{
+			"text": "0",
+			"expected": null
+		},
+		{
+			"text": "abc",
+			"expected": null
+		},
+		{
+			"text": "16個",
+			"expected": null
+		},
+		{
+			"text": "1001",
+			"expected": null
+		}
+	],
+	"wantedYields": [
+		{
+			"title": "自分で選んだ数がいちばん先",
+			"yieldText": "2人分",
+			"scalable": true,
+			"chosen": 5,
+			"householdSize": 3,
+			"expected": 5
+		},
+		{
+			"title": "選んでいなければ、うちの人数",
+			"yieldText": "2人分",
+			"scalable": true,
+			"chosen": null,
+			"householdSize": 3,
+			"expected": 3
+		},
+		{
+			"title": "うちの人数がなければ、レシピの量のまま",
+			"yieldText": "2人分",
+			"scalable": true,
+			"chosen": null,
+			"householdSize": null,
+			"expected": null
+		},
+		{
+			"title": "「人分」でないレシピには、うちの人数を使わない",
+			"yieldText": "12個",
+			"scalable": true,
+			"chosen": null,
+			"householdSize": 3,
+			"expected": null
+		},
+		{
+			"title": "「人前」にも、うちの人数を使わない",
+			"yieldText": "4人前",
+			"scalable": true,
+			"chosen": null,
+			"householdSize": 3,
+			"expected": null
+		},
+		{
+			"title": "「人分」でないレシピも、選んだ数は使う",
+			"yieldText": "12個",
+			"scalable": true,
+			"chosen": 6,
+			"householdSize": 3,
+			"expected": 6
+		},
+		{
+			"title": "「この分量で作る」レシピは、いつもレシピの量",
+			"yieldText": "2人分",
+			"scalable": false,
+			"chosen": 5,
+			"householdSize": 3,
+			"expected": null
+		}
+	],
+	"amounts": [
+		{
+			"title": "割合が1なら、原文のまま",
+			"item": {
+				"quantity": 2,
+				"unitLabel": "個",
+				"amountText": "2コ"
+			},
+			"ratio": 1,
+			"expected": "2コ"
+		},
+		{
+			"title": "数量に割合を掛ける",
+			"item": {
+				"quantity": 2,
+				"unitLabel": "個",
+				"amountText": "2個"
+			},
+			"ratio": 0.5,
+			"expected": "1個"
+		},
+		{
+			"title": "数えるものは 1/2 刻み。丸めたら「約」",
+			"item": {
+				"quantity": 4,
+				"unitLabel": "個",
+				"amountText": "4個"
+			},
+			"ratio": 0.3333333333333333,
+			"expected": "約1と1/2個"
+		},
+		{
+			"title": "数えるものは、0 にしない",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "本",
+				"amountText": "1本"
+			},
+			"ratio": 0.2,
+			"expected": "約1/4本"
+		},
+		{
+			"title": "計量の単位は、数の前。1/4 刻み",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "大さじ",
+				"amountText": "大さじ1"
+			},
+			"ratio": 1.3333333333333333,
+			"expected": "約大さじ1と1/4"
+		},
+		{
+			"title": "1/4 より少なければ 1/8",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "小さじ",
+				"amountText": "小さじ1"
+			},
+			"ratio": 0.1,
+			"expected": "約小さじ1/8"
+		},
+		{
+			"title": "ほかの単位も 1/4 刻み",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "合",
+				"amountText": "1合"
+			},
+			"ratio": 0.66,
+			"expected": "約3/4合"
+		},
+		{
+			"title": "g は、10以上なら整数",
+			"item": {
+				"quantity": 1000,
+				"unitLabel": "g",
+				"amountText": "1kg"
+			},
+			"ratio": 0.3333333333333333,
+			"expected": "約333g"
+		},
+		{
+			"title": "g・ml は、10未満なら小数第1位",
+			"item": {
+				"quantity": 3.02,
+				"unitLabel": "ml",
+				"amountText": "3.02ml"
+			},
+			"ratio": 2.5,
+			"expected": "約7.6ml"
+		},
+		{
+			"title": "g は、分数にしない",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "g",
+				"amountText": "1g"
+			},
+			"ratio": 0.5,
+			"expected": "0.5g"
+		},
+		{
+			"title": "kg は、小数第2位",
+			"item": {
+				"quantity": 1.505,
+				"unitLabel": "kg",
+				"amountText": "1.505kg"
+			},
+			"ratio": 0.5,
+			"expected": "約0.75kg"
+		},
+		{
+			"title": "1000g 以上は kg",
+			"item": {
+				"quantity": 600,
+				"unitLabel": "g",
+				"amountText": "600g"
+			},
+			"ratio": 2,
+			"expected": "1.2kg"
+		},
+		{
+			"title": "範囲は、下限と上限に掛ける",
+			"item": {
+				"quantity": null,
+				"unitLabel": "g",
+				"amountText": "60~70g"
+			},
+			"ratio": 0.5,
+			"expected": "30~35g"
+		},
+		{
+			"title": "範囲は、両端がそろうときだけ kg にする",
+			"item": {
+				"quantity": null,
+				"unitLabel": "g",
+				"amountText": "400~600g"
+			},
+			"ratio": 2,
+			"expected": "800~1200g"
+		},
+		{
+			"title": "漢数字の範囲と、計量の単位",
+			"item": {
+				"quantity": null,
+				"unitLabel": "大さじ",
+				"amountText": "大さじ二〜三"
+			},
+			"ratio": 2,
+			"expected": "大さじ4~6"
+		},
+		{
+			"title": "数量にできない分量は、原文のまま",
+			"item": {
+				"quantity": null,
+				"unitLabel": null,
+				"amountText": "少々"
+			},
+			"ratio": 2,
+			"expected": "少々"
+		},
+		{
+			"title": "括弧の言い換えの分量も、同じ割合で掛ける",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "丁",
+				"amountText": "1丁(300g)"
+			},
+			"ratio": 2,
+			"expected": "2丁(600g)"
+		},
+		{
+			"title": "言い換えも、丸めたら「約」を付ける",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "枚",
+				"amountText": "1枚(約250g)"
+			},
+			"ratio": 0.3333333333333333,
+			"expected": "約1/2枚(約83g)"
+		},
+		{
+			"title": "言い換えが範囲なら、下限と上限を掛ける",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "枚",
+				"amountText": "1枚(200~250g)"
+			},
+			"ratio": 2,
+			"expected": "2枚(400~500g)"
+		},
+		{
+			"title": "全角の括弧の言い換え",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "枚",
+				"amountText": "1枚（２５０ｇ）"
+			},
+			"ratio": 2,
+			"expected": "2枚(500g)"
+		},
+		{
+			"title": "分量でない括弧の補足は、そのまま付ける",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "丁",
+				"amountText": "1丁(木綿)"
+			},
+			"ratio": 2,
+			"expected": "2丁(木綿)"
+		},
+		{
+			"title": "割合の単位（人分）の括弧は、言い換えにしない",
+			"item": {
+				"quantity": 4,
+				"unitLabel": "個",
+				"amountText": "4個(2人分)"
+			},
+			"ratio": 2,
+			"expected": "8個(2人分)"
+		},
+		{
+			"title": "増減のしかた（やや控えめ）を掛ける：2倍で1.8倍",
+			"item": {
+				"quantity": 10,
+				"unitLabel": "g",
+				"amountText": "10g",
+				"scaleWeight": 0.8
+			},
+			"ratio": 2,
+			"expected": "18g"
+		},
+		{
+			"title": "固定の材料は、量を変えても原文のまま",
+			"item": {
+				"quantity": 1,
+				"unitLabel": "個",
+				"amountText": "1個",
+				"scaleWeight": 0
+			},
+			"ratio": 3,
+			"expected": "1個"
+		},
+		{
+			"title": "分量のない材料は、なし",
+			"item": {
+				"quantity": null,
+				"unitLabel": null,
+				"amountText": null
+			},
+			"ratio": 2,
+			"expected": null
+		}
+	]
+}

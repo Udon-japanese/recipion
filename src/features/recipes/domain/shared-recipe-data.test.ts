@@ -10,6 +10,7 @@ import {
 	filterOwnRecipes,
 	parseOwnRecipeTagFilters,
 } from "./filter-own-recipes";
+import { leadingUnits } from "./merge-recipe-needs";
 import {
 	maxSearchQueryLength,
 	maxSearchTermLength,
@@ -18,6 +19,16 @@ import {
 import { recipeLinkRules } from "./recipe-links";
 import { isPublicRecipeTag, publicRecipeTagLabels } from "./recipe-tags";
 import { recipeVisibilityLabels } from "./recipe-visibility-label";
+import { recipeYieldRules } from "./recipe-yield";
+import { scaledAmountUnits } from "./scale-amount";
+import { scaleWeightOptions } from "./scale-weight";
+
+// 正規表現は、元の文字列と、大文字小文字を区別しないかを書き出す。
+function toShared(_key: string, value: unknown) {
+	return value instanceof RegExp
+		? { source: value.source, ignoreCase: value.ignoreCase }
+		: value;
+}
 
 // アプリ（Kotlin）が読むデータ。正本は TS。変えたら `nr test -u` で書き出し直す。
 describe("アプリと共有するレシピのデータ", () => {
@@ -37,14 +48,15 @@ describe("アプリと共有するレシピのデータ", () => {
 					},
 					link: {
 						labelMaxLength: recipeLinkRules.labelMaxLength,
-						pattern: {
-							source: recipeLinkRules.pattern.source,
-							ignoreCase: recipeLinkRules.pattern.ignoreCase,
-						},
+						pattern: recipeLinkRules.pattern,
 						missingText: missingRecipeText,
 					},
+					yield: recipeYieldRules,
+					scaleWeights: scaleWeightOptions,
+					scaledAmountUnits,
+					leadingUnits,
 				},
-				null,
+				toShared,
 				"\t",
 			)}\n`,
 		).toMatchFileSnapshot("../../../../shared-data/generated/recipe.json");

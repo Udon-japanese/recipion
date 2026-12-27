@@ -9,31 +9,34 @@ import {
 import { describeAmount, describeAmountRange } from "./merge-recipe-needs";
 import { weightedRatio } from "./scale-weight";
 
-// 小数で表す単位。10以上は整数、10未満は小数第1位。
-const smallDecimalUnits = new Set(["g", "ml", "cc"]);
-// 大きな単位。小数第2位。
-const largeDecimalUnits = new Set(["kg", "l"]);
-// 数えるもの。1/2 刻み。
-const countUnits = new Set([
-	"個",
-	"本",
-	"枚",
-	"玉",
-	"片",
-	"かけ",
-	"丁",
-	"缶",
-	"瓶",
-	"切れ",
-	"房",
-	"袋",
-	"束",
-	"株",
-	"パック",
-	"つ",
-	"尾",
-	"匹",
-]);
+// 丸め方を決める単位（アプリの Kotlin にも、shared-data/generated/recipe.json で渡す）。
+export const scaledAmountUnits = {
+	// 小数で表す単位。10以上は整数、10未満は小数第1位。
+	smallDecimal: ["g", "ml", "cc"],
+	// 大きな単位。小数第2位。
+	largeDecimal: ["kg", "l"],
+	// 数えるもの。1/2 刻み。
+	count: [
+		"個",
+		"本",
+		"枚",
+		"玉",
+		"片",
+		"かけ",
+		"丁",
+		"缶",
+		"瓶",
+		"切れ",
+		"房",
+		"袋",
+		"束",
+		"株",
+		"パック",
+		"つ",
+		"尾",
+		"匹",
+	],
+};
 
 function roundToStep(value: number, step: number): number {
 	return Math.round(value / step) * step;
@@ -46,17 +49,17 @@ export function roundScaledQuantity(
 ): number {
 	const unit = unitLabel?.toLocaleLowerCase("ja-JP") ?? null;
 
-	if (unit !== null && smallDecimalUnits.has(unit)) {
+	if (unit !== null && scaledAmountUnits.smallDecimal.includes(unit)) {
 		return value >= 10
 			? Math.round(value)
 			: Math.max(0.1, Math.round(value * 10) / 10);
 	}
 
-	if (unit !== null && largeDecimalUnits.has(unit)) {
+	if (unit !== null && scaledAmountUnits.largeDecimal.includes(unit)) {
 		return Math.max(0.01, Math.round(value * 100) / 100);
 	}
 
-	if (unit !== null && countUnits.has(unit)) {
+	if (unit !== null && scaledAmountUnits.count.includes(unit)) {
 		return roundToStep(value, 0.5) || 0.25;
 	}
 

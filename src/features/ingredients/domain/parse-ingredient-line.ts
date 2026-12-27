@@ -22,7 +22,8 @@ export type ParsedIngredientLine =
 	  };
 
 // 「1 1/2」「1と1/2」（帯分数）、「1/2」、「1.5」「1」。
-const numericToken = String.raw`(?:\d+(?:\s+|と)\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)`;
+// \d は使わない（Android の正規表現では、アラビア数字以外の数字にも当たり、数として読めずに落ちる）。
+const numericToken = String.raw`(?:[0-9]+(?:\s+|と)[0-9]+\/[0-9]+|[0-9]+\/[0-9]+|[0-9]+(?:\.[0-9]+)?)`;
 
 // 「60~70g」「大さじ4〜5」「70から80g」「60-70g」のような範囲。NFKC で ～ は ~、－ は - になるが、〜・ー・−・– は変わらない。
 // 区切りは、両側が数値のときだけ読む（名前の中のハイフンは、範囲にならない）。
@@ -37,7 +38,7 @@ const measureUnitToken =
 	"大さじ|小さじ|カップ|パック|ひとつまみ|個|枚|本|袋|束|株|片|かけ|玉|丁|缶|瓶|切れ|房|合|kg|g|ml|l|cc|cm|つ|キログラム|ミリリットル|センチメートル|センチ|グラム|キロ|ミリ|リットル";
 
 // 「人分」「倍」「量」は、他のレシピへのリンクの行で、リンク先の何回分を使うか（割合）を表す。
-const unitToken = `人分|倍|(?<=\\d)量|${measureUnitToken}`;
+const unitToken = `人分|倍|(?<=[0-9])量|${measureUnitToken}`;
 
 // 行の終わりの分量にある漢数字（「一切れ」「大さじ二」「二〜三本」）。名前の中の漢数字（三つ葉・一味・二十日大根）は、
 // 行の終わりが分量の形のときだけ読むので、対象にならない。
@@ -94,7 +95,7 @@ const ratioWordPattern = /^(?<name>.+?\]\])\s*(?<amount>半分|半量|全量|全
 
 // 単位のない分数（「[[ドレッシング]] 1/3」）。割合として読む。
 // 名前がリンクで終わる行だけ（ふつうの材料の「レタス 1/2」は、単位を補う側で読む）。
-const bareFractionPattern = /^(?<name>.+?\]\])\s*(?<amount>\d+\/\d+)$/u;
+const bareFractionPattern = /^(?<name>.+?\]\])\s*(?<amount>[0-9]+\/[0-9]+)$/u;
 
 // 数値にできない分量（「少々」「少し」「適量」など）。「とても少々」「ほんの少し」のような修飾も、分量に含める。
 const descriptiveAmountPattern =
@@ -295,6 +296,8 @@ export const ingredientLineRules = {
 		unit: unitPattern,
 		quantity: quantityPattern,
 		range: rangePattern,
+		rangeCapture: rangeCapturePattern,
+		standaloneAmounts: standaloneAmountPatterns,
 	},
 };
 

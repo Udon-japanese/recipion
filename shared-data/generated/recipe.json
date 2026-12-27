@@ -290,5 +290,80 @@
 			"ignoreCase": false
 		},
 		"missingText": "（見つからないレシピ）"
-	}
+	},
+	"yield": {
+		"maxWanted": 1000,
+		"patterns": {
+			"number": {
+				"source": "[0-9]+(?:\\.[0-9]+)?(?:\\/[0-9]+)?",
+				"ignoreCase": false
+			},
+			"dimensionAfter": {
+				"source": "^\\s*(?:cm|mm|センチ|インチ|号|寸|[×xX*]\\s*[0-9])",
+				"ignoreCase": false
+			},
+			"dimensionBefore": {
+				"source": "[0-9]\\s*[×xX*]\\s*$",
+				"ignoreCase": false
+			},
+			"rangeBefore": {
+				"source": "[0-9]\\s*(?:[~〜～\\-−ー－]|から)\\s*$",
+				"ignoreCase": false
+			}
+		}
+	},
+	"scaleWeights": [
+		{
+			"weight": 1,
+			"label": "通常"
+		},
+		{
+			"weight": 0.8,
+			"label": "やや控えめ"
+		},
+		{
+			"weight": 0.5,
+			"label": "半分だけ"
+		},
+		{
+			"weight": 0,
+			"label": "固定"
+		}
+	],
+	"scaledAmountUnits": {
+		"smallDecimal": [
+			"g",
+			"ml",
+			"cc"
+		],
+		"largeDecimal": [
+			"kg",
+			"l"
+		],
+		"count": [
+			"個",
+			"本",
+			"枚",
+			"玉",
+			"片",
+			"かけ",
+			"丁",
+			"缶",
+			"瓶",
+			"切れ",
+			"房",
+			"袋",
+			"束",
+			"株",
+			"パック",
+			"つ",
+			"尾",
+			"匹"
+		]
+	},
+	"leadingUnits": [
+		"大さじ",
+		"小さじ",
+		"カップ"
+	]
 }

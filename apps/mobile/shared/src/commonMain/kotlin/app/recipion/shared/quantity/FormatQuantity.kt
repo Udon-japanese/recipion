@@ -47,16 +47,26 @@ fun formatQuantity(value: Double, allowFractions: Boolean = true, grouping: Bool
     return decimal(value)
 }
 
+internal data class AmountDisplay(val texts: List<String>, val unitLabel: String?)
+
+// 数の文字と単位。1,000g 以上は kg、1,000ml・1,000cc 以上は L にする。範囲の両端は、そろうときだけ切り替える。
+internal fun formatAmounts(values: List<Double>, unitLabel: String?, grouping: Boolean = true, format: (Double) -> String): AmountDisplay {
+    val measure = findMeasureUnit(unitLabel)
+    val factor = quantityData.largerMeasureFactor
+
+    return if (measure != null && !measure.isLarger && values.all { it.isFinite() && abs(it) >= factor }) {
+        // 元の単位の小数6桁までを 1000 で割っても、桁を失わないよう、9桁まで。
+        AmountDisplay(values.map { formatDecimal(it / factor, maximumFractionDigits = 9, grouping) }, measure.counterpart)
+    } else {
+        AmountDisplay(values.map(format), unitLabel)
+    }
+}
+
 // 買うときの量（「2個」「1/3本」「1.5kg」）。重さ・体積は分数にせず、1,000g 以上は kg、1,000ml・1,000cc 以上は L で書く。
 fun formatAmountForUnit(value: Double, unitLabel: String?): String {
-    val measure = findMeasureUnit(unitLabel)
+    val display = formatAmounts(listOf(value), unitLabel) { formatQuantity(it, allowFractions = findMeasureUnit(unitLabel) == null) }
 
-    if (measure != null && !measure.isLarger && value.isFinite() && abs(value) >= quantityData.largerMeasureFactor) {
-        // 元の単位の小数6桁までを 1000 で割っても、桁を失わないよう、9桁まで。
-        return formatDecimal(value / quantityData.largerMeasureFactor, maximumFractionDigits = 9, grouping = true) + measure.counterpart
-    }
-
-    return formatQuantity(value, allowFractions = measure == null) + (unitLabel ?: "")
+    return display.texts.single() + (display.unitLabel ?: "")
 }
 
 // 在庫の単位での量を、丸めて書く（「約」は付けない）。個数は分数か小数第1位まで。g・ml は、10以上は整数、それ未満は小数第1位まで。

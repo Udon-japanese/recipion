@@ -265,6 +265,9 @@ internal data class IngredientLineData(val kanjiNumber: KanjiNumber, val ingredi
             val unit: Pattern,
             val quantity: Pattern,
             val range: Pattern,
+            val rangeCapture: Pattern,
+            // 括弧の中身の全体が、1つの分量か。
+            val standaloneAmounts: List<Pattern>,
         )
     }
 
@@ -284,7 +287,24 @@ internal data class RecipeData(
     val visibilityLabels: Map<RecipeVisibility, String>,
     val search: Search,
     val link: Link,
+    val `yield`: Yield,
+    val scaleWeights: List<ScaleWeight>,
+    val scaledAmountUnits: ScaledAmountUnits,
+    // 数の前に置く単位（大さじなど）。
+    val leadingUnits: List<String>,
 ) {
+    @Serializable
+    data class Yield(val maxWanted: Double, val patterns: Patterns) {
+        @Serializable
+        data class Patterns(val number: Pattern, val dimensionAfter: Pattern, val dimensionBefore: Pattern, val rangeBefore: Pattern)
+    }
+
+    @Serializable
+    data class ScaleWeight(val weight: Double, val label: String)
+
+    @Serializable
+    data class ScaledAmountUnits(val smallDecimal: List<String>, val largeDecimal: List<String>, val count: List<String>)
+
     @Serializable
     data class Tag(val id: String, val label: String)
 

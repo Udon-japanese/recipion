@@ -37,19 +37,54 @@ private fun parseFraction(text: String): Double {
 private fun parseNumericQuantity(text: String): Double =
     text.trim().replaceFirst("と", " ").split(spaces).sumOf(::parseFraction)
 
-// 分量の文字を読む。原文の表記は amountText に残し、範囲（「60~70g」）は1つの数値にしない。
-private fun parsedLine(name: String, amountText: String, supplement: String = ""): ParsedIngredientLine {
-    val readable = convertKanjiAmount(amountText)
-    val unit = patterns.unit.regex.find(readable)?.value
+private data class Amount(val quantity: Double?, val unitLabel: String?)
 
-    return ParsedIngredientLine(
-        name = name.trim(),
-        amountText = amountText.trim() + supplement,
+// 分量の文字から、数量と単位を読む。範囲（「60~70g」）は1つの数値にしない。
+private fun readAmount(amountText: String): Amount {
+    val readable = convertKanjiAmount(amountText)
+
+    return Amount(
         quantity = patterns.quantity.regex.find(readable)
             ?.takeIf { patterns.range.regex.find(readable) == null }
             ?.let { parseNumericQuantity(it.value) },
-        unitLabel = unit?.let { rules.unitAliases[it] ?: it.lowercase() },
+        unitLabel = patterns.unit.regex.find(readable)?.value?.let { rules.unitAliases[it] ?: it.lowercase() },
     )
+}
+
+// 原文の表記は、amountText に残す。
+private fun parsedLine(name: String, amountText: String, supplement: String = ""): ParsedIngredientLine {
+    val amount = readAmount(amountText)
+
+    return ParsedIngredientLine(name.trim(), amountText.trim() + supplement, amount.quantity, amount.unitLabel)
+}
+
+internal data class AmountRange(val min: Double, val max: Double)
+
+// 分量の原文が範囲（「60~70g」「大さじ二〜三」）のとき、その下限と上限。範囲でなければ null。
+internal fun parseAmountRange(amountText: String): AmountRange? =
+    patterns.rangeCapture.regex.find(convertKanjiAmount(normalizeNfkc(amountText)))?.let { match ->
+        val ends = listOf("min", "max").map { parseNumericQuantity(match.group(it)) }
+
+        AmountRange(ends.min(), ends.max())
+    }
+
+// 分量の終わりの、括弧つきの補足（「(250g)」「(木綿)」）。なければ null。
+internal fun amountSupplement(amountText: String): String? =
+    patterns.trailingSupplement.regex.find(normalizeNfkc(amountText))?.group("supplement")?.trim()
+
+// 分量の言い換え（「1枚(250g)」の 250g）。範囲（「1枚(200~250g)」）なら、quantity は null で range を持つ。
+internal data class AlternateAmount(val quantity: Double?, val unitLabel: String?, val range: AmountRange?)
+
+// 括弧つきの補足が、分量の言い換えなら、その数量と単位。補足でない・分量でなければ null。
+internal fun parseAlternateAmount(amountText: String): AlternateAmount? {
+    val content = amountSupplement(amountText)?.drop(1)?.dropLast(1)?.trim() ?: return null
+
+    if (patterns.standaloneAmounts.none { it.regex.containsMatchIn(convertKanjiAmount(content)) }) return null
+
+    val amount = readAmount(content)
+    val range = parseAmountRange(content)
+
+    return if (amount.quantity == null && range == null) null else AlternateAmount(amount.quantity, amount.unitLabel, range)
 }
 
 // 材料の1行を、名前と分量に分ける。空の行は null。Web の parse-ingredient-line.ts と同じ決まり。

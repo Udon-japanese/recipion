@@ -92,7 +92,7 @@ function sumLines(lines: readonly RecipeShoppingNeed[]): {
 }
 
 // 計量の単位は、数量の前に置く（「大さじ1と1/2」）。それ以外は、あとに置く（「200g」「2個」）。
-const leadingUnits = new Set(["大さじ", "小さじ", "カップ"]);
+export const leadingUnits = ["大さじ", "小さじ", "カップ"];
 
 // 分量の数と単位を並べる（1,000g 以上は kg、1,000ml・1,000cc 以上は L。範囲は、両端がそろうときだけ）。
 function describeAmounts(
@@ -112,7 +112,7 @@ function describeAmounts(
 	);
 	const text = display.texts.join(separator);
 
-	return display.unitLabel !== null && leadingUnits.has(display.unitLabel)
+	return display.unitLabel !== null && leadingUnits.includes(display.unitLabel)
 		? `${display.unitLabel}${text}`
 		: `${text}${display.unitLabel ?? ""}`;
 }
