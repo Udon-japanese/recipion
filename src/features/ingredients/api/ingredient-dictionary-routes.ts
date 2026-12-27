@@ -1,7 +1,13 @@
 import { Hono } from "hono";
+import { describeRoute } from "hono-openapi";
 import * as v from "valibot";
 
 import type { ResolveSession } from "#/api/middleware/session";
+import {
+	errorResponses,
+	jsonResponse,
+	sessionErrorStatuses,
+} from "#/api/openapi";
 import { validate } from "#/api/validate";
 import {
 	expectedUserIdSchema,
@@ -52,6 +58,12 @@ export function createIngredientDictionaryRoutes(
 			// 書き込み（追加・名前の変更・呼び名の追加と削除・削除・統合など）。
 			.post(
 				"/",
+				describeRoute({
+					responses: {
+						200: jsonResponse("変えた", v.object({ updated: v.literal(true) })),
+						...errorResponses(...sessionErrorStatuses, 404, 409),
+					},
+				}),
 				validate(
 					"json",
 					withExpectedUserId({ command: ingredientDictionaryCommandSchema }),

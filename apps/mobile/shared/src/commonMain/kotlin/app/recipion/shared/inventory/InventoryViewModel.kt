@@ -320,7 +320,7 @@ class InventoryViewModel(
                     it.copy(draft = if (isEdited) it.draft else it.draft.next(), added = it.added + registration.addedLabel())
                 }
                 refresh()
-                registration.lot.purchaseUnit?.let { unit ->
+                registration.lot?.purchaseUnit?.let { unit ->
                     launch { repository.rememberPurchaseUnit(ownerScope, registration.ingredientName, unit, registration.trackingMode) }
                 }
             } catch (error: Throwable) {

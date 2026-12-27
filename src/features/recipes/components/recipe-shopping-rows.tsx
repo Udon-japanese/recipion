@@ -6,137 +6,15 @@ import { Note } from "#/components/note/note";
 import { RadioList } from "#/components/radio-list/radio-list";
 import { useMediaQuery } from "#/components/use-media-query";
 import {
-	formatAmountForUnit,
-	formatStockAmount,
-	formatStockAmountWithUnit,
-} from "#/features/quantity/domain/format-quantity";
-import { describeAmount } from "../domain/merge-recipe-needs";
-import type {
-	DuplicateMode,
-	RecipeShoppingRow,
-	ShoppingAmountMode,
-} from "../domain/plan-shopping-from-recipe";
+	amountModeOptions,
+	describeMadeUse,
+	describeRecipeShoppingRow,
+	duplicateModeOptions,
+	isOutOfStock,
+} from "../domain/describe-recipe-shopping-row";
+import type { RecipeShoppingRow } from "../domain/plan-shopping-from-recipe";
 import * as styles from "./recipe-shopping-rows.css";
 import type { useRecipeShoppingPlan } from "./use-recipe-shopping-plan";
-
-const duplicateModeOptions: readonly { value: DuplicateMode; label: string }[] =
-	[
-		{ value: "max", label: "多い方に合わせる" },
-		{ value: "sum", label: "合算する" },
-		{ value: "skip", label: "追加しない" },
-	];
-
-const amountModeOptions: readonly {
-	value: ShoppingAmountMode;
-	label: string;
-}[] = [
-	{ value: "usual", label: "いつもの量（前に入れた・買った量）" },
-	{ value: "recipe", label: "レシピの量" },
-];
-
-function describeMemoAmount(amount: RecipeShoppingRow["amount"]): string {
-	return formatAmountForUnit(amount.quantity, amount.unitLabel);
-}
-
-function describeStock(row: RecipeShoppingRow): {
-	text: string;
-	isShort: boolean;
-} {
-	const base = describeStockBase(row);
-
-	// 使うかを本人が選ぶ代わりの食材（設定・形の決まった冷凍）は、足りているとは判定せず、在庫の量とともに知らせる。
-	// 量を満たすものだけが入っている（足りないものは、知らせない）。
-	const standIns =
-		row.stock.kind === "judged" ? row.stock.askStandIns : undefined;
-
-	if (!standIns || standIns.length === 0) {
-		return base;
-	}
-
-	const names = standIns
-		.map((standIn) =>
-			standIn.isPresenceOnly
-				? standIn.name
-				: `${standIn.name} ${formatStockAmountWithUnit(standIn.quantity, standIn.stockUnitCode, standIn.stockUnitLabel)}`,
-		)
-		.join("、");
-
-	return {
-		...base,
-		text: `${base.text}（${names}の在庫で足ります。使うなら、外してください）`,
-	};
-}
-
-function describeStockBase(row: RecipeShoppingRow): {
-	text: string;
-	isShort: boolean;
-} {
-	if (row.stock.kind === "unknown") {
-		return { text: "在庫の情報なし", isShort: true };
-	}
-
-	if (row.stock.kind === "unmanaged") {
-		return { text: "管理しない材料", isShort: false };
-	}
-
-	const { judgment } = row.stock;
-
-	if (row.stock.standInName) {
-		return {
-			text: `${row.stock.standInName}の在庫で足りています`,
-			isShort: false,
-		};
-	}
-
-	if (judgment.status === "enough") {
-		return {
-			text:
-				judgment.basis === "presence" ? "足りている（在庫あり）" : "足りている",
-			isShort: false,
-		};
-	}
-
-	if (judgment.shortage !== null) {
-		return {
-			text: `あと ${formatAmountForUnit(judgment.shortage, row.recipeAmount.unitLabel)}`,
-			isShort: true,
-		};
-	}
-
-	return {
-		text: judgment.isRegistered ? "在庫が0" : "在庫なし",
-		isShort: true,
-	};
-}
-
-function describeExisting(row: RecipeShoppingRow): string | null {
-	if (!row.existing) {
-		return null;
-	}
-
-	const current = formatAmountForUnit(
-		row.existing.quantity,
-		row.existing.unitLabel,
-	);
-
-	if (row.plan === "update") {
-		return `メモに「${row.existing.name} ${current}」あり → ${formatAmountForUnit(row.nextQuantity, row.existing.unitLabel)}に更新`;
-	}
-
-	const label = `メモに「${row.existing.name} ${current}」あり`;
-
-	// 変更しない理由を示す（チェックできない理由が、分かるように）。
-	switch (row.keepReason) {
-		case "already-enough":
-			return `${label}（メモの数量で足りているため、変更なし）`;
-		case "skip-mode":
-			return `${label}（「追加しない」の設定のため、そのまま）`;
-		case "incomparable-unit":
-			return `${label}（単位が違うため、そのまま）`;
-		default:
-			return label;
-	}
-}
 
 type RecipeShoppingRowsProps = {
 	plan: ReturnType<typeof useRecipeShoppingPlan>;
@@ -194,7 +72,7 @@ export function RecipeShoppingRows({
 
 			{plan.madeUses.map((use) => (
 				<p className={styles.hint} key={use.publicId}>
-					{`在庫の${use.name}を${formatStockAmount(use.quantity, "count")}回分、使います。その分の材料は、入れません。`}
+					{describeMadeUse(use)}
 				</p>
 			))}
 
@@ -225,13 +103,9 @@ export function RecipeShoppingRows({
 				) : null}
 
 				{rows.map((row, index) => {
-					const stock = describeStock(row);
-					const existingText = describeExisting(row);
+					const notes = describeRecipeShoppingRow(row);
 					// 在庫がない材料だけ、「ある」で登録するか、「管理しない」にするかを選べる。
-					const hasNoStock =
-						row.stock.kind === "judged" &&
-						row.stock.judgment.status === "short" &&
-						!row.stock.judgment.hasStock;
+					const hasNoStock = isOutOfStock(row);
 					const canRegister = registerAvailable !== undefined && hasNoStock;
 					const canMarkUnmanaged = markUnmanaged !== undefined && hasNoStock;
 
@@ -273,49 +147,34 @@ export function RecipeShoppingRows({
 
 									<span
 										className={
-											stock.isShort ? styles.shortStatus : styles.status
+											notes.stock.isShort ? styles.shortStatus : styles.status
 										}
 									>
-										{stock.text}
+										{notes.stock.text}
 									</span>
 
-									{row.isUsualAmount ? (
+									{notes.usual ? (
 										<span
 											className={
-												row.usualShortfall === null
-													? styles.status
-													: styles.shortStatus
+												notes.usual.isShort ? styles.shortStatus : styles.status
 											}
 										>
-											{row.usualShortfall === null
-												? `いつもの量：${describeMemoAmount(row.amount)}`
-												: `いつもの量：${describeMemoAmount(row.amount)}では、あと ${formatAmountForUnit(
-														// 細かい端数は、小数第1位に切り上げて見せる（0.181818個 → 0.2個）。
-														Math.ceil(row.usualShortfall * 10 - 1e-9) / 10,
-														row.recipeAmount.unitLabel,
-													)}足りません`}
+											{notes.usual.text}
 										</span>
 									) : null}
 
-									{row.need.range ? (
-										<span className={styles.status}>
-											{`多い方の${describeAmount(row.need.range.max, row.need.unitLabel)}で比べています`}
-										</span>
+									{notes.range ? (
+										<span className={styles.status}>{notes.range}</span>
 									) : null}
 
-									{row.need.mergedAmountTexts &&
-									row.need.mergedAmountTexts.length > 1 ? (
-										<span className={styles.status}>
-											{row.need.mergedAmountTexts.length}
-											行をまとめています（
-											{row.need.mergedAmountTexts.join(" ＋ ")}）
-										</span>
+									{notes.merged ? (
+										<span className={styles.status}>{notes.merged}</span>
 									) : null}
 
-									{existingText ? (
+									{notes.existing ? (
 										<span className={styles.existing}>
 											<Icon name="info-circle" size={16} />
-											{existingText}
+											{notes.existing}
 										</span>
 									) : null}
 

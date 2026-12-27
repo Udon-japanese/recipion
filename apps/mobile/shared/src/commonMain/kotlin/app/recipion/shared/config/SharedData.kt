@@ -1,5 +1,6 @@
 package app.recipion.shared.config
 
+import app.recipion.shared.api.gen.RecipeShoppingChoice
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
 import app.recipion.shared.inventory.ExpiryKind
@@ -295,7 +296,22 @@ internal data class RecipeData(
     val scaledAmountUnits: ScaledAmountUnits,
     // 数の前に置く単位（大さじなど）。
     val leadingUnits: List<String>,
+    val shopping: Shopping,
 ) {
+    // limits は、買い物メモへの計画を頼むときに、サーバーに送れる数。
+    @Serializable
+    data class Shopping(
+        val limits: Limits,
+        val amountModes: List<Option<RecipeShoppingChoice.AmountMode>>,
+        val duplicateModes: List<Option<RecipeShoppingChoice.DuplicateMode>>,
+    ) {
+        @Serializable
+        data class Limits(val maxMemoItems: Int, val maxUsualAmounts: Int)
+
+        @Serializable
+        data class Option<T>(val value: T, val label: String)
+    }
+
     @Serializable
     data class Yield(val maxWanted: Double, val patterns: Patterns) {
         @Serializable

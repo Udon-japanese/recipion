@@ -31,8 +31,26 @@ data class InventoryRegistration(
     val initialQuantity: Double,
     // 量を数えない食材を「ある」にする。
     val markAsAvailable: Boolean,
-    val lot: InventoryLotInput,
+    // null は、期限などを決めない。
+    val lot: InventoryLotInput? = null,
 )
+
+// 量を追わずに「ある」で登録する。量を数える食材も、0 のまま登録する。Web のレシピの画面の registerAvailable と同じ決まり。
+internal fun availableRegistration(ingredientName: String, transactionId: String): InventoryRegistration {
+    val entry = findIngredientCatalogEntry(ingredientName)
+    val stockUnitCode = entry?.stockUnitCode ?: StockUnitCode.Count
+
+    return InventoryRegistration(
+        transactionId = transactionId,
+        ingredientName = ingredientName,
+        stockUnitCode = stockUnitCode,
+        stockUnitLabel = quantityData.defaultStockUnitLabels.getValue(stockUnitCode),
+        trackingMode = entry?.defaultTrackingMode ?: InventoryTrackingMode.Estimated,
+        categoryId = inferItemCategory(ingredientName),
+        initialQuantity = 0.0,
+        markAsAvailable = true,
+    )
+}
 
 // 在庫の単位と、量を打つ単位（g の食材を kg で打つ、など）。
 data class RegistrationUnit(val stock: StockUnit, val inputLabel: String = stock.label)

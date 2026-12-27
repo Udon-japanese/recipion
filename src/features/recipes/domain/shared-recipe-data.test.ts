@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import listCases from "../../../../shared-data/test-cases/recipe-list.json";
 import textCases from "../../../../shared-data/test-cases/recipe-text.json";
 import viewExample from "../../../../shared-data/test-cases/recipe-view.json";
+import { recipeShoppingLimits } from "../application/plan-recipe-shopping";
 import { viewableRecipeSchema } from "../application/recipe-response-schema";
+import {
+	amountModeOptions,
+	duplicateModeOptions,
+} from "./describe-recipe-shopping-row";
 import { describeRecipeText, missingRecipeText } from "./describe-recipe-text";
 import {
 	collectOwnRecipeTags,
@@ -54,6 +59,11 @@ describe("アプリと共有するレシピのデータ", () => {
 						missingText: missingRecipeText,
 					},
 					linkedRecipe: linkedRecipeRules,
+					shopping: {
+						limits: recipeShoppingLimits,
+						amountModes: amountModeOptions,
+						duplicateModes: duplicateModeOptions,
+					},
 					snapshotSectionLabels: recipeSnapshotSectionLabels,
 					yield: recipeYieldRules,
 					scaleWeights: scaleWeightOptions,

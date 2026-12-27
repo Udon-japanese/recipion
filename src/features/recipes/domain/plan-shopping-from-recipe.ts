@@ -21,7 +21,7 @@ import type { InventoryUnitCode } from "#/features/inventory/domain/inventory-un
 import { convertLotUnitAmount } from "#/features/inventory/domain/lot-unit-decrease";
 import {
 	findShoppingItemMemory,
-	type ShoppingItemMemories,
+	type ShoppingItemMemory,
 } from "#/features/shopping/domain/shopping-item-memory";
 import { findStandInCandidates, type StandInMode } from "./find-stand-ins";
 import {
@@ -77,7 +77,8 @@ export type RecipeShoppingMemoItem = {
 };
 
 // 買い物メモに、同じ食材がすでにあるときの扱い。
-export type DuplicateMode = "max" | "sum" | "skip";
+export const duplicateModes = ["max", "sum", "skip"] as const;
+export type DuplicateMode = (typeof duplicateModes)[number];
 
 // メモに入れる量：いつもの量（覚えた、前回の数量・単位）／レシピの量（足りない分、またはレシピの量）。
 export const shoppingAmountModes = ["usual", "recipe"] as const;
@@ -254,7 +255,9 @@ export type PlanShoppingFromRecipeInput = {
 	dictionary?: IngredientDictionary;
 	// 入れる量（省略は recipe）。usual は、いつもの買い方を覚えている食材だけ、その量にする。
 	amountMode?: ShoppingAmountMode;
-	itemMemories?: ShoppingItemMemories;
+	itemMemories?: Readonly<
+		Record<string, Pick<ShoppingItemMemory, "quantity" | "unitLabel">>
+	>;
 	// 別の形で買うことになっている材料（条件つきのメモの「そうなら」に入れるときの、条件の材料）。同じ食材の行は、初期でチェックしない。
 	plannedItems?: readonly { name: string }[];
 };

@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 @Serializable
 private data class RegistrationCases(val now: String, val cases: List<Case>) {
@@ -148,6 +149,6 @@ class InventoryRegistrationTest {
         categoryId,
         initialQuantity,
         markAsAvailable,
-        lot.run { RegistrationCases.Lot(expiresOn, expirySource, expiryKind, storage, purchaseUnit) },
+        assertNotNull(lot).run { RegistrationCases.Lot(expiresOn, expirySource, expiryKind, storage, purchaseUnit) },
     )
 }

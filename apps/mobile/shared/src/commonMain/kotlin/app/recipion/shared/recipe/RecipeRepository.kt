@@ -2,6 +2,8 @@ package app.recipion.shared.recipe
 
 import app.recipion.shared.api.Loaded
 import app.recipion.shared.api.loadOrCached
+import app.recipion.shared.api.gen.RecipeShoppingChoice
+import app.recipion.shared.api.gen.RecipeShoppingPlan
 import app.recipion.shared.config.recipeData
 import app.recipion.shared.localdb.DeviceSettingRow
 import app.recipion.shared.localdb.LocalDatabase
@@ -25,6 +27,12 @@ interface RecipeRemote {
 
     // POST /api/v1/recipes/linked（リンク先の中のリンクも、たどって返る）
     suspend fun fetchLinked(ownerScope: OwnerScope.User, publicIds: List<String>): String
+
+    // POST /api/v1/recipes/shopping-plan
+    suspend fun planShopping(ownerScope: OwnerScope.User, request: RecipeShoppingRequest): String
+
+    // POST /api/v1/ingredients/dictionary（在庫で管理しない食材にする）
+    suspend fun markUnmanaged(ownerScope: OwnerScope.User, ingredientName: String)
 }
 
 // 一覧と、うちの人数の控えの行。
@@ -32,6 +40,7 @@ private const val LIST_ID = ""
 private const val HOUSEHOLD_SIZE_ID = "household-size"
 
 private const val KEEPS_SCREEN_ON_KEY = "recipe.keepsScreenOn"
+private const val SHOPPING_AMOUNT_MODE_KEY = "recipe.shoppingAmountMode"
 
 // レシピを読む。一覧と、開いた自分のレシピを端末に控え、読めなければ控えを使う。
 class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote) {
@@ -135,6 +144,22 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
     suspend fun keepsScreenOn(): Boolean = settingsDao.value(KEEPS_SCREEN_ON_KEY)?.toBooleanStrictOrNull() ?: true
 
     suspend fun rememberKeepsScreenOn(keepsOn: Boolean) = settingsDao.put(DeviceSettingRow(KEEPS_SCREEN_ON_KEY, "$keepsOn"))
+
+    // 材料を在庫と比べて、買い物メモに入れるものを決める。今の在庫で決めるので、控えない。
+    internal suspend fun planShopping(ownerScope: OwnerScope.User, request: RecipeShoppingRequest): RecipeShoppingPlan =
+        decodeRecipeShoppingPlan(remote.planShopping(ownerScope, request))
+
+    internal suspend fun markUnmanaged(ownerScope: OwnerScope.User, ingredientName: String) = remote.markUnmanaged(ownerScope, ingredientName)
+
+    // 買い物メモに入れる量の決め方（この端末の設定。初めは、いつもの量）。
+    suspend fun shoppingAmountMode(): RecipeShoppingChoice.AmountMode {
+        val saved = settingsDao.value(SHOPPING_AMOUNT_MODE_KEY)
+
+        return RecipeShoppingChoice.AmountMode.entries.find { it.value == saved } ?: RecipeShoppingChoice.AmountMode.USUAL
+    }
+
+    suspend fun rememberShoppingAmountMode(mode: RecipeShoppingChoice.AmountMode) =
+        settingsDao.put(DeviceSettingRow(SHOPPING_AMOUNT_MODE_KEY, mode.value))
 
     suspend fun clear(ownerScope: OwnerScope.User) = mutex.withLock { dao.deleteCaches(ownerScope.key) }
 }

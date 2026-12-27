@@ -134,7 +134,7 @@ private fun TabsFor(
                     }
                     Tab.Recipes -> when (ownerScope) {
                         OwnerScope.Guest -> GuestScreen(tab.label, onLogin)
-                        is OwnerScope.User -> RecipesTab(ownerScope, dependencies.recipeRepository, account)
+                        is OwnerScope.User -> RecipesTab(ownerScope, dependencies, onOpenShopping = { tab = Tab.Shopping }, account)
                     }
                 }
             }

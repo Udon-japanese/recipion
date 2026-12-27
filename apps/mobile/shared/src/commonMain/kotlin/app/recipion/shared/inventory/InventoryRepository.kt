@@ -129,7 +129,7 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
     // 在庫に追加し、入れた期限を覚える。足したあとの一覧は、呼んだ側が読み直す。
     internal suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) = mutex.withLock {
         remote.register(ownerScope, registration)
-        learnExpiry(ownerScope, registration.ingredientName, registration.lot)
+        registration.lot?.let { learnExpiry(ownerScope, registration.ingredientName, it) }
     }
 
     private suspend fun learnExpiry(ownerScope: OwnerScope.User, ingredientName: String, lot: InventoryLotInput) {

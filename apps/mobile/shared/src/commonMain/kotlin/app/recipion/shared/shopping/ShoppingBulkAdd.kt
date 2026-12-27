@@ -9,7 +9,6 @@ import app.recipion.shared.ingredient.normalizeIngredientName
 import app.recipion.shared.ingredient.parseIngredientLine
 import app.recipion.shared.ingredient.searchIngredientCatalog
 import app.recipion.shared.ingredient.toInputUnitCode
-import app.recipion.shared.itemcategory.inferItemCategory
 import app.recipion.shared.quantity.formatAmountForUnit
 import app.recipion.shared.text.foldText
 import app.recipion.shared.text.normalizeNfkc
@@ -136,18 +135,9 @@ private fun ShoppingBulkLine.withDefaults(memo: ShoppingMemoData): ShoppingBulkL
 internal fun readShoppingMemo(text: String, memo: ShoppingMemoData): List<ShoppingBulkLine> =
     parseShoppingMemo(text, memo.stores).map { it.withDefaults(memo) }
 
-private fun ShoppingBulkLine.toDraft(memo: ShoppingMemoData): ShoppingItemDraft {
-    val memory = memo.findItemMemory(name)
-
-    return ShoppingItemDraft(
-        name = name,
-        unitLabel = unitLabel.orEmpty(),
-        inventoryConversion = inventoryConversion,
-        categoryId = if (memory != null) memory.categoryId else inferItemCategory(name),
-        isCategoryManual = memory?.categoryAssignment == CategoryAssignment.Manual,
-        storeId = storeId,
-    )
-}
+private fun ShoppingBulkLine.toDraft(memo: ShoppingMemoData): ShoppingItemDraft =
+    ShoppingItemDraft(name = name, unitLabel = unitLabel.orEmpty(), inventoryConversion = inventoryConversion, storeId = storeId)
+        .withRememberedCategory(memo)
 
 // 足せない行があれば、その理由。1行でもあれば、どれも足さない。
 internal fun bulkAddError(lines: List<ShoppingBulkLine>): String? =
@@ -168,12 +158,7 @@ internal fun bulkAddChange(
     createId: () -> String = ::randomRecordId,
 ): ShoppingMemoChange =
     lines.fold(memo to ShoppingMemoChange()) { (current, change), line ->
-        val memory = memo.findItemMemory(line.name)
-        val created = createShoppingItem(line.toDraft(memo), current, now, createId)
-        val item = created.copy(
-            quantity = line.quantity,
-            // 「なし」を選んだことも、覚えたとおりにする。
-            categoryAssignment = if (memory != null) memory.categoryAssignment else created.categoryAssignment,
+        val item = createRememberedItem(line.toDraft(memo), line.quantity, current, now, createId).copy(
             branchId = branch?.branchId,
             branchSide = branch?.side,
         )

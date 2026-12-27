@@ -58,10 +58,10 @@ export function toShoppingItemMemory(
 		: null;
 }
 
-export function findShoppingItemMemory(
-	memories: ShoppingItemMemories,
+export function findShoppingItemMemory<Memory>(
+	memories: Readonly<Record<string, Memory>>,
 	itemName: string,
-): ShoppingItemMemory | undefined {
+): Memory | undefined {
 	const nameKey = toConversionDefaultKey(itemName);
 
 	return nameKey ? memories[nameKey] : undefined;

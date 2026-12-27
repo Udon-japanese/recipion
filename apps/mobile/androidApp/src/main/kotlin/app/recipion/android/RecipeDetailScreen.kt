@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,6 +47,7 @@ import app.recipion.shared.recipe.Recipe
 import app.recipion.shared.recipe.RecipeDetailUiState
 import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeParent
+import app.recipion.shared.recipe.RecipeShoppingViewModel
 import app.recipion.shared.recipe.RecipeTextPart
 import app.recipion.shared.recipe.RecipeView
 import app.recipion.shared.recipe.label
@@ -54,8 +57,19 @@ import app.recipion.shared.recipe.recipeTextParts
 typealias OpenRecipe = (publicId: String, wantedYield: Double?) -> Unit
 
 @Composable
-fun RecipeDetailScreen(viewModel: RecipeDetailViewModel, onOpen: OpenRecipe, onBack: () -> Unit) {
+fun RecipeDetailScreen(
+    viewModel: RecipeDetailViewModel,
+    shopping: RecipeShoppingViewModel,
+    onOpenShopping: () -> Unit,
+    onOpen: OpenRecipe,
+    onBack: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var isShoppingOpen by remember { mutableStateOf(false) }
+
+    if (isShoppingOpen) {
+        RecipeShoppingSheet(shopping, onOpenShopping, onClose = { isShoppingOpen = false })
+    }
 
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -80,7 +94,18 @@ fun RecipeDetailScreen(viewModel: RecipeDetailViewModel, onOpen: OpenRecipe, onB
             Text("レシピが見つかりません。削除されたか、見られなくなっています。", modifier = Modifier.padding(16.dp))
         }
 
-        state.view?.let { RecipeBody(it, state, viewModel, onOpen) }
+        state.view?.let {
+            RecipeBody(
+                it,
+                state,
+                viewModel,
+                onAddToShopping = {
+                    shopping.open(state.yieldControl?.current)
+                    isShoppingOpen = true
+                },
+                onOpen,
+            )
+        }
     }
 }
 
@@ -94,6 +119,7 @@ private fun RecipeBody(
     view: RecipeView,
     state: RecipeDetailUiState,
     viewModel: RecipeDetailViewModel,
+    onAddToShopping: () -> Unit,
     onOpen: OpenRecipe,
 ) {
     val recipe = view.recipe
@@ -128,7 +154,7 @@ private fun RecipeBody(
 
         when {
             !hasPrepare && !hasCook -> Text("まだ中身がありません。")
-            pane == RecipePane.Prepare -> PreparePane(recipe, state, viewModel, checkedIds, onCheck = { checkedIds = it }, onOpen)
+            pane == RecipePane.Prepare -> PreparePane(recipe, state, viewModel, checkedIds, onCheck = { checkedIds = it }, onAddToShopping, onOpen)
             else -> CookPane(recipe, state.keepsScreenOn, viewModel::setKeepsScreenOn, onOpen)
         }
     }
@@ -180,6 +206,7 @@ private fun PreparePane(
     // null は、チェックリストで見ていないとき。
     checkedIds: List<String>?,
     onCheck: (List<String>?) -> Unit,
+    onAddToShopping: () -> Unit,
     onOpen: OpenRecipe,
 ) {
     state.ingredients?.takeIf { recipe.ingredients.isNotEmpty() }?.let { ingredients ->
@@ -191,6 +218,8 @@ private fun PreparePane(
             LabeledSwitch("チェックリストで見る", checkedIds != null) { onCheck(if (it) emptyList() else null) }
 
             IngredientList(ingredients, checkedIds, onCheck, onOpen)
+
+            OutlinedButton(onClick = onAddToShopping, modifier = Modifier.fillMaxWidth()) { Text("買い物メモへ") }
         }
     }
 

@@ -18,6 +18,7 @@ import app.recipion.shared.inventory.RenameInventoryItem
 import app.recipion.shared.inventory.SetInventoryItemCategory
 import app.recipion.shared.inventory.UpdateInventoryLot
 import app.recipion.shared.recipe.RecipeRemote
+import app.recipion.shared.recipe.RecipeShoppingRequest
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingPushRecord
 import app.recipion.shared.shopping.ShoppingPushResult
@@ -90,6 +91,7 @@ private const val INVENTORY_PATH = "/api/v1/inventory"
 private const val INVENTORY_ADJUSTMENTS_PATH = "$INVENTORY_PATH/adjustments"
 private const val INVENTORY_ITEMS_PATH = "$INVENTORY_PATH/items"
 private const val INVENTORY_PURCHASES_PATH = "$INVENTORY_PATH/purchases"
+private const val INGREDIENT_DICTIONARY_PATH = "/api/v1/ingredients/dictionary"
 private const val RECIPES_PATH = "/api/v1/recipes"
 private const val SHOPPING_SYNC_PATH = "/api/v1/shopping/sync/"
 
@@ -256,10 +258,22 @@ class RecipionApi(
             get("$RECIPES_PATH/view", ownerScope, "publicId" to publicId)
 
         override suspend fun fetchLinked(ownerScope: OwnerScope.User, publicIds: List<String>): String =
-            send("$RECIPES_PATH/linked") { path ->
-                client.post(path) {
+            post("$RECIPES_PATH/linked", ownerScope, JsonObject(mapOf("publicIds" to json.encodeToJsonElement(publicIds))))
+
+        override suspend fun planShopping(ownerScope: OwnerScope.User, request: RecipeShoppingRequest): String =
+            post("$RECIPES_PATH/shopping-plan", ownerScope, json.encodeToJsonElement(request))
+
+        override suspend fun markUnmanaged(ownerScope: OwnerScope.User, ingredientName: String) {
+            val command = mapOf("kind" to "mark-unmanaged-by-name", "name" to ingredientName)
+
+            post(INGREDIENT_DICTIONARY_PATH, ownerScope, JsonObject(mapOf("command" to json.encodeToJsonElement(command))))
+        }
+
+        private suspend fun post(path: String, ownerScope: OwnerScope.User, body: JsonElement): String =
+            send(path) {
+                client.post(it) {
                     withToken()
-                    jsonBody(withExpectedUserId(JsonObject(mapOf("publicIds" to json.encodeToJsonElement(publicIds))), ownerScope))
+                    jsonBody(withExpectedUserId(body, ownerScope))
                 }
             }.bodyAsText()
 

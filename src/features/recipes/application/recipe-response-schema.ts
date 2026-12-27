@@ -1,6 +1,11 @@
 import * as v from "valibot";
 import { dishPlacementSchema } from "#/features/dish-art/domain/dish-cover";
+import {
+	duplicateModes,
+	shoppingAmountModes,
+} from "../domain/plan-shopping-from-recipe";
 import { recipeEditorDocumentSchema } from "../domain/validate-recipe-editor-document";
+import type { RecipeShoppingPlan } from "./plan-recipe-shopping";
 import type { RecipeDetail, RecipeSummary } from "./recipe-repository";
 
 // レシピの応答の形（API の契約）。
@@ -64,3 +69,37 @@ export const viewableRecipeSchema = v.object({
 
 // POST /recipes/linked の応答（公開 ID → レシピ）。
 export const linkedRecipesSchema = v.record(v.string(), recipeDetailSchema);
+
+export const recipeShoppingNoteSchema = v.object({
+	text: v.string(),
+	// 足りないことを伝える文か。
+	isShort: v.boolean(),
+});
+
+export const recipeShoppingChoiceSchema = v.object({
+	amountMode: v.picklist(shoppingAmountModes),
+	duplicateMode: v.picklist(duplicateModes),
+	action: v.picklist(["add", "update", "keep"]),
+	memoItemId: v.nullable(v.string()),
+	quantity: v.number(),
+	unitLabel: v.nullable(v.string()),
+	isRecommended: v.boolean(),
+	notes: v.array(recipeShoppingNoteSchema),
+});
+
+export const recipeShoppingPlanRowSchema = v.object({
+	id: v.string(),
+	name: v.string(),
+	amountText: v.nullable(v.string()),
+	sectionTitle: v.nullable(v.string()),
+	isOutOfStock: v.boolean(),
+	notes: v.array(recipeShoppingNoteSchema),
+	choices: v.array(recipeShoppingChoiceSchema),
+});
+
+// POST /recipes/shopping-plan の応答。
+export const recipeShoppingPlanSchema = v.object({
+	notices: v.array(v.string()),
+	problem: v.nullable(v.string()),
+	rows: v.array(recipeShoppingPlanRowSchema),
+}) satisfies v.GenericSchema<RecipeShoppingPlan>;

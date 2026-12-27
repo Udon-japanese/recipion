@@ -33,6 +33,11 @@ function createOperations(
 		getPassphrase: vi.fn(async () => null),
 		regeneratePassphrase: vi.fn(async () => "あたらしい-あいことば"),
 		linked: vi.fn(async () => ({})),
+		planShopping: vi.fn(async () => ({
+			notices: [],
+			problem: null,
+			rows: [],
+		})),
 		searchLinkableUsers: vi.fn(async () => []),
 		listUserPublicRecipes: vi.fn(async () => []),
 		parentMergeSource: vi.fn(async () => null),

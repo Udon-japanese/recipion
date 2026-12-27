@@ -316,6 +316,178 @@
           "createdAt"
         ]
       },
+      "RecipeShoppingNote": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "isShort": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "isShort"
+        ]
+      },
+      "RecipeShoppingChoice": {
+        "type": "object",
+        "properties": {
+          "amountMode": {
+            "enum": [
+              "usual",
+              "recipe"
+            ],
+            "type": "string"
+          },
+          "duplicateMode": {
+            "enum": [
+              "max",
+              "sum",
+              "skip"
+            ],
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "add",
+              "update",
+              "keep"
+            ],
+            "type": "string"
+          },
+          "memoItemId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unitLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isRecommended": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeShoppingNote"
+            }
+          }
+        },
+        "required": [
+          "amountMode",
+          "duplicateMode",
+          "action",
+          "memoItemId",
+          "quantity",
+          "unitLabel",
+          "isRecommended",
+          "notes"
+        ]
+      },
+      "RecipeShoppingPlanRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amountText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sectionTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isOutOfStock": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeShoppingNote"
+            }
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeShoppingChoice"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "amountText",
+          "sectionTitle",
+          "isOutOfStock",
+          "notes",
+          "choices"
+        ]
+      },
+      "RecipeShoppingPlan": {
+        "type": "object",
+        "properties": {
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeShoppingPlanRow"
+            }
+          }
+        },
+        "required": [
+          "notices",
+          "problem",
+          "rows"
+        ]
+      },
       "VersionedShoppingRecord": {
         "allOf": [
           {
@@ -5120,6 +5292,200 @@
                 },
                 "required": [
                   "publicIds"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/shopping-plan": {
+      "post": {
+        "operationId": "postApiV1RecipesShoppingPlan",
+        "responses": {
+          "200": {
+            "description": "買い物メモに入れるもの",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeShoppingPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "見つからない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "publicId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "wantedYield": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "memoItems": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "quantity": {
+                          "type": "number"
+                        },
+                        "unitLabel": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "quantity",
+                        "unitLabel"
+                      ]
+                    },
+                    "maxItems": 1000
+                  },
+                  "usualAmounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "nameKey": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "quantity": {
+                          "type": "number"
+                        },
+                        "unitLabel": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "nameKey",
+                        "quantity",
+                        "unitLabel"
+                      ]
+                    },
+                    "maxItems": 3000
+                  },
+                  "standInMode": {
+                    "enum": [
+                      "auto",
+                      "ask",
+                      "off"
+                    ],
+                    "type": "string"
+                  },
+                  "expectedUserId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "publicId",
+                  "wantedYield",
+                  "memoItems",
+                  "usualAmounts"
                 ]
               }
             }

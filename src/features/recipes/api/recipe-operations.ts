@@ -3,9 +3,15 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 
 import { UserFacingError } from "#/errors/user-facing-error";
+import { createDrizzleIngredientDictionaryRepository } from "#/features/ingredients/infrastructure/drizzle-ingredient-dictionary-repository";
+import { createDrizzleInventoryRepository } from "#/features/inventory/infrastructure/drizzle-inventory-repository";
 import { user } from "#/integrations/better-auth/auth.sql";
 import type { ResolvedSession } from "#/integrations/better-auth/resolve-session";
 import { loadLinkedRecipeTree } from "../application/load-linked-recipe-tree";
+import {
+	type PlanRecipeShoppingInput,
+	planRecipeShopping,
+} from "../application/plan-recipe-shopping";
 import type { PreparedRecipeForStorage } from "../application/prepare-recipe-for-storage";
 import {
 	parseRecipeSearchTerms,
@@ -136,6 +142,37 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 				async (publicId) =>
 					(await findViewableRecipe(db, userId, publicId))?.recipe ?? null,
 			),
+
+		// 見てよいレシピの材料を、自分の在庫と比べて、買い物メモに入れるものを決める。
+		async planShopping({
+			publicId,
+			...input
+		}: Pick<
+			PlanRecipeShoppingInput,
+			"wantedYield" | "memoItems" | "usualAmounts" | "standInMode"
+		> & { publicId: string }) {
+			const loadRecipe = async (id: string) =>
+				(await findViewableRecipe(db, userId, id))?.recipe ?? null;
+			const [recipe, stockItems, dictionaryEntries] = await Promise.all([
+				loadRecipe(publicId),
+				createDrizzleInventoryRepository(db, userId).list(),
+				createDrizzleIngredientDictionaryRepository(db, userId).list(),
+			]);
+
+			if (!recipe) {
+				throw new UserFacingError(RECIPE_NOT_FOUND_MESSAGE, {
+					code: "NOT_FOUND",
+				});
+			}
+
+			return planRecipeShopping({
+				...input,
+				recipe,
+				loadRecipe,
+				stockItems,
+				dictionaryEntries,
+			});
+		},
 
 		// 他の人のレシピへのリンクのための、ユーザーの検索（全体公開のレシピを持つ人だけ。ハンドルか表示名の前方一致）。
 		async searchLinkableUsers(query: string) {

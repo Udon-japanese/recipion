@@ -47,6 +47,10 @@ class RecipeRepositoryTest {
             override suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String) = respondView()
 
             override suspend fun fetchLinked(ownerScope: OwnerScope.User, publicIds: List<String>) = respondLinked(publicIds)
+
+            override suspend fun planShopping(ownerScope: OwnerScope.User, request: RecipeShoppingRequest) = error("使わない")
+
+            override suspend fun markUnmanaged(ownerScope: OwnerScope.User, ingredientName: String) = error("使わない")
         },
     )
 

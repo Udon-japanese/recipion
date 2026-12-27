@@ -299,6 +299,36 @@
 		"maxTargets": 30,
 		"initiallyOpenDepth": 2
 	},
+	"shopping": {
+		"limits": {
+			"maxMemoItems": 1000,
+			"maxUsualAmounts": 3000
+		},
+		"amountModes": [
+			{
+				"value": "usual",
+				"label": "いつもの量（前に入れた・買った量）"
+			},
+			{
+				"value": "recipe",
+				"label": "レシピの量"
+			}
+		],
+		"duplicateModes": [
+			{
+				"value": "max",
+				"label": "多い方に合わせる"
+			},
+			{
+				"value": "sum",
+				"label": "合算する"
+			},
+			{
+				"value": "skip",
+				"label": "追加しない"
+			}
+		]
+	},
 	"snapshotSectionLabels": {
 		"yieldText": "できあがり",
 		"ingredients": "材料",

@@ -9,19 +9,23 @@ import {
 	sessionErrorStatuses,
 } from "#/api/openapi";
 import { validate } from "#/api/validate";
+import { shoppingRecordLimits } from "#/features/shopping/domain/shopping-record-schemas";
 import { withExpectedUserId } from "#/integrations/better-auth/expected-user";
 import type { ResolvedSession } from "#/integrations/better-auth/resolve-session";
+import { recipeShoppingLimits } from "../application/plan-recipe-shopping";
 import { prepareRecipeForStorage } from "../application/prepare-recipe-for-storage";
 import {
 	linkedRecipesSchema,
+	recipeShoppingPlanSchema,
 	recipeSummarySchema,
 	viewableRecipeSchema,
 } from "../application/recipe-response-schema";
+import { standInModes } from "../domain/find-stand-ins";
 import { maxHouseholdSize, minHouseholdSize } from "../domain/household-size";
 import { linkedRecipeRules } from "../domain/link-ingredient-needs";
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
 import { recipeSnapshotSchema } from "../domain/recipe-snapshot";
-import { maxRecipeYieldLength } from "../domain/recipe-yield";
+import { maxRecipeYieldLength, maxWantedYield } from "../domain/recipe-yield";
 import {
 	INVALID_RECIPE_DOCUMENT_MESSAGE,
 	recipeEditorDocumentSchema,
@@ -102,6 +106,46 @@ const linkedInputSchema = withExpectedUserId({
 		v.array(v.pipe(v.string(), v.maxLength(100))),
 		v.maxLength(linkedRecipeRules.maxTargets),
 	),
+});
+
+const amountEntries = {
+	quantity: v.pipe(v.number(), v.finite()),
+	unitLabel: v.nullable(v.pipe(v.string(), v.maxLength(200))),
+};
+
+const shoppingPlanInputSchema = withExpectedUserId({
+	publicId: publicIdSchema,
+	// 見ているできあがりの数（null は、レシピの量）。
+	wantedYield: v.nullable(
+		v.pipe(v.number(), v.gtValue(0), v.maxValue(maxWantedYield)),
+	),
+	memoItems: v.pipe(
+		v.array(
+			v.object({
+				id: v.pipe(v.string(), v.maxLength(200)),
+				name: v.pipe(
+					v.string(),
+					v.maxLength(shoppingRecordLimits.maxNameLength),
+				),
+				...amountEntries,
+			}),
+		),
+		v.maxLength(recipeShoppingLimits.maxMemoItems),
+	),
+	usualAmounts: v.pipe(
+		v.array(
+			v.object({
+				nameKey: v.pipe(
+					v.string(),
+					v.maxLength(shoppingRecordLimits.maxNameLength),
+				),
+				...amountEntries,
+			}),
+		),
+		v.maxLength(recipeShoppingLimits.maxUsualAmounts),
+	),
+	// 省略は、自動で代わりに使う。
+	standInMode: v.optional(v.picklist(standInModes)),
 });
 
 const linkableUsersQuerySchema = v.object({
@@ -322,6 +366,28 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 
 					return c.json(
 						await (await operationsFor(c, expectedUserId)).linked(publicIds),
+						200,
+					);
+				},
+			)
+			// 材料を在庫と比べて、買い物メモに入れるものを決める（保存はしない。端末のメモを受け取るため、POST）。
+			.post(
+				"/shopping-plan",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"買い物メモに入れるもの",
+							recipeShoppingPlanSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
+				validate("json", shoppingPlanInputSchema),
+				async (c) => {
+					const { expectedUserId, ...input } = c.req.valid("json");
+
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).planShopping(input),
 						200,
 					);
 				},

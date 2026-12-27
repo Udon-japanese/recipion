@@ -35,7 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeListUiState
 import app.recipion.shared.recipe.RecipeListViewModel
-import app.recipion.shared.recipe.RecipeRepository
+import app.recipion.shared.recipe.RecipeShoppingViewModel
 import app.recipion.shared.recipe.RecipeSummary
 import app.recipion.shared.recipe.RecipeVisibility
 import app.recipion.shared.recipe.label
@@ -47,7 +47,13 @@ private data class OpenedRecipe(val publicId: String, val wantedYield: Double?) 
 
 // 一覧と、その上に重ねて開いたレシピ（本文のリンクから、別のレシピへ続けて開ける）。
 @Composable
-fun RecipesTab(ownerScope: OwnerScope.User, repository: RecipeRepository, account: @Composable () -> Unit) {
+fun RecipesTab(
+    ownerScope: OwnerScope.User,
+    dependencies: AppDependencies,
+    onOpenShopping: () -> Unit,
+    account: @Composable () -> Unit,
+) {
+    val repository = dependencies.recipeRepository
     var opened by rememberSaveable { mutableStateOf(emptyList<OpenedRecipe>()) }
     // レシピを見て戻っても、一覧の位置を保つ。
     val listState = rememberLazyListState()
@@ -76,6 +82,10 @@ fun RecipesTab(ownerScope: OwnerScope.User, repository: RecipeRepository, accoun
                 viewModel(key = "recipe:${ownerScope.key}:${current.publicId}:${current.wantedYield}") {
                     RecipeDetailViewModel(ownerScope, current.publicId, repository, current.wantedYield)
                 },
+                viewModel(key = "recipe-shopping:${ownerScope.key}:${current.publicId}") {
+                    RecipeShoppingViewModel(ownerScope, current.publicId, repository, dependencies.inventoryRepository, dependencies.shoppingSyncer)
+                },
+                onOpenShopping = onOpenShopping,
                 onOpen = { publicId, wantedYield ->
                     if (publicId != current.publicId) opened = opened + OpenedRecipe(publicId, wantedYield)
                 },
