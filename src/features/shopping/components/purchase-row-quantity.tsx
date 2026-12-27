@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Chip, ChipGroup } from "#/components/chip/chip";
 import { SelectBox, TextInput } from "#/components/field/field";
 import { Menu } from "#/components/menu/menu";
@@ -36,7 +37,9 @@ export function PurchaseRowQuantity({
 	const unit = item.unitLabel?.trim() || "つ";
 	const presets = hidePresets ? [] : getShoppingItemPresets(item.name);
 	const total = describeAmountTotal(item, draft);
-	const unitOptions = listUnitOptions(item);
+	// 開いたときの単位は、ほかの単位を選んだあとも、選び直せるように残す。
+	const [openedUnit] = useState(draft.unit);
+	const unitOptions = listUnitOptions(item, [openedUnit, draft.unit]);
 	const bought = draft.preset?.quantity ?? item.quantity;
 
 	return (
