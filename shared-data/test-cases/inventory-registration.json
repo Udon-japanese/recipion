@@ -1097,6 +1097,290 @@
 			"expected": {
 				"error": "1つあたりの単位は10文字までにしてください"
 			}
+		},
+		{
+			"name": "印字のある食材も、前に入れた日数の中央値（端数は切り上げ）を目安にする",
+			"steps": [
+				[
+					"name",
+					"卵"
+				]
+			],
+			"enteredExpiries": [
+				{
+					"name": "卵",
+					"acquiredOn": "2026-12-01",
+					"expiresOn": "2026-12-14",
+					"storage": "fridge"
+				},
+				{
+					"name": "卵",
+					"acquiredOn": "2026-12-01",
+					"expiresOn": "2026-12-11",
+					"storage": null
+				}
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": "eggs",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-09",
+						"expirySource": "estimated",
+						"expiryKind": "best-before"
+					}
+				}
+			}
+		},
+		{
+			"name": "前に入れた日数は、別名でも同じ食材として数える",
+			"steps": [
+				[
+					"name",
+					"鶏もも肉"
+				]
+			],
+			"enteredExpiries": [
+				{
+					"name": "鶏もも",
+					"acquiredOn": "2026-12-01",
+					"expiresOn": "2026-12-04",
+					"storage": "fridge"
+				}
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "鶏もも肉",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "estimated",
+					"categoryId": "meat",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2026-12-31",
+						"expirySource": "estimated",
+						"expiryKind": "use-by"
+					}
+				}
+			}
+		},
+		{
+			"name": "カタログにない食材も、前に入れた日数を目安にする（0日と上限の日数は覚える）",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				]
+			],
+			"enteredExpiries": [
+				{
+					"name": "謎の食材",
+					"acquiredOn": "2026-12-01",
+					"expiresOn": "2026-12-01",
+					"storage": null
+				},
+				{
+					"name": "謎の食材",
+					"acquiredOn": "2026-12-01",
+					"expiresOn": "2028-11-30",
+					"storage": null
+				}
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "謎の食材",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "estimated",
+					"categoryId": null,
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-12-28",
+						"expirySource": "estimated",
+						"expiryKind": "none"
+					}
+				}
+			}
+		},
+		{
+			"name": "冷凍、買った日より前、遠すぎる日付は覚えない",
+			"steps": [
+				[
+					"name",
+					"卵"
+				]
+			],
+			"enteredExpiries": [
+				{
+					"name": "卵",
+					"acquiredOn": "2026-12-01",
+					"expiresOn": "2026-12-20",
+					"storage": "freezer"
+				},
+				{
+					"name": "卵",
+					"acquiredOn": "2026-12-01",
+					"expiresOn": "2026-11-30",
+					"storage": null
+				},
+				{
+					"name": "卵",
+					"acquiredOn": "2026-12-01",
+					"expiresOn": "2028-12-01",
+					"storage": null
+				}
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": "eggs",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {}
+				}
+			}
+		},
+		{
+			"name": "前に入れた日数は、冷凍の食品には使わない",
+			"steps": [
+				[
+					"name",
+					"鶏もも肉"
+				],
+				[
+					"category",
+					"frozen"
+				]
+			],
+			"enteredExpiries": [
+				{
+					"name": "鶏もも肉",
+					"acquiredOn": "2026-12-01",
+					"expiresOn": "2026-12-04",
+					"storage": null
+				}
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "鶏もも肉",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "estimated",
+					"categoryId": "frozen",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-27",
+						"expirySource": "estimated",
+						"expiryKind": "use-by",
+						"storage": "freezer"
+					}
+				}
+			}
+		},
+		{
+			"name": "食材に決めた保存方法の日数を目安にし、保存方法は送らない",
+			"steps": [
+				[
+					"name",
+					"玉ねぎ"
+				]
+			],
+			"existing": {
+				"name": "玉ねぎ",
+				"stockUnitCode": "count",
+				"stockUnitLabel": "個",
+				"categoryId": "produce",
+				"defaultStorage": "fridge"
+			},
+			"expected": {
+				"input": {
+					"ingredientName": "玉ねぎ",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "estimated",
+					"categoryId": "produce",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-18",
+						"expirySource": "estimated",
+						"expiryKind": "none"
+					}
+				}
+			}
+		},
+		{
+			"name": "食材に決めた期限の種類を、カタログより優先する",
+			"steps": [
+				[
+					"name",
+					"玉ねぎ"
+				]
+			],
+			"existing": {
+				"name": "玉ねぎ",
+				"stockUnitCode": "count",
+				"stockUnitLabel": "個",
+				"categoryId": "produce",
+				"defaultExpiryKind": "best-before"
+			},
+			"expected": {
+				"input": {
+					"ingredientName": "玉ねぎ",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "estimated",
+					"categoryId": "produce",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-11",
+						"expirySource": "estimated",
+						"expiryKind": "best-before"
+					}
+				}
+			}
+		},
+		{
+			"name": "期限なしに決めた食材は、日付がなくても「期限なし」を送る",
+			"steps": [
+				[
+					"name",
+					"卵"
+				]
+			],
+			"existing": {
+				"name": "卵",
+				"stockUnitCode": "count",
+				"stockUnitLabel": "個",
+				"categoryId": "eggs",
+				"defaultExpiryKind": "none"
+			},
+			"expected": {
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": "eggs",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiryKind": "none"
+					}
+				}
+			}
 		}
 	]
 }

@@ -43,23 +43,21 @@ val expiryKindOptions: List<Pair<ExpiryKind, String>> get() = inventoryListData.
 
 /**
  * 保存方法と期限の目安。Web の build-expiry-prefill.ts・estimate-lot-expiry.ts の、初期の設定（確実なものだけ）と同じ決まり。
- * 印字の日付がある食材は、買った日から数えるとずれやすいので、常温で長くもつ保存食だけに付ける。
+ * 印字の日付がある食材は、買った日から数えるとずれやすいので、自分が前に入れた日数があるときと、常温で長くもつ保存食だけに付ける。
  */
-internal fun estimateExpiry(name: String, categoryId: String?, acquiredOn: String): ExpiryDraft {
+internal fun estimateExpiry(name: String, categoryId: String?, acquiredOn: String, personal: PersonalExpiry = PersonalExpiry()): ExpiryDraft {
     val expiry = findIngredientCatalogEntry(name)?.expiry
     val categoryStorage = itemCategories.find { it.id == categoryId }?.storage
-    val draft = ExpiryDraft(kind = expiry?.kind, storage = categoryStorage)
-
-    if (expiry == null) return draft
-
-    val storage = categoryStorage ?: expiry.defaultStorage
+    val storage = categoryStorage ?: personal.defaultStorage ?: expiry?.defaultStorage
+    val kind = personal.defaultKind ?: expiry?.kind
     val days = when {
-        storage == null -> null
+        storage != InventoryStorage.Freezer && personal.learnedDays != null -> personal.learnedDays
+        expiry == null || storage == null -> null
         storage == InventoryStorage.Freezer || !expiry.hasPrintedDate -> expiry.shelfLifeDays[storage]
         else -> expiry.typicalRemainingDays?.takeIf {
-            storage == InventoryStorage.Room && expiry.kind == ExpiryKind.BestBefore && it >= inventoryData.longLifePantryDays
+            storage == InventoryStorage.Room && kind == ExpiryKind.BestBefore && it >= inventoryData.longLifePantryDays
         }
-    } ?: return draft
+    } ?: return ExpiryDraft(kind = kind, storage = categoryStorage)
 
-    return draft.copy(expiresOn = addDays(acquiredOn, days), kind = expiry.kind ?: ExpiryKind.None, isEstimated = true)
+    return ExpiryDraft(addDays(acquiredOn, days), kind ?: ExpiryKind.None, categoryStorage, isEstimated = true)
 }

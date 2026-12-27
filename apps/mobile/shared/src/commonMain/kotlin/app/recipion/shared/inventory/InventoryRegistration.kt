@@ -3,7 +3,6 @@ package app.recipion.shared.inventory
 import app.recipion.shared.config.inventoryData
 import app.recipion.shared.config.quantityData
 import app.recipion.shared.ingredient.findIngredientCatalogEntry
-import app.recipion.shared.ingredient.isSameIngredient
 import app.recipion.shared.itemcategory.inferItemCategory
 import app.recipion.shared.quantity.QuantityPreset
 import app.recipion.shared.quantity.findMeasureUnit
@@ -72,6 +71,8 @@ data class InventoryRegistrationDraft(
     private val typedPurchaseUnit: PurchaseUnitDraft = PurchaseUnitDraft(),
     // 買い物メモの換算の記憶（新しい順）。
     private val rememberedPurchaseUnits: List<PurchaseUnit> = emptyList(),
+    // 前に入れた期限から覚えた、買った日からの日数。
+    private val learnedDays: Int? = null,
 ) {
     private val entry get() = findIngredientCatalogEntry(name)
 
@@ -113,7 +114,11 @@ data class InventoryRegistrationDraft(
     val isCategoryAutomatic: Boolean get() = !isInStock && !isCategoryChosen && categoryId != null
 
     fun expiry(today: String): ExpiryDraft =
-        chosenExpiry ?: if (name.isBlank()) ExpiryDraft() else estimateExpiry(name, categoryId, acquiredOn = today)
+        chosenExpiry ?: if (name.isBlank()) {
+            ExpiryDraft()
+        } else {
+            estimateExpiry(name, categoryId, acquiredOn = today, personalExpiryOf(existing, learnedDays))
+        }
 
     fun changeExpiry(today: String, change: (ExpiryDraft) -> ExpiryDraft) = copy(chosenExpiry = change(expiry(today)))
 
@@ -133,7 +138,8 @@ data class InventoryRegistrationDraft(
     fun withPurchaseUnit(draft: PurchaseUnitDraft) = copy(typedPurchaseUnit = draft)
 
     internal fun rename(name: String, items: List<InventoryItem>): InventoryRegistrationDraft {
-        val renamed = copy(name = name).withExisting(items)
+        // 覚えた日数は、記憶を読み終えるまで、前の名前のものを残さない。
+        val renamed = copy(name = name, learnedDays = null).withExisting(items)
         val entry = findIngredientCatalogEntry(name)
 
         if (entry != null) {
@@ -154,7 +160,7 @@ data class InventoryRegistrationDraft(
     }
 
     internal fun withExisting(items: List<InventoryItem>) =
-        copy(existing = if (name.isBlank()) null else items.find { !it.isDish && isSameIngredient(it.name, name) })
+        copy(existing = if (name.isBlank()) null else items.findIngredient(name))
 
     // 重さ・体積は、最後に選んだ方（kg・L）で打てるようにする。
     internal fun withMemory(memory: AmountMemory): InventoryRegistrationDraft {
@@ -168,6 +174,7 @@ data class InventoryRegistrationDraft(
                 conversion
             },
             rememberedPurchaseUnits = memory.purchaseUnits,
+            learnedDays = memory.learnedDays,
         )
     }
 

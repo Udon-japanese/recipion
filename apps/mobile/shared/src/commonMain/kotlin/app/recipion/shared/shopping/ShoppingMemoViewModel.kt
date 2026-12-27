@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.recipion.shared.inventory.InventoryItem
 import app.recipion.shared.inventory.InventoryPurchaseSyncer
 import app.recipion.shared.inventory.InventoryRepository
+import app.recipion.shared.inventory.PersonalExpiry
 import app.recipion.shared.inventory.PurchaseSyncResult
 import app.recipion.shared.itemcategory.preloadItemCategories
 import kotlinx.coroutines.Dispatchers
@@ -352,7 +353,9 @@ class ShoppingMemoViewModel(
                 }
             }
 
-            when (val result = store.confirmPurchase(ownerScope)) {
+            val personalExpiryOf = (ownerScope as? OwnerScope.User)?.let { inventory.personalExpiries(it) } ?: { PersonalExpiry() }
+
+            when (val result = store.confirmPurchase(ownerScope, personalExpiryOf = personalExpiryOf)) {
                 is ConfirmPurchaseResult.MissingConversion -> askAmounts(result.items, cachedInventory())
                 ConfirmPurchaseResult.Confirmed -> syncPurchases()
             }

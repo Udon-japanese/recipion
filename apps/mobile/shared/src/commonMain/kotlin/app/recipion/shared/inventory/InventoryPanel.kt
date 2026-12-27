@@ -18,7 +18,7 @@ import app.recipion.shared.quantity.toggleMeasureUnit
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
 
-// この端末で覚えている、食材の量の打ち方。
+// この端末で覚えている、食材の量の打ち方と期限。
 data class AmountMemory(
     // 単位ごとの、前に打った量（新しい順）。
     val amounts: Map<String, List<Double>> = emptyMap(),
@@ -26,6 +26,8 @@ data class AmountMemory(
     val largerUnits: Map<MeasureKind, Boolean> = emptyMap(),
     // 買い物メモの換算の記憶（新しい順）。
     val purchaseUnits: List<PurchaseUnit> = emptyList(),
+    // 前に入れた期限の、買った日からの日数。
+    val learnedDays: Int? = null,
 ) {
     // 最後に選んだ方の単位にする（g → kg など）。
     fun preferredUnit(unitLabel: String): String {

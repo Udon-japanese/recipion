@@ -5,6 +5,7 @@ import androidx.room.ConstructedBy
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
@@ -103,6 +104,34 @@ data class MeasureUnitPreferenceRow(
     // 1000 倍の単位（kg・L）を選んだか。
     val isLarger: Boolean,
 )
+
+// 入れた期限の、買った日からの日数（この端末だけ）。同じ日数も1件ずつ残す（中央値を求めるため）。
+@Entity(tableName = "learned_expiry", indices = [Index("ownerScope", "ingredientKey")])
+data class LearnedExpiryRow(
+    val ownerScope: String,
+    val ingredientKey: String,
+    val days: Int,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+)
+
+@Dao
+interface LearnedExpiryDao {
+    @Query("SELECT * FROM learned_expiry WHERE ownerScope = :ownerScope")
+    suspend fun entries(ownerScope: String): List<LearnedExpiryRow>
+
+    @Insert
+    suspend fun add(row: LearnedExpiryRow)
+
+    // 新しい limit 件だけを残す。
+    @Query(
+        "DELETE FROM learned_expiry WHERE ownerScope = :ownerScope AND ingredientKey = :ingredientKey AND id NOT IN " +
+            "(SELECT id FROM learned_expiry WHERE ownerScope = :ownerScope AND ingredientKey = :ingredientKey ORDER BY id DESC LIMIT :limit)",
+    )
+    suspend fun trim(ownerScope: String, ingredientKey: String, limit: Int)
+
+    @Query("DELETE FROM learned_expiry WHERE ownerScope = :ownerScope")
+    suspend fun delete(ownerScope: String)
+}
 
 @Dao
 interface AmountMemoryDao {
@@ -229,15 +258,23 @@ interface ShoppingDao {
         InventoryCacheRow::class,
         RememberedAmountRow::class,
         MeasureUnitPreferenceRow::class,
+        LearnedExpiryRow::class,
     ],
-    version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    version = 5,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
+    ],
 )
 @ConstructedBy(LocalDatabaseConstructor::class)
 abstract class LocalDatabase : RoomDatabase() {
     abstract fun shopping(): ShoppingDao
 
     abstract fun amountMemory(): AmountMemoryDao
+
+    abstract fun learnedExpiry(): LearnedExpiryDao
 
     abstract fun inventoryCache(): InventoryCacheDao
 

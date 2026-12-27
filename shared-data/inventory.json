@@ -1,6 +1,7 @@
 {
 	"longLifePantryDays": 90,
 	"maxRememberedAmounts": 3,
+	"learnedExpiry": { "maxEntries": 5, "maxDays": 730 },
 	"unconvertibleAmountMessage": "{from}から{to}に直せませんでした。{to}で打ってください",
 	"trackingModeLabels": { "estimated": "だいたい", "exact": "正確", "presence": "数えない" },
 	"maxStockUnitLabelLength": 10,

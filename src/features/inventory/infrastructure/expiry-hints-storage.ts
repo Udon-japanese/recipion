@@ -4,11 +4,12 @@ import {
 	defineStorageItem,
 	type KeyValueStorage,
 } from "#/local-storage/storage-item";
+import inventoryData from "../../../../shared-data/inventory.json";
 import { daysBetween, type InventoryStorage } from "../domain/inventory-lot";
 
 // 自分の過去の入力から、「買った日から期限まで、何日か」を覚えて、次の目安にする（この端末だけに保存する）。
-// 食材ごとに、直近の5件。冷凍の入力は、冷蔵・常温の目安とは別なので、覚えない。
-const maxHintsPerIngredient = 5;
+// 食材ごとに、直近の maxEntries 件。冷凍の入力は、冷蔵・常温の目安とは別なので、覚えない。
+const { maxEntries, maxDays } = inventoryData.learnedExpiry;
 
 type HintsByKey = Record<string, number[]>;
 
@@ -45,7 +46,7 @@ export const expiryHintsItem = defineStorageItem<HintsByKey>({
 
 /**
  * ユーザーが入力した期限を、覚える。目安（自動入力）は、覚えない（呼び出し側で、入力のときだけ呼ぶ）。
- * 買った日より前の日付や、2年より先の日付は、入力ミスとみなして、覚えない。
+ * 買った日より前の日付や、遠すぎる日付は、入力ミスとみなして、覚えない。
  */
 export function recordExpiryHint(
 	input: {
@@ -62,7 +63,7 @@ export function recordExpiryHint(
 
 	const days = daysBetween(input.acquiredOn, input.expiresOn);
 
-	if (!(days >= 0 && days <= 730)) {
+	if (!(days >= 0 && days <= maxDays)) {
 		return;
 	}
 
@@ -70,7 +71,7 @@ export function recordExpiryHint(
 	const hints = { ...expiryHintsItem.read(storage) };
 	const key = toKey(input.ingredientName);
 
-	hints[key] = [...(hints[key] ?? []), days].slice(-maxHintsPerIngredient);
+	hints[key] = [...(hints[key] ?? []), days].slice(-maxEntries);
 	// 覚えられなくても、画面の操作は続ける（書けない環境では、このタブの間だけ覚える）。
 	expiryHintsItem.write(hints, storage);
 }

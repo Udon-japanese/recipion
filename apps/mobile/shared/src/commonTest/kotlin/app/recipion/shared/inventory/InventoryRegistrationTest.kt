@@ -1,6 +1,7 @@
 package app.recipion.shared.inventory
 
 import app.recipion.shared.config.INVENTORY_REGISTRATION_CASES_JSON
+import app.recipion.shared.ingredient.ingredientMemoryKey
 import app.recipion.shared.quantity.findMeasureUnit
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
@@ -20,6 +21,8 @@ private data class RegistrationCases(val now: String, val cases: List<Case>) {
         val existing: Existing? = null,
         // 買い物メモの換算の記憶（新しい順）。
         val memories: List<PurchaseUnit> = emptyList(),
+        // 前に入れた期限（古い順）。
+        val enteredExpiries: List<EnteredExpiry> = emptyList(),
         val expected: Expected,
     )
 
@@ -31,7 +34,12 @@ private data class RegistrationCases(val now: String, val cases: List<Case>) {
         val categoryId: String,
         // 新しい順。
         val purchaseUnits: List<PurchaseUnit> = emptyList(),
+        val defaultStorage: InventoryStorage? = null,
+        val defaultExpiryKind: ExpiryKind? = null,
     )
+
+    @Serializable
+    data class EnteredExpiry(val name: String, val acquiredOn: String, val expiresOn: String, val storage: InventoryStorage?)
 
     @Serializable
     data class Expected(
@@ -77,14 +85,14 @@ class InventoryRegistrationTest {
 
         for (case in data.cases) {
             val items = listOfNotNull(case.existing).map {
-                InventoryItem("i", it.name, null, it.categoryId, lotsOf(it.purchaseUnits), it.stockUnitCode, it.stockUnitLabel, InventoryTrackingMode.Estimated, null)
+                InventoryItem("i", it.name, null, it.categoryId, lotsOf(it.purchaseUnits), it.stockUnitCode, it.stockUnitLabel, InventoryTrackingMode.Estimated, it.defaultStorage, defaultExpiryKind = it.defaultExpiryKind)
             }
             val draft = case.steps.fold(InventoryRegistrationDraft()) { draft, step ->
                 val (field, value) = step
                 val text = value.orEmpty()
 
                 when (field) {
-                    "name" -> draft.rename(text, items).withMemory(memoryOf(case.preferredUnits[text]).copy(purchaseUnits = case.memories))
+                    "name" -> draft.rename(text, items).withMemory(memoryOf(case.preferredUnits[text]).copy(purchaseUnits = case.memories, learnedDays = learnedDaysOf(case, text)))
                     "quantity" -> draft.copy(quantityText = text)
                     "unit" -> draft.withUnit(draft.unitOptions.first { it.inputLabel == text })
                     "customUnit" -> draft.withCustomUnit(text)
@@ -122,6 +130,12 @@ class InventoryRegistrationTest {
 
     private fun lotsOf(units: List<PurchaseUnit>) =
         units.mapIndexed { index, unit -> InventoryLot("l$index", 1.0, null, null, null, false, "2026-12-0${9 - index}", unit) }.reversed()
+
+    private fun learnedDaysOf(case: RegistrationCases.Case, name: String) = learnedDaysOf(
+        case.enteredExpiries
+            .filter { ingredientMemoryKey(it.name) == ingredientMemoryKey(name) }
+            .mapNotNull { InventoryLotInput(it.acquiredOn, it.expiresOn, null, ExpirySource.Entered, it.storage).daysToLearn() },
+    )
 
     private fun memoryOf(unit: String?) =
         AmountMemory(largerUnits = findMeasureUnit(unit)?.let { mapOf(it.kind to it.isLarger) }.orEmpty())

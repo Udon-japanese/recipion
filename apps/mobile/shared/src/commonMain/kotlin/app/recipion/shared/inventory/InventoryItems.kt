@@ -35,6 +35,8 @@ data class InventoryItem(
     val defaultStorage: InventoryStorage?,
     // 「作った」で入れた、できあがり（作り置き）。同じ名前の材料とは別のもの。
     val isDish: Boolean = false,
+    // ユーザーが決めた、この食材の期限の種類。
+    val defaultExpiryKind: ExpiryKind? = null,
 )
 
 data class InventoryLot(
@@ -96,6 +98,7 @@ private fun WireInventoryListItem.toDomain() = InventoryItem(
     },
     defaultStorage = defaultStorage?.toDomain(),
     isDish = sourceRecipePublicId != null,
+    defaultExpiryKind = defaultExpiryKind?.toDomain(),
 )
 
 private fun WireInventoryLot.toDomain() = InventoryLot(
@@ -103,16 +106,17 @@ private fun WireInventoryLot.toDomain() = InventoryLot(
     quantity = quantity,
     storage = storage?.toDomain(),
     expiresOn = expiresOn,
-    expiryKind = when (expiryKind) {
-        WireExpiryKind.USE_BY -> ExpiryKind.UseBy
-        WireExpiryKind.BEST_BEFORE -> ExpiryKind.BestBefore
-        WireExpiryKind.NONE -> ExpiryKind.None
-        null -> null
-    },
+    expiryKind = expiryKind?.toDomain(),
     isExpiryEstimated = expirySource == WireInventoryLot.ExpirySource.ESTIMATED,
     createdAt = createdAt,
     purchaseUnit = purchaseUnit?.let { PurchaseUnit(it.label, it.quantity, it.quantityUnitLabel) },
 )
+
+private fun WireExpiryKind.toDomain() = when (this) {
+    WireExpiryKind.USE_BY -> ExpiryKind.UseBy
+    WireExpiryKind.BEST_BEFORE -> ExpiryKind.BestBefore
+    WireExpiryKind.NONE -> ExpiryKind.None
+}
 
 private fun WireStorage.toDomain() = when (this) {
     WireStorage.ROOM -> InventoryStorage.Room

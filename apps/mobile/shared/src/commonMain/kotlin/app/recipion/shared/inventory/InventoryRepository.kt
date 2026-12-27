@@ -8,6 +8,7 @@ import app.recipion.shared.ingredient.ingredientMemoryKey
 import app.recipion.shared.ingredient.normalizeIngredientName
 import app.recipion.shared.ingredient.toInputUnitCode
 import app.recipion.shared.localdb.InventoryCacheRow
+import app.recipion.shared.localdb.LearnedExpiryRow
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.MeasureUnitPreferenceRow
 import app.recipion.shared.localdb.RememberedAmountRow
@@ -48,6 +49,7 @@ data class LoadedInventory(
 class InventoryRepository(database: LocalDatabase, private val remote: InventoryRemote) {
     private val dao = database.inventoryCache()
     private val memoryDao = database.amountMemory()
+    private val learnedExpiryDao = database.learnedExpiry()
     private val shoppingMemo = ShoppingMemoStore(database)
 
     // ログアウトで消したあとに、読み込み中だった一覧を書かない。
@@ -100,9 +102,27 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
         decodeInventoryItems(payload)
     }
 
-    // 在庫に追加する。足したあとの一覧は、呼んだ側が読み直す。
+    // 在庫に追加し、入れた期限を覚える。足したあとの一覧は、呼んだ側が読み直す。
     internal suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) = mutex.withLock {
         remote.register(ownerScope, registration)
+        registration.lot.daysToLearn()?.let { days ->
+            val key = ingredientMemoryKey(registration.ingredientName)
+
+            learnedExpiryDao.add(LearnedExpiryRow(ownerScope.key, key, days))
+            learnedExpiryDao.trim(ownerScope.key, key, inventoryData.learnedExpiry.maxEntries)
+        }
+    }
+
+    // 食材ごとの、覚えた日数。
+    private suspend fun learnedDays(ownerScope: OwnerScope.User): Map<String, Int?> =
+        learnedExpiryDao.entries(ownerScope.key).groupBy({ it.ingredientKey }, { it.days }).mapValues { learnedDaysOf(it.value) }
+
+    // 購入の確定で、食材名から、期限の目安に使う決めごとを引く（通信できないときも使えるように、端末の控えで見る）。
+    suspend fun personalExpiries(ownerScope: OwnerScope.User): (String) -> PersonalExpiry {
+        val items = cached(ownerScope)?.items.orEmpty()
+        val learned = learnedDays(ownerScope)
+
+        return { name -> personalExpiryOf(items.findIngredient(name), learned[ingredientMemoryKey(name)]) }
     }
 
     private suspend fun remember(ownerScope: OwnerScope.User, typed: TypedAmount) {
@@ -124,6 +144,7 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
                 .filter { it.nameKey == normalizeIngredientName(ingredientName) }
                 .sortedByDescending { it.usedAt }
                 .mapNotNull { it.inventoryConversion.toPurchaseUnit(it.unitLabel) },
+            learnedDays = learnedDays(ownerScope)[key],
         )
     }
 
@@ -155,5 +176,6 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
         dao.deleteCache(ownerScope.key)
         memoryDao.deleteAmounts(ownerScope.key)
         memoryDao.deleteUnitPreferences(ownerScope.key)
+        learnedExpiryDao.delete(ownerScope.key)
     }
 }

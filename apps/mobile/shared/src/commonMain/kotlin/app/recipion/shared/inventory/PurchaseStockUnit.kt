@@ -3,7 +3,6 @@ package app.recipion.shared.inventory
 import app.recipion.shared.config.shoppingData
 import app.recipion.shared.ingredient.convertToStockQuantity
 import app.recipion.shared.ingredient.findIngredientCatalogEntry
-import app.recipion.shared.ingredient.isSameIngredient
 import app.recipion.shared.shopping.InventoryConversion
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.ShoppingItem
@@ -13,7 +12,7 @@ import app.recipion.shared.shopping.StockUnitCode
 
 // 在庫に量が残っている（量を数える）食材の、在庫の単位。空の在庫は、サーバーが買った単位に変えるので、なし。
 internal fun List<InventoryItem>.stockedUnitOf(ingredientName: String): StockUnit? =
-    find { !it.isDish && isSameIngredient(it.name, ingredientName) }
+    findIngredient(ingredientName)
         ?.takeIf { it.trackingMode != InventoryTrackingMode.Presence && it.totalQuantity > 0 }
         ?.stockUnit
 

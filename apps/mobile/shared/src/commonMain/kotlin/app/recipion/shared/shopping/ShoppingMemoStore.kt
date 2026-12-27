@@ -3,6 +3,7 @@ package app.recipion.shared.shopping
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import app.recipion.shared.config.shoppingData
+import app.recipion.shared.inventory.PersonalExpiry
 import app.recipion.shared.inventory.createInventoryPurchase
 import app.recipion.shared.inventory.toRow
 import app.recipion.shared.localdb.LocalDatabase
@@ -97,7 +98,12 @@ class ShoppingMemoStore(
     }
 
     // チェックしたものを購入済みにし、食材は、在庫へ送る控えを書く（1つのトランザクション。どちらかだけが残らない）。
-    suspend fun confirmPurchase(ownerScope: OwnerScope, now: String = isoTimestampNow()): ConfirmPurchaseResult =
+    // personalExpiryOf は、食材名から、期限の目安に使う決めごとを返す。
+    suspend fun confirmPurchase(
+        ownerScope: OwnerScope,
+        now: String = isoTimestampNow(),
+        personalExpiryOf: (String) -> PersonalExpiry = { PersonalExpiry() },
+    ): ConfirmPurchaseResult =
         write {
             val checked = read(ownerScope).checkedItems()
             val tracked = checked.filter { it.isInventoryTracked }
@@ -105,7 +111,7 @@ class ShoppingMemoStore(
 
             if (missing.isNotEmpty()) return@write ConfirmPurchaseResult.MissingConversion(missing)
 
-            val purchases = tracked.mapNotNull { item -> item.resolvedConversion()?.let { createInventoryPurchase(item, it, now) } }
+            val purchases = tracked.mapNotNull { item -> item.resolvedConversion()?.let { createInventoryPurchase(item, it, now, personalExpiryOf(item.name)) } }
             val purchased = checked.map { item ->
                 item.copy(
                     inventoryConversion = if (item.isInventoryTracked) item.resolvedConversion() else item.inventoryConversion,

@@ -5,8 +5,11 @@ import androidx.room.Room
 import app.recipion.shared.api.ApiException
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.buildLocalDatabase
-import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.InventoryTrackingMode
+import app.recipion.shared.shopping.OwnerScope
+import app.recipion.shared.shopping.ShoppingItem
+import app.recipion.shared.shopping.ShoppingItemStatus
+import app.recipion.shared.shopping.ShoppingMemoStore
 import app.recipion.shared.shopping.StockUnitCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -18,6 +21,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -254,6 +258,35 @@ class InventoryRepositoryTest {
 
         repository.clear(user)
         assertEquals(AmountMemory(), repository.amountMemory(user, "醤油"))
+    }
+
+    // 入れた期限は、食材ごとに新しい5件を覚え、在庫への追加と購入の確定の目安に使う。ほかの人には使わず、ログアウトで消す。
+    @Test
+    fun learnsEnteredExpiries() = runTest {
+        suspend fun enter(name: String, expiresOn: String, source: ExpirySource = ExpirySource.Entered) = repository.register(
+            user,
+            InventoryRegistrationDraft(name = name).toRegistration("t", "2026-12-01").copy(lot = InventoryLotInput("2026-12-01", expiresOn, expirySource = source)),
+        )
+
+        for (day in listOf("02", "02", "02", "02", "02", "11", "11", "11")) enter("たまご", "2026-12-$day")
+        enter("卵", "2026-12-31", ExpirySource.Estimated)
+        assertEquals(10, repository.amountMemory(user, "卵").learnedDays)
+
+        respond = { body.replace(""""defaultStorage":null""", """"defaultStorage":"room"""").replace(""""defaultExpiryKind":null""", """"defaultExpiryKind":"use-by"""") }
+        repository.load(user)
+        val personalExpiryOf = repository.personalExpiries(user)
+        assertEquals(PersonalExpiry(10, ExpiryKind.UseBy, InventoryStorage.Room), personalExpiryOf("たまご"))
+        assertEquals(PersonalExpiry(), personalExpiryOf("玉ねぎ"))
+
+        val store = ShoppingMemoStore(database)
+        store.put(user, listOf(ShoppingItem("s1", "卵", 1.0, "個", null, null, null, null, null, null, ShoppingItemStatus.Checked, 0.0, T, T)))
+        store.confirmPurchase(user, now = T, personalExpiryOf)
+        val lot = Json.decodeFromString<InventoryPurchase>(database.inventoryPurchases().purchases(user.key).single().payload).lot
+        assertEquals(InventoryLotInput("2026-12-27", "2027-01-06", ExpiryKind.UseBy, ExpirySource.Estimated), lot)
+
+        assertNull(repository.amountMemory(OwnerScope.User("u2"), "卵").learnedDays)
+        repository.clear(user)
+        assertEquals(PersonalExpiry(), repository.personalExpiries(user)("卵"))
     }
 
     // 1個＝110g なら、g で打てる。量れない単位になったら、在庫の単位に戻す。チップで入れた量は覚えない。

@@ -104,6 +104,7 @@ internal fun createInventoryPurchase(
     item: ShoppingItem,
     conversion: InventoryConversion,
     now: String,
+    personal: PersonalExpiry = PersonalExpiry(),
     createId: () -> String = ::randomRecordId,
 ): InventoryPurchase =
     InventoryPurchase(
@@ -117,5 +118,5 @@ internal fun createInventoryPurchase(
         stockQuantityPerInputUnit = conversion.stockQuantityPerInputUnit,
         trackingMode = conversion.trackingMode,
         categoryId = item.categoryId,
-        lot = japanDateOf(now).let { today -> estimateExpiry(item.name, item.categoryId, acquiredOn = today).toLot(acquiredOn = today) },
+        lot = japanDateOf(now).let { today -> estimateExpiry(item.name, item.categoryId, acquiredOn = today, personal).toLot(acquiredOn = today) },
     )

@@ -131,6 +131,7 @@ internal data class InventoryData(
     val longLifePantryDays: Int,
     // 「使った」「買い足した」で打った量を、食材と単位ごとに覚える数。
     val maxRememberedAmounts: Int,
+    val learnedExpiry: LearnedExpiryRules,
     val unconvertibleAmountMessage: String,
     // 数え方の呼び方（並びは、選ぶ欄の順）。
     val trackingModeLabels: Map<InventoryTrackingMode, String>,
@@ -140,6 +141,10 @@ internal data class InventoryData(
     val purchaseUnit: PurchaseUnitRules,
     val purchaseSyncMessages: PurchaseSyncMessages,
 ) {
+    // 入れた期限から覚える日数（食材ごとに、直近の maxEntries 件。maxDays より先は、入力ミスとみなす）。
+    @Serializable
+    data class LearnedExpiryRules(val maxEntries: Int, val maxDays: Int)
+
     // commonCountLabels は、カタログにない食材で選べる数え方。
     @Serializable
     data class Registration(val commonCountLabels: List<String>, val errorMessages: RegistrationErrorMessages)

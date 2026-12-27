@@ -19,6 +19,7 @@ import {
 } from "../../domain/inventory-lot";
 import { inventoryUnitCodeSchema } from "../../domain/inventory-unit";
 import { summarizePurchaseUnitDraft } from "../../domain/purchase-unit-draft";
+import { recordExpiryHint } from "../../infrastructure/expiry-hints-storage";
 import {
 	type InventoryRegistration,
 	useInventoryRegistration,
@@ -35,7 +36,16 @@ type SharedCase = {
 		categoryId: string;
 		// 新しい順。
 		purchaseUnits?: InventoryLotPurchaseUnit[];
+		defaultStorage?: string;
+		defaultExpiryKind?: string;
 	};
+	// 前に入れた期限（古い順）。
+	enteredExpiries?: {
+		name: string;
+		acquiredOn: string;
+		expiresOn: string;
+		storage: string | null;
+	}[];
 	// 買い物メモの換算の記憶（新しい順）。
 	memories?: InventoryLotPurchaseUnit[];
 	expected: {
@@ -124,12 +134,31 @@ describe("在庫に追加するときの入力（アプリと共通のデータ�
 			preferredUnits = {},
 			existing,
 			memories = [],
+			enteredExpiries = [],
 			expected,
 		}) => {
 			for (const [name, unit] of Object.entries(preferredUnits)) {
 				rememberMeasureUnit(name, unit ?? "");
 			}
 
+			for (const { name, storage, ...dates } of enteredExpiries) {
+				recordExpiryHint({
+					ingredientName: name,
+					...dates,
+					storage: storage === null ? null : v.parse(storageSchema, storage),
+				});
+			}
+
+			const defaults = {
+				storage: existing?.defaultStorage
+					? v.parse(storageSchema, existing.defaultStorage)
+					: null,
+				expiryKind: existing?.defaultExpiryKind
+					? v.parse(expiryKindSchema, existing.defaultExpiryKind)
+					: null,
+			};
+			const lookupIngredientDefaults = (name: string) =>
+				name === existing?.name ? defaults : null;
 			const existingItem = existing && {
 				...({
 					stockUnitCode: v.parse(
@@ -146,6 +175,7 @@ describe("在庫に追加するときの入力（アプリと共通のデータ�
 				useInventoryRegistration({
 					registerInventoryItem,
 					onRegistered: () => {},
+					lookupIngredientDefaults,
 					purchaseUnitMemory: {
 						candidates: () => memories,
 						remember: async () => {},
