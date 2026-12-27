@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import dayCases from "../../../../shared-data/test-cases/recipe-cook-days.json";
 import dateCases from "../../../../shared-data/test-cases/recipe-dates.json";
 import {
 	describeRecipeDates,
@@ -21,32 +22,18 @@ function entry(id: string, cookedAt: string): RecipeCookEntry {
 	};
 }
 
-describe("groupRecipeCooksByDate", () => {
+describe("groupRecipeCooksByDate・formatCookDate（アプリと共通のデータ）", () => {
 	it("日本時間の日付ごとに、順番を保ってまとめる（UTC の15時が、日付の境目）", () => {
-		const days = groupRecipeCooksByDate([
-			entry("a", "2026-11-05T15:00:00.000Z"),
-			entry("b", "2026-11-05T14:59:59.000Z"),
-			entry("c", "2026-11-05T01:00:00.000Z"),
-			entry("d", "2026-11-03T10:00:00.000Z"),
-		]);
+		const days = groupRecipeCooksByDate(
+			dayCases.entries.map(({ id, cookedAt }) => entry(id, cookedAt)),
+		);
 
 		expect(
-			days.map((day) => [day.date, day.entries.map((item) => item.id)]),
-		).toEqual([
-			["2026-11-06", ["a"]],
-			["2026-11-05", ["b", "c"]],
-			["2026-11-03", ["d"]],
-		]);
-	});
-});
-
-describe("formatCookDate", () => {
-	it.each([
-		["2026-11-05", "2026年11月5日（木）"],
-		["2026-01-01", "2026年1月1日（木）"],
-		["2027-02-28", "2027年2月28日（日）"],
-	])("%s は %s", (date, expected) => {
-		expect(formatCookDate(date)).toBe(expected);
+			days.map((day) => ({
+				label: formatCookDate(day.date),
+				ids: day.entries.map((item) => item.id),
+			})),
+		).toEqual(dayCases.days);
 	});
 });
 

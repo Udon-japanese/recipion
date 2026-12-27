@@ -6,14 +6,10 @@ import app.recipion.shared.api.Loaded
 import app.recipion.shared.config.RECIPE_VIEW_EXAMPLE_JSON
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.buildLocalDatabase
+import app.recipion.shared.runViewModelTest
 import app.recipion.shared.shopping.OwnerScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.io.IOException
@@ -36,10 +32,16 @@ class RecipeRepositoryTest {
     private var respondList: () -> String = { listBody("r1") }
     private var respondView: () -> String = { RECIPE_VIEW_EXAMPLE_JSON }
     private var respondLinked: (List<String>) -> String = { "{}" }
+    private var respondMakeable: () -> String = { "[]" }
+    private var respondCooks: (String?) -> String = { error("使わない") }
     private var respondHouseholdSize: () -> String = { """{"householdSize":null}""" }
     private val repository = RecipeRepository(
         database,
         object : UnusedRecipeRemote() {
+            override suspend fun fetchMakeable(ownerScope: OwnerScope.User) = respondMakeable()
+
+            override suspend fun fetchCooks(ownerScope: OwnerScope.User, cursor: String?) = respondCooks(cursor)
+
             override suspend fun fetchList(ownerScope: OwnerScope.User) = respondList()
 
             override suspend fun fetchHouseholdSize(ownerScope: OwnerScope.User) = respondHouseholdSize()
@@ -128,66 +130,99 @@ class RecipeRepositoryTest {
     }
 
     // うちの人数の量で見せ、「元に戻す」はレシピの量にする。人数を読めなくても、レシピは出す。
-    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun showsRecipeForHousehold() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-
-        try {
-            suspend fun open(): RecipeDetailViewModel = RecipeDetailViewModel(user, "r1", repository).also { viewModel ->
-                viewModel.refresh()
-                viewModel.state.first { !it.isLoading && it.view != null }
-            }
-            fun RecipeDetailViewModel.shown() = state.value.yieldControl?.current
-
-            respondHouseholdSize = { throw ApiException("INTERNAL", 500, "失敗") }
-            assertEquals(4.0, open().shown())
-
-            respondHouseholdSize = { """{"householdSize":3}""" }
-            val viewModel = open()
-            assertEquals(3.0, viewModel.shown())
-
-            viewModel.typeYield("1/2")
-            assertEquals(0.5, viewModel.shown())
-            viewModel.typeYield("0")
-            assertEquals(0.5, viewModel.shown())
-            viewModel.resetYield()
-            assertEquals(4.0, viewModel.shown())
-
-            // 通信できないときも、控えた人数で見せる。一覧を読み直しても、控えは残る。
-            repository.loadList(user)
-            respondHouseholdSize = { throw IOException() }
-            respondView = { throw IOException() }
-            assertEquals(3.0, open().shown())
-        } finally {
-            Dispatchers.resetMain()
+    fun showsRecipeForHousehold() = runViewModelTest {
+        suspend fun open(): RecipeDetailViewModel = RecipeDetailViewModel(user, "r1", repository).tracked().also { viewModel ->
+            viewModel.refresh()
+            viewModel.state.first { !it.isLoading && it.view != null }
         }
+        fun RecipeDetailViewModel.shown() = state.value.yieldControl?.current
+
+        respondHouseholdSize = { throw ApiException("INTERNAL", 500, "失敗") }
+        assertEquals(4.0, open().shown())
+
+        respondHouseholdSize = { """{"householdSize":3}""" }
+        val viewModel = open()
+        assertEquals(3.0, viewModel.shown())
+
+        viewModel.typeYield("1/2")
+        assertEquals(0.5, viewModel.shown())
+        viewModel.typeYield("0")
+        assertEquals(0.5, viewModel.shown())
+        viewModel.resetYield()
+        assertEquals(4.0, viewModel.shown())
+
+        // 通信できないときも、控えた人数で見せる。一覧を読み直しても、控えは残る。
+        repository.loadList(user)
+        respondHouseholdSize = { throw IOException() }
+        respondView = { throw IOException() }
+        assertEquals(3.0, open().shown())
     }
 
     // 読み直してなくなったタグは、絞り込みから外す（一覧が空のままにならない）。
-    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun dropsUnusedTagFilter() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-
-        try {
-            val viewModel = RecipeListViewModel(user, repository)
-            suspend fun refresh(): RecipeListUiState {
-                viewModel.refresh()
-                return viewModel.state.first { !it.isLoading && it.recipes != null }
-            }
-
-            refresh()
-            viewModel.toggleTag(RecipeTagFilter.Personal("晩ご飯"))
-            assertEquals(1, viewModel.state.value.shown.size)
-
-            respondList = { listBody("r1", tag = "ランチ") }
-            val state = refresh()
-
-            assertEquals(emptySet(), state.selectedTags)
-            assertEquals(1, state.shown.size)
-        } finally {
-            Dispatchers.resetMain()
+    fun dropsUnusedTagFilter() = runViewModelTest {
+        val viewModel = RecipeListViewModel(user, repository).tracked()
+        suspend fun refresh(): RecipeListUiState {
+            viewModel.refresh()
+            return viewModel.state.first { !it.isLoading && it.recipes != null }
         }
+
+        refresh()
+        viewModel.toggleTag(RecipeTagFilter.Personal("晩ご飯"))
+        assertEquals(1, viewModel.state.value.shown.size)
+
+        respondList = { listBody("r1", tag = "ランチ") }
+        val state = refresh()
+
+        assertEquals(emptySet(), state.selectedTags)
+        assertEquals(1, state.shown.size)
+    }
+
+    // 「在庫で作れる」：比べ終わるまでと、比べられないときは、作れるか分からないレシピを見せない。
+    @Test
+    fun showsOnlyMakeable() = runViewModelTest {
+        respondList = { listBody("r1", "r2") }
+        respondMakeable = { throw IOException() }
+
+        val viewModel = RecipeListViewModel(user, repository).tracked()
+        viewModel.refresh()
+        viewModel.state.first { it.recipes != null && !it.isLoading }
+        viewModel.setMakeableOnly(true)
+        assertEquals(emptyList(), viewModel.state.value.shown)
+
+        respondMakeable = { """[{"publicId":"r2","label":"冷凍で代用"}]""" }
+        viewModel.refresh()
+
+        val shown = viewModel.state.first { it.shown.isNotEmpty() }.shown
+        assertEquals(listOf("r2" to "冷凍で代用"), shown.map { it.publicId to viewModel.state.value.makeableLabel(it) })
+
+        viewModel.setMakeableOnly(false)
+        assertEquals(2, viewModel.state.value.shown.size)
+    }
+
+    // つくった記録：続きを読んだあとに読み直しても、続きの分は残り、消えた記録は消え、増えた記録は上に出る。
+    @Test
+    fun keepsLoadedCooks() = runViewModelTest {
+        fun page(vararg ids: String, next: String?) = ids.joinToString(",", """{"entries":[""", """],"nextCursor":${next?.let { "\"$it\"" }}}""") {
+            """{"id":"$it","cookedAt":"$T","recipeName":"$it","publicId":null,"yieldText":"2人分","author":null}"""
+        }
+
+        respondCooks = { cursor -> if (cursor == null) page("d", "c", next = "c1") else page("c", "b", next = "c2") }
+
+        val viewModel = RecipeCookLogViewModel(user, repository).tracked()
+        suspend fun ids() = viewModel.state.first { !it.isLoading }.entries?.map { it.id }
+
+        viewModel.refresh()
+        assertEquals(listOf("d", "c"), ids())
+        viewModel.loadMore()
+        assertEquals(listOf("d", "c", "b"), ids())
+
+        respondCooks = { cursor -> if (cursor == null) page("e", "c", next = "c1") else page("a", next = null).also { assertEquals("c2", cursor) } }
+        viewModel.refresh()
+        assertEquals(listOf("e", "c", "b"), ids())
+        viewModel.loadMore()
+        assertEquals(listOf("e", "c", "b", "a"), ids())
+        assertEquals(false, viewModel.state.value.hasMore)
     }
 }

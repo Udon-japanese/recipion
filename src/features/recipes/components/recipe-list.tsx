@@ -5,6 +5,7 @@ import { Field, SearchInput } from "#/components/field/field";
 import { Mascot } from "#/components/mascot/mascot";
 import { Tag } from "#/components/tag/tag";
 import type { RecipeSummary } from "../application/recipe-repository";
+import { standInLabel } from "../domain/can-make-with-stock";
 import {
 	collectOwnRecipeTags,
 	filterOwnRecipes,
@@ -12,6 +13,7 @@ import {
 	type OwnRecipeTagFilter,
 } from "../domain/filter-own-recipes";
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
+import { recipeListMessages } from "../domain/recipe-list-messages";
 import { publicRecipeTagLabel } from "../domain/recipe-tags";
 import { recipeVisibilityLabels } from "../domain/recipe-visibility-label";
 import type { MakeableRecipes } from "../hooks/use-makeable-recipes";
@@ -155,7 +157,7 @@ export function RecipeList({
 								makeableFilter.onActiveChange(!makeableFilter.active)
 							}
 						>
-							在庫で作れる
+							{recipeListMessages.makeableFilter}
 						</Chip>
 					</ChipGroup>
 				) : null}
@@ -179,14 +181,12 @@ export function RecipeList({
 			{isMakeableOnly && makeable?.status === "loading" ? (
 				<output className={styles.empty}>
 					<Mascot size={64} motion="loop" />
-					在庫と比べています...
+					{recipeListMessages.comparing}
 				</output>
 			) : isMakeableOnly && makeable?.status === "error" ? (
 				<div className={styles.empty}>
 					<Mascot size={64} motion="still" />
-					<p className={styles.emptyText}>
-						在庫と比べられませんでした。時間をおいて、もう一度お試しください。
-					</p>
+					<p className={styles.emptyText}>{recipeListMessages.compareFailed}</p>
 				</div>
 			) : shownRecipes.length === 0 ? (
 				<div className={styles.empty}>
@@ -218,7 +218,7 @@ export function RecipeList({
 											</Tag>
 										)}
 										{makeableKinds?.get(recipe.publicId) === "stand-in" ? (
-											<Tag icon="zone-freezer">冷凍で代用</Tag>
+											<Tag icon="zone-freezer">{standInLabel}</Tag>
 										) : null}
 									</>
 								}
@@ -237,14 +237,14 @@ function describeNoMatch(
 	isMakeableOnly: boolean,
 ): string {
 	if (query !== "") {
-		return `「${query}」に合うレシピは見つかりませんでした。`;
+		return recipeListMessages.noQueryMatch.replace("{query}", () => query);
 	}
 
 	if (hasTagFilters && isMakeableOnly) {
-		return "選んだ条件に合うレシピは見つかりませんでした。";
+		return recipeListMessages.noConditionMatch;
 	}
 
 	return isMakeableOnly
-		? "在庫で作れるレシピは見つかりませんでした。"
-		: "選んだタグに合うレシピは見つかりませんでした。";
+		? recipeListMessages.noMakeable
+		: recipeListMessages.noTagMatch;
 }

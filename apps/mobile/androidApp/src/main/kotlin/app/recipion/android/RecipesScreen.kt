@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.recipion.shared.recipe.RecipeCookLogViewModel
 import app.recipion.shared.recipe.RecipeCookViewModel
 import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeListUiState
@@ -40,6 +41,7 @@ import app.recipion.shared.recipe.RecipeShoppingViewModel
 import app.recipion.shared.recipe.RecipeSummary
 import app.recipion.shared.recipe.RecipeVisibility
 import app.recipion.shared.recipe.label
+import app.recipion.shared.recipe.makeableFilterLabel
 import app.recipion.shared.shopping.OwnerScope
 import java.io.Serializable
 
@@ -58,15 +60,26 @@ fun RecipesTab(
     var opened by rememberSaveable { mutableStateOf(emptyList<OpenedRecipe>()) }
     // レシピを見て戻っても、一覧の位置を保つ。
     val listState = rememberLazyListState()
+    var showsCookLog by rememberSaveable { mutableStateOf(false) }
+    val cookLogState = rememberLazyListState()
     // リンク先を見て戻っても、下のレシピのチェックと位置を保つ。
     val screens = rememberSaveableStateHolder()
     val current = opened.lastOrNull()
 
-    if (current == null) {
+    if (current == null && showsCookLog) {
+        BackHandler { showsCookLog = false }
+        RecipeCookLogScreen(
+            viewModel(key = "recipe-cooks:${ownerScope.key}") { RecipeCookLogViewModel(ownerScope, repository) },
+            cookLogState,
+            onOpen = { opened = listOf(OpenedRecipe(it, wantedYield = null)) },
+            onBack = { showsCookLog = false },
+        )
+    } else if (current == null) {
         RecipeListScreen(
             viewModel(key = "recipes:${ownerScope.key}") { RecipeListViewModel(ownerScope, repository) },
             listState,
             onOpen = { opened = listOf(OpenedRecipe(it, wantedYield = null)) },
+            onOpenCookLog = { showsCookLog = true },
             account = account,
         )
     } else {
@@ -104,6 +117,7 @@ private fun RecipeListScreen(
     viewModel: RecipeListViewModel,
     listState: LazyListState,
     onOpen: (publicId: String) -> Unit,
+    onOpenCookLog: () -> Unit,
     account: @Composable () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -144,6 +158,15 @@ private fun RecipeListScreen(
             }
         }
 
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            FilterChip(
+                selected = state.isMakeableOnly,
+                onClick = { viewModel.setMakeableOnly(!state.isMakeableOnly) },
+                label = { Text(makeableFilterLabel) },
+            )
+            TextButton(onClick = onOpenCookLog) { Text("つくった記録") }
+        }
+
         state.cachedAt?.let { CachedNotice("レシピ", it, state.isOffline) }
 
         state.errorMessage?.let {
@@ -156,22 +179,18 @@ private fun RecipeListScreen(
 
 @Composable
 private fun RecipeRows(state: RecipeListUiState, listState: LazyListState, onOpen: (publicId: String) -> Unit) {
-    val recipes = state.recipes ?: return
+    if (state.recipes == null) return
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         items(state.shown, key = { it.publicId }) { recipe ->
-            RecipeRow(recipe, onOpen = { onOpen(recipe.publicId) })
+            RecipeRow(recipe, state.makeableLabel(recipe), onOpen = { onOpen(recipe.publicId) })
             HorizontalDivider()
         }
 
         if (state.shown.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    when {
-                        recipes.isEmpty() -> "レシピはまだありません。"
-                        state.query.isNotBlank() -> "「${state.query.trim()}」に合うレシピは見つかりませんでした。"
-                        else -> "選んだタグに合うレシピは見つかりませんでした。"
-                    },
+                    state.emptyMessage,
                     modifier = Modifier.padding(16.dp),
                 )
             }
@@ -180,13 +199,14 @@ private fun RecipeRows(state: RecipeListUiState, listState: LazyListState, onOpe
 }
 
 @Composable
-private fun RecipeRow(recipe: RecipeSummary, onOpen: () -> Unit) {
+private fun RecipeRow(recipe: RecipeSummary, makeableLabel: String?, onOpen: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(recipe.name)
         Text(
             listOfNotNull(
                 recipe.yieldText.ifEmpty { null },
                 recipe.visibility.takeIf { it != RecipeVisibility.Private }?.label,
+                makeableLabel,
             ).joinToString("・"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

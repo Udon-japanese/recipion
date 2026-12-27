@@ -284,6 +284,11 @@ class RecipionApi(
         override suspend fun cancelCook(recipePublicId: String, sourceId: String): String =
             post("$RECIPES_PATH/cooks/cancel", json.encodeToJsonElement(mapOf("recipePublicId" to recipePublicId, "sourceId" to sourceId)))
 
+        override suspend fun fetchCooks(ownerScope: OwnerScope.User, cursor: String?): String =
+            get("$RECIPES_PATH/cooks", ownerScope, *listOfNotNull(cursor?.let { "cursor" to it }).toTypedArray())
+
+        override suspend fun fetchMakeable(ownerScope: OwnerScope.User): String = get("$RECIPES_PATH/makeable", ownerScope)
+
         override suspend fun fetchCookStats(ownerScope: OwnerScope.User, publicId: String): String =
             get("$RECIPES_PATH/cooks/stats", ownerScope, "publicId" to publicId)
 

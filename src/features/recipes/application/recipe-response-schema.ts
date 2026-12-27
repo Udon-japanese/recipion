@@ -6,7 +6,10 @@ import {
 	duplicateModes,
 	shoppingAmountModes,
 } from "../domain/plan-shopping-from-recipe";
-import type { RecipeCookStats } from "../domain/recipe-cook-log";
+import type {
+	RecipeCookEntry,
+	RecipeCookStats,
+} from "../domain/recipe-cook-log";
 import { recipeEditorDocumentSchema } from "../domain/validate-recipe-editor-document";
 import type { RecipeCookPlan } from "./plan-recipe-cook";
 import type { RecipeShoppingPlan } from "./plan-recipe-shopping";
@@ -155,3 +158,35 @@ export const recipeCookStatsSchema = v.object({
 	count: v.number(),
 	lastCookedAt: v.nullable(v.string()),
 }) satisfies v.GenericSchema<RecipeCookStats>;
+
+// 他の人のレシピの作者。
+export const recipeAuthorSchema = v.object({
+	name: v.string(),
+	handle: v.string(),
+});
+
+// GET /recipes/cooks の応答のうち、アプリが読む欄。
+export const recipeCookEntrySchema = v.object({
+	id: v.string(),
+	cookedAt: v.string(),
+	recipeName: v.string(),
+	publicId: v.nullable(v.string()),
+	yieldText: v.string(),
+	author: v.nullable(recipeAuthorSchema),
+}) satisfies v.GenericSchema<
+	Omit<RecipeCookEntry, "author" | "cover"> & {
+		author: { name: string; handle: string } | null;
+	}
+>;
+
+export const recipeCookPageSchema = v.object({
+	entries: v.array(recipeCookEntrySchema),
+	nextCursor: v.nullable(v.string()),
+});
+
+// GET /recipes/makeable の応答：在庫で作れる自分のレシピ。
+export const makeableRecipeSchema = v.object({
+	publicId: v.string(),
+	// 行に付ける印（「冷凍で代用」）。なければ null。
+	label: v.nullable(v.string()),
+});

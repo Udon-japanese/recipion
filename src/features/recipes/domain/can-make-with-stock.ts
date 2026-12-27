@@ -3,6 +3,9 @@ import type { RecipeShoppingRow } from "./plan-shopping-from-recipe";
 // 在庫で作れるとき、そのしかた。stand-in は、冷凍野菜などの代わりの食材を使えば作れる。
 export type MakeableKind = "stock" | "stand-in";
 
+// stand-in のレシピに付ける印。
+export const standInLabel = "冷凍で代用";
+
 /**
  * 在庫で作れるか（作れなければ null）。判定は、買い物メモへ入れるときと同じ（planShoppingFromRecipe）。
  * - どの材料も、在庫で足りているか、「管理しない」材料なら、作れる。

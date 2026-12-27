@@ -24,6 +24,7 @@ import {
 	maxSearchTerms,
 } from "./public-recipe-search";
 import { recipeLinkRules } from "./recipe-links";
+import { recipeListMessages } from "./recipe-list-messages";
 import { recipeSnapshotSectionLabels } from "./recipe-snapshot";
 import { isPublicRecipeTag, publicRecipeTagLabels } from "./recipe-tags";
 import { recipeVisibilityLabels } from "./recipe-visibility-label";
@@ -66,6 +67,7 @@ describe("アプリと共有するレシピのデータ", () => {
 						duplicateModes: duplicateModeOptions,
 					},
 					cookMessages,
+					listMessages: recipeListMessages,
 					snapshotSectionLabels: recipeSnapshotSectionLabels,
 					yield: recipeYieldRules,
 					scaleWeights: scaleWeightOptions,

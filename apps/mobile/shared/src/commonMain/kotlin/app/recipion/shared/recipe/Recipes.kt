@@ -1,5 +1,7 @@
 package app.recipion.shared.recipe
 
+import app.recipion.shared.api.gen.MakeableRecipe
+import app.recipion.shared.api.gen.RecipeCookPage
 import app.recipion.shared.api.gen.RecipeCookPlan
 import app.recipion.shared.api.gen.RecipeCookStats
 import app.recipion.shared.api.gen.RecipeShoppingPlan
@@ -68,8 +70,11 @@ data class RecipeDates(val createdAt: String, val publishedAt: String?, val upda
         }
 }
 
-internal fun formatRecipeDate(timestamp: String): String {
-    val (year, month, day) = japanDateOf(timestamp).split('-').map { it.toInt() }
+internal fun formatRecipeDate(timestamp: String): String = formatJapaneseDate(japanDateOf(timestamp))
+
+// 日付（YYYY-MM-DD）を「2026年11月5日」にする。
+internal fun formatJapaneseDate(date: String): String {
+    val (year, month, day) = date.split('-').map { it.toInt() }
 
     return "${year}年${month}月${day}日"
 }
@@ -178,6 +183,12 @@ private data class WireHouseholdSize(val householdSize: Double?)
 internal fun decodeHouseholdSize(body: String): Double? = wireJson.decodeFromString<WireHouseholdSize>(body).householdSize
 
 internal fun decodeRecipeCookPlan(body: String): RecipeCookPlan = wireJson.decodeFromString(body)
+
+internal fun decodeRecipeCookPage(body: String): RecipeCookPage = wireJson.decodeFromString(body)
+
+// 公開 ID → 行に付ける印。
+internal fun decodeMakeableRecipes(body: String): Map<String, String?> =
+    wireJson.decodeFromString<List<MakeableRecipe>>(body).associate { it.publicId to it.label }
 
 // 見られないレシピは、null。
 internal fun decodeRecipeCookStats(body: String): RecipeCookStats? = wireJson.decodeFromString(body)

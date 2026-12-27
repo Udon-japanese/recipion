@@ -1,12 +1,12 @@
 import { env } from "cloudflare:workers";
-
 import { eq } from "drizzle-orm";
-
 import { UserFacingError } from "#/errors/user-facing-error";
+import { createIngredientDictionary } from "#/features/ingredients/domain/ingredient-dictionary";
 import { createDrizzleIngredientDictionaryRepository } from "#/features/ingredients/infrastructure/drizzle-ingredient-dictionary-repository";
 import { createDrizzleInventoryRepository } from "#/features/inventory/infrastructure/drizzle-inventory-repository";
 import { user } from "#/integrations/better-auth/auth.sql";
 import type { ResolvedSession } from "#/integrations/better-auth/resolve-session";
+import { findMakeableRecipes } from "../application/find-makeable-recipes";
 import { loadLinkedRecipeTree } from "../application/load-linked-recipe-tree";
 import { planRecipeCookForClient } from "../application/plan-recipe-cook";
 import {
@@ -14,6 +14,7 @@ import {
 	planRecipeShopping,
 } from "../application/plan-recipe-shopping";
 import type { PreparedRecipeForStorage } from "../application/prepare-recipe-for-storage";
+import { standInLabel } from "../domain/can-make-with-stock";
 import {
 	parseRecipeSearchTerms,
 	parseSearchTags,
@@ -54,14 +55,18 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 	const cookLogs = createDrizzleRecipeCookLogRepository(db, userId);
 	const sharing = createDrizzleRecipeSharingRepository(db, userId);
 
+	const loadRecipe = async (id: string) =>
+		(await findViewableRecipe(db, userId, id))?.recipe ?? null;
+	const loadStock = () => createDrizzleInventoryRepository(db, userId).list();
+	const loadDictionaryEntries = () =>
+		createDrizzleIngredientDictionaryRepository(db, userId).list();
+
 	// 材料と在庫を比べるための、レシピ・在庫・自分の食材辞書。
 	async function loadPlanSources(publicId: string) {
-		const loadRecipe = async (id: string) =>
-			(await findViewableRecipe(db, userId, id))?.recipe ?? null;
 		const [recipe, stockItems, dictionaryEntries] = await Promise.all([
 			loadRecipe(publicId),
-			createDrizzleInventoryRepository(db, userId).list(),
-			createDrizzleIngredientDictionaryRepository(db, userId).list(),
+			loadStock(),
+			loadDictionaryEntries(),
 		]);
 
 		if (!recipe) {
@@ -77,10 +82,28 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 		list: () => repository.list(),
 		listIngredientSources: () => repository.listIngredientSources(),
 
-		// 見てよいレシピ（自分のレシピ、全体公開、パスフレーズで開けた限定公開）。存在しない・見てはいけないは、どちらも null。
-		async getViewable(publicId: string) {
-			return (await findViewableRecipe(db, userId, publicId))?.recipe ?? null;
+		// 在庫で作れる自分のレシピ（アプリ用。Web は、同じ判定をブラウザで行う）。
+		async listMakeable() {
+			const [recipes, stockItems, dictionaryEntries] = await Promise.all([
+				repository.listIngredientSources(),
+				loadStock(),
+				loadDictionaryEntries(),
+			]);
+			const kinds = await findMakeableRecipes({
+				recipes,
+				stockItems,
+				loadOtherRecipe: loadRecipe,
+				dictionary: createIngredientDictionary(dictionaryEntries),
+			});
+
+			return [...kinds].map(([publicId, kind]) => ({
+				publicId,
+				label: kind === "stand-in" ? standInLabel : null,
+			}));
 		},
+
+		// 見てよいレシピ（自分のレシピ、全体公開、パスフレーズで開けた限定公開）。存在しない・見てはいけないは、どちらも null。
+		getViewable: loadRecipe,
 
 		// みんなのレシピ（全体公開）の一覧と検索。
 		async searchPublic(input: {

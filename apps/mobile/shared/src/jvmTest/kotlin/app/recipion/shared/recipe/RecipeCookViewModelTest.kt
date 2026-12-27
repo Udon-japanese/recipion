@@ -9,14 +9,9 @@ import app.recipion.shared.inventory.MadeRecipeStocking
 import app.recipion.shared.inventory.UnusedInventoryRemote
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.buildLocalDatabase
+import app.recipion.shared.runViewModelTest
 import app.recipion.shared.shopping.OwnerScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -43,7 +38,6 @@ private val PLAN_JSON = """{"problem":null,"yieldText":"2人分","batches":1,
     "choices":[{"id":"n3","name":"ねぎ","text":"まだ引いていません","options":[{"label":"冷凍ねぎを引く","deduction":${deduction("frozen", 1)}}]}],
     "skipped":[],"stockItems":[${stock("egg", 4)},${stock("onion", 3)},${stock("frozen", 2)}]}"""
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class RecipeCookViewModelTest {
     private val database: LocalDatabase = buildLocalDatabase(Room.inMemoryDatabaseBuilder<LocalDatabase>())
     private val adjustments = mutableListOf<InventoryAdjustment>()
@@ -115,18 +109,10 @@ class RecipeCookViewModelTest {
         settled()
     }
 
-    private fun runWithMain(test: suspend () -> Unit) = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        try {
-            test()
-        } finally {
-            Dispatchers.resetMain()
-        }
-    }
-
     // 失敗しても残りは続け、やり直すと、済んでいないものだけを同じ ID で送る（二重に引かない）。
     @Test
-    fun retriesOnlyUnfinished() = runWithMain {
+    fun retriesOnlyUnfinished() = runViewModelTest {
+        viewModel.tracked()
         unreachable += "egg"
         canStock = false
         cook(putsInStock = true)
@@ -153,7 +139,8 @@ class RecipeCookViewModelTest {
 
     // 元に戻すと、記録も消し、すでに使っていた作り置きを知らせる。
     @Test
-    fun undoesEverything() = runWithMain {
+    fun undoesEverything() = runViewModelTest {
+        viewModel.tracked()
         cook(putsInStock = true)
         viewModel.undo()
         settled()
@@ -168,7 +155,8 @@ class RecipeCookViewModelTest {
 
     // 選ぶまで引かない材料は、選んだ先から引き、失敗したらやり直せる。
     @Test
-    fun choosesAlternative() = runWithMain {
+    fun choosesAlternative() = runViewModelTest {
+        viewModel.tracked()
         cook()
         unreachable += "frozen"
         viewModel.choose(outcome.choices.single(), 0)
@@ -185,7 +173,8 @@ class RecipeCookViewModelTest {
 
     // 量を直すとき：読めない量と在庫を超える量は送らず、換算の単位は在庫の単位にして送る。
     @Test
-    fun correctsQuantity() = runWithMain {
+    fun correctsQuantity() = runViewModelTest {
+        viewModel.tracked()
         cook()
 
         suspend fun submit(text: String, unit: String = "個") {
@@ -210,7 +199,8 @@ class RecipeCookViewModelTest {
 
     // 1行だけ戻しても、全体の「元に戻す」は残る。
     @Test
-    fun returnsRow() = runWithMain {
+    fun returnsRow() = runViewModelTest {
+        viewModel.tracked()
         cook()
         viewModel.returnRow(outcome.deducted.first())
         settled()

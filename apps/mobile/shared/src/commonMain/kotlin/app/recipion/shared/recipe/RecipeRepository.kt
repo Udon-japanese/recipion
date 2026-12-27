@@ -2,6 +2,7 @@ package app.recipion.shared.recipe
 
 import app.recipion.shared.api.Loaded
 import app.recipion.shared.api.loadOrCached
+import app.recipion.shared.api.gen.RecipeCookPage
 import app.recipion.shared.api.gen.RecipeCookPlan
 import app.recipion.shared.api.gen.RecipeCookStats
 import app.recipion.shared.api.gen.RecipeShoppingChoice
@@ -41,6 +42,12 @@ interface RecipeRemote {
 
     // POST /api/v1/recipes/cooks/cancel（同じ）
     suspend fun cancelCook(recipePublicId: String, sourceId: String): String
+
+    // GET /api/v1/recipes/cooks（cursor は、続きを取るとき）
+    suspend fun fetchCooks(ownerScope: OwnerScope.User, cursor: String?): String
+
+    // GET /api/v1/recipes/makeable
+    suspend fun fetchMakeable(ownerScope: OwnerScope.User): String
 
     // GET /api/v1/recipes/cooks/stats
     suspend fun fetchCookStats(ownerScope: OwnerScope.User, publicId: String): String
@@ -172,6 +179,13 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
 
     internal suspend fun cancelCook(recipePublicId: String, sourceId: String): RecipeCookStats? =
         decodeRecipeCookStats(remote.cancelCook(recipePublicId, sourceId))
+
+    internal suspend fun cooks(ownerScope: OwnerScope.User, cursor: String? = null): RecipeCookPage =
+        decodeRecipeCookPage(remote.fetchCooks(ownerScope, cursor))
+
+    // 在庫で作れる自分のレシピ（公開 ID → 行に付ける印）。今の在庫で決めるので、控えない。
+    internal suspend fun makeableRecipes(ownerScope: OwnerScope.User): Map<String, String?> =
+        decodeMakeableRecipes(remote.fetchMakeable(ownerScope))
 
     internal suspend fun cookStats(ownerScope: OwnerScope.User, publicId: String): RecipeCookStats? =
         decodeRecipeCookStats(remote.fetchCookStats(ownerScope, publicId))

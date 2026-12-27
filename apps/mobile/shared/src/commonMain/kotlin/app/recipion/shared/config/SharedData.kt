@@ -298,7 +298,20 @@ internal data class RecipeData(
     val leadingUnits: List<String>,
     val shopping: Shopping,
     val cookMessages: CookMessages,
+    val listMessages: ListMessages,
 ) {
+    // {query} は、使うときに差し込む。
+    @Serializable
+    data class ListMessages(
+        val noQueryMatch: String,
+        val noConditionMatch: String,
+        val noMakeable: String,
+        val noTagMatch: String,
+        val makeableFilter: String,
+        val comparing: String,
+        val compareFailed: String,
+    )
+
     // {…} は、使うときに差し込む。
     @Serializable
     data class CookMessages(

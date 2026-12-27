@@ -1,11 +1,13 @@
 package app.recipion.shared.recipe
 
 import androidx.room.Room
+import app.recipion.shared.ViewModelTestScope
 import app.recipion.shared.inventory.InventoryRegistration
 import app.recipion.shared.inventory.InventoryRepository
 import app.recipion.shared.inventory.UnusedInventoryRemote
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.buildLocalDatabase
+import app.recipion.shared.runViewModelTest
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingMemoStore
 import app.recipion.shared.shopping.ShoppingPushRecord
@@ -13,13 +15,7 @@ import app.recipion.shared.shopping.ShoppingPushResult
 import app.recipion.shared.shopping.ShoppingSyncPage
 import app.recipion.shared.shopping.ShoppingSyncRemote
 import app.recipion.shared.shopping.ShoppingSyncer
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -38,7 +34,6 @@ private val PLAN_JSON =
     """{"notices":[],"problem":null,"rows":[{"id":"n","name":"塩","amountText":null,"sectionTitle":null,"isOutOfStock":true,"notes":[],""" +
         """"choices":[${choice("usual", 1)},${choice("recipe", 2)}]}]}"""
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class RecipeShoppingViewModelTest {
     private val database: LocalDatabase = buildLocalDatabase(Room.inMemoryDatabaseBuilder<LocalDatabase>())
     private val store = ShoppingMemoStore(database)
@@ -85,23 +80,14 @@ class RecipeShoppingViewModelTest {
 
     private suspend fun RecipeShoppingViewModel.settled() = state.first { !it.isLoading && it.busyId == null && (it.plan != null || it.errorMessage != null) }
 
-    private suspend fun open(): RecipeShoppingViewModel = RecipeShoppingViewModel(user, "r1", recipes, inventory, syncer).also {
+    private suspend fun ViewModelTestScope.open(): RecipeShoppingViewModel = RecipeShoppingViewModel(user, "r1", recipes, inventory, syncer).tracked().also {
         it.open(wantedYield = 4.0)
         it.settled()
     }
 
-    private fun runWithMain(test: suspend () -> Unit) = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        try {
-            test()
-        } finally {
-            Dispatchers.resetMain()
-        }
-    }
-
     // 入れたら、メモを読み直した計画に替え、選び方を変えるまで、もう一度は入れられない。量の決め方は、次も同じ。
     @Test
-    fun appliesOnce() = runWithMain {
+    fun appliesOnce() = runViewModelTest {
         val viewModel = open()
 
         viewModel.chooseAmountMode(AmountMode.RECIPE)
@@ -119,7 +105,7 @@ class RecipeShoppingViewModelTest {
 
     // 入れたあとに読み直せなければ、古い計画で二重に入れないよう、計画を捨てる。
     @Test
-    fun dropsStalePlan() = runWithMain {
+    fun dropsStalePlan() = runViewModelTest {
         val viewModel = open()
 
         respondPlan = { throw IOException() }
@@ -136,7 +122,7 @@ class RecipeShoppingViewModelTest {
 
     // 「ある」「管理しない」は、サーバーに書いてから、比べ直す。
     @Test
-    fun changesStockThenReplans() = runWithMain {
+    fun changesStockThenReplans() = runViewModelTest {
         val viewModel = open()
         val row = viewModel.state.value.rows.single()
 

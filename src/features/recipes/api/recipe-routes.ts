@@ -16,6 +16,8 @@ import { recipeShoppingLimits } from "../application/plan-recipe-shopping";
 import { prepareRecipeForStorage } from "../application/prepare-recipe-for-storage";
 import {
 	linkedRecipesSchema,
+	makeableRecipeSchema,
+	recipeCookPageSchema,
 	recipeCookPlanSchema,
 	recipeCookStatsSchema,
 	recipeShoppingPlanSchema,
@@ -269,6 +271,28 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 					200,
 				);
 			})
+			// 在庫で作れる自分のレシピ（一覧の絞り込み）。
+			.get(
+				"/makeable",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"在庫で作れる自分のレシピ",
+							v.array(makeableRecipeSchema),
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate("query", withExpectedUserId({})),
+				async (c) => {
+					const { expectedUserId } = c.req.valid("query");
+
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).listMakeable(),
+						200,
+					);
+				},
+			)
 			// うちの人数（「人分」のレシピを、この人数の量で見る・買い物メモに入れる）。
 			.get(
 				"/household-size",
@@ -569,17 +593,28 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 			// つくったレシピの一覧（新しい順）。
 			.get(
 				"/cooks",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"つくった記録（新しい順）と、続きの取り方",
+							recipeCookPageSchema,
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
 				validate(
 					"query",
-					v.object({
+					withExpectedUserId({
 						cursor: v.optional(v.pipe(v.string(), v.maxLength(100))),
 					}),
 				),
 				async (c) => {
-					const { cursor } = c.req.valid("query");
+					const { expectedUserId, cursor } = c.req.valid("query");
 
 					return c.json(
-						await (await operationsFor(c)).listCooks(cursor ?? null),
+						await (await operationsFor(c, expectedUserId)).listCooks(
+							cursor ?? null,
+						),
 						200,
 					);
 				},

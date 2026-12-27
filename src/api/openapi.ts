@@ -19,9 +19,13 @@ import { inventoryTrackingModeSchema } from "#/features/inventory/domain/invento
 import { itemCategoryIdSchema } from "#/features/item-category/domain/item-category";
 import { profileSchema } from "#/features/profile/domain/profile";
 import {
+	makeableRecipeSchema,
+	recipeAuthorSchema,
 	recipeCookChoiceSchema,
 	recipeCookDeductionSchema,
+	recipeCookEntrySchema,
 	recipeCookOptionSchema,
+	recipeCookPageSchema,
 	recipeCookPlanSchema,
 	recipeCookRowSchema,
 	recipeCookSkippedSchema,
@@ -71,6 +75,10 @@ const openApiDefinitions = {
 	RecipeCookSkipped: recipeCookSkippedSchema,
 	RecipeCookPlan: recipeCookPlanSchema,
 	RecipeCookStats: recipeCookStatsSchema,
+	RecipeAuthor: recipeAuthorSchema,
+	RecipeCookEntry: recipeCookEntrySchema,
+	RecipeCookPage: recipeCookPageSchema,
+	MakeableRecipe: makeableRecipeSchema,
 	RecipeShoppingNote: recipeShoppingNoteSchema,
 	RecipeShoppingChoice: recipeShoppingChoiceSchema,
 	RecipeShoppingPlanRow: recipeShoppingPlanRowSchema,

@@ -1,5 +1,7 @@
 package app.recipion.shared.recipe
 
+import app.recipion.shared.api.gen.RecipeCookEntry
+import app.recipion.shared.config.RECIPE_COOK_DAYS_CASES_JSON
 import app.recipion.shared.config.RECIPE_DATES_CASES_JSON
 import app.recipion.shared.config.RECIPE_LIST_CASES_JSON
 import app.recipion.shared.config.RECIPE_TEXT_CASES_JSON
@@ -9,6 +11,15 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+
+@Serializable
+private data class CookDaysCase(val entries: List<Entry>, val days: List<Day>) {
+    @Serializable
+    data class Entry(val id: String, val cookedAt: String)
+
+    @Serializable
+    data class Day(val label: String, val ids: List<String>)
+}
 
 @Serializable
 private data class ListedRecipe(val name: String, val publicTags: List<String>, val personalTags: List<String>)
@@ -88,6 +99,14 @@ class RecipeSharedDataTest {
         for (case in Json.decodeFromString<List<DatesCase>>(RECIPE_DATES_CASES_JSON)) {
             assertEquals(case.expected.map { "${it.label}：${it.date}" }, case.dates.labels, case.title)
         }
+    }
+
+    @Test
+    fun cookDaysMatchWeb() {
+        val case = Json.decodeFromString<CookDaysCase>(RECIPE_COOK_DAYS_CASES_JSON)
+        val entries = case.entries.map { RecipeCookEntry(it.id, it.cookedAt, it.id, null, "", null) }
+
+        assertEquals(case.days, groupCooksByDay(entries).map { day -> CookDaysCase.Day(day.label, day.entries.map { it.id }) })
     }
 
     // サーバーの契約に合う例を、手で書いた型で読める。
