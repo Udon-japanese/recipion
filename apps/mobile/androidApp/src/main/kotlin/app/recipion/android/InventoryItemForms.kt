@@ -1,15 +1,12 @@
 package app.recipion.android
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -22,8 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.recipion.shared.inventory.InventoryItemForm
@@ -39,33 +34,21 @@ import app.recipion.shared.inventory.unitForm
 // 食材のパネルの「︙」：めったに使わない操作。
 @Composable
 internal fun InventoryItemMenu(panel: InventoryPanel, isReadOnly: Boolean, viewModel: InventoryViewModel) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
     var isDeleting by rememberSaveable { mutableStateOf(false) }
+    val item = panel.item
 
-    @Composable
-    fun Item(label: String, onClick: () -> Unit) = DropdownMenuItem(
-        text = { Text(label) },
-        onClick = {
-            expanded = false
-            onClick()
-        },
-    )
-
-    Box {
-        TextButton(
-            onClick = { expanded = true },
-            enabled = !isReadOnly && !panel.isRunning,
-            modifier = Modifier.semantics { contentDescription = "${panel.title}のその他" },
-        ) { Text("︙") }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Item("名前を変更") { viewModel.showItemForm(panel.item.renameForm()) }
-            Item("カテゴリを変える") { viewModel.showItemForm(panel.item.categoryForm()) }
+    MoreMenu(
+        panel.title,
+        listOfNotNull(
+            "名前を変更" to { viewModel.showItemForm(item.renameForm()) },
+            "カテゴリを変える" to { viewModel.showItemForm(item.categoryForm()) },
             // 数えない食材には、単位がない。
-            if (!panel.isPresence) Item("単位を変える") { viewModel.showItemForm(panel.item.unitForm()) }
-            Item("数え方を変える") { viewModel.showItemForm(panel.item.trackingForm()) }
-            Item("削除") { isDeleting = true }
-        }
-    }
+            if (panel.isPresence) null else "単位を変える" to { viewModel.showItemForm(item.unitForm()) },
+            "数え方を変える" to { viewModel.showItemForm(item.trackingForm()) },
+            "削除" to { isDeleting = true },
+        ),
+        enabled = !isReadOnly && !panel.isRunning,
+    )
 
     if (isDeleting) {
         AlertDialog(

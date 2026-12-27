@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -25,11 +26,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -54,6 +59,8 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
         viewModel.sync()
         onPauseOrDispose {}
     }
+
+    var isPurchasedOpen by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().imePadding()) {
         Row(
@@ -104,6 +111,8 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
                 branches(state.branches)
                 rows(state.items, storeName = { storeNames[it.storeId] })
             }
+
+            purchasedItems(state.purchasedItems, isPurchasedOpen, onToggle = { isPurchasedOpen = !isPurchasedOpen }, viewModel)
         }
 
         if (!state.isLoading && state.items.isEmpty() && state.branches.isEmpty()) {
@@ -117,9 +126,20 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
         }
 
         // 名前を打っている間は、足す欄に場所を空ける。
-        if (state.checkedCount > 0 && !state.canAdd) {
-            Button(onClick = viewModel::startPurchase, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("チェックした${state.checkedCount}件を購入確定")
+        val checked = state.checkedItems
+
+        if (checked.isNotEmpty() && !state.canAdd) {
+            Row(modifier = Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RemoveItemsButton(
+                    label = "削除",
+                    description = "チェックした${checked.size}件を削除",
+                    title = "チェックしたものを削除しますか",
+                    text = "チェックした${checked.size}件を、買い物メモから削除します。在庫には入りません。",
+                    onConfirm = { viewModel.removeItems(checked) },
+                )
+                Button(onClick = viewModel::startPurchase, modifier = Modifier.weight(1f)) {
+                    Text("チェックした${checked.size}件を購入確定")
+                }
             }
         }
 
@@ -212,6 +232,75 @@ private fun DecisionNotice(viewModel: ShoppingMemoViewModel) {
     }
 }
 
+// 購入済みの項目。ふだんはたたんでおく。
+private fun LazyListScope.purchasedItems(
+    items: List<ShoppingItem>,
+    isOpen: Boolean,
+    onToggle: () -> Unit,
+    viewModel: ShoppingMemoViewModel,
+) {
+    if (items.isEmpty()) return
+
+    item(key = "purchased") {
+        Row(modifier = Modifier.fillMaxWidth().padding(end = 8.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${if (isOpen) "▾" else "▸"} 購入済み（${items.size}）",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClick = onToggle)
+                    .clearAndSetSemantics {
+                        contentDescription = "購入済み${items.size}件"
+                        stateDescription = if (isOpen) "開いています" else "閉じています"
+                    }
+                    .padding(16.dp),
+            )
+            RemoveItemsButton(
+                label = "すべて削除",
+                description = "購入済み${items.size}件をすべて削除",
+                title = "購入済みをすべて削除しますか？",
+                text = "購入済みの${items.size}件を買い物メモから削除します。在庫には影響しません。",
+                onConfirm = { viewModel.removeItems(items) },
+            )
+        }
+    }
+
+    if (!isOpen) return
+
+    items(items, key = { it.id }) { item ->
+        Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ShoppingItemText(item, storeName = null, modifier = Modifier.weight(1f))
+            MoreMenu(item.name, listOf("削除" to { viewModel.delete(item.id) }))
+        }
+        HorizontalDivider()
+    }
+}
+
+// 確かめてから、まとめて消すボタン。
+@Composable
+private fun RemoveItemsButton(label: String, description: String, title: String, text: String, onConfirm: () -> Unit) {
+    var isAsking by remember { mutableStateOf(false) }
+
+    TextButton(onClick = { isAsking = true }, modifier = Modifier.semantics { contentDescription = description }) { Text(label) }
+
+    if (isAsking) {
+        AlertDialog(
+            onDismissRequest = { isAsking = false },
+            title = { Text(title) },
+            text = { Text(text) },
+            dismissButton = { TextButton(onClick = { isAsking = false }) { Text("やめる") } },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        isAsking = false
+                        onConfirm()
+                    },
+                ) { Text("削除する") }
+            },
+        )
+    }
+}
+
 @Composable
 private fun ShoppingItemRow(item: ShoppingItem, storeName: String?, viewModel: ShoppingMemoViewModel) {
     val onToggle = { viewModel.toggle(item.id) }
@@ -232,7 +321,7 @@ fun ShoppingItemText(item: ShoppingItem, storeName: String?, modifier: Modifier 
     val converted = convertedAmountLabel(item.quantity, item.inventoryConversion)?.let { "（$it）" }.orEmpty()
 
     Column(modifier = modifier) {
-        Text(item.name, textDecoration = if (item.status == ShoppingItemStatus.Checked) TextDecoration.LineThrough else null)
+        Text(item.name, textDecoration = if (item.status != ShoppingItemStatus.Pending) TextDecoration.LineThrough else null)
         Text(
             listOfNotNull(formatAmountForUnit(item.quantity, item.unitLabel) + converted, storeName).joinToString("・"),
             style = MaterialTheme.typography.bodySmall,
@@ -247,12 +336,13 @@ fun ItemMenu(item: ShoppingItem, viewModel: ShoppingMemoViewModel) {
 }
 
 @Composable
-fun MoreMenu(name: String, actions: List<Pair<String, () -> Unit>>) {
+fun MoreMenu(name: String, actions: List<Pair<String, () -> Unit>>, enabled: Boolean = true) {
     var expanded by remember { mutableStateOf(false) }
 
     Box {
         TextButton(
             onClick = { expanded = true },
+            enabled = enabled,
             modifier = Modifier.semantics { contentDescription = "${name}のその他" },
         ) { Text("︙") }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

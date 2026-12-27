@@ -22,6 +22,17 @@ fun randomRecordId(): String = Uuid.random().toString()
 fun visibleShoppingItems(items: List<ShoppingItem>): List<ShoppingItem> =
     items.filter { it.status != ShoppingItemStatus.Purchased && it.branchId == null }.sortedBy { it.sortOrder }
 
+// 購入済みの項目。一覧とは別に、まとめて出す。
+fun purchasedShoppingItems(items: List<ShoppingItem>): List<ShoppingItem> =
+    items.filter { it.status == ShoppingItemStatus.Purchased }.sortedBy { it.sortOrder }
+
+// 確かめたときの状態（チェック済み・購入済み）のままの項目だけを消す。確かめている間に、ほかの端末で変わったものは残す。
+internal fun removeItemsChange(memo: ShoppingMemoData, confirmed: List<ShoppingItem>): ShoppingMemoChange {
+    val statuses = confirmed.associate { it.id to it.status }
+
+    return ShoppingMemoChange(delete = memo.items.filter { statuses[it.id] == it.status })
+}
+
 // 入力から、一覧の最後に足す項目を作る。errorMessage() が null の入力だけに使う。
 fun createShoppingItem(
     draft: ShoppingItemDraft,

@@ -142,6 +142,22 @@ class ShoppingMemoStoreTest {
         assertEquals("送っている間に", store.read(user).items.single().name)
     }
 
+    // まとめて消すのは、確かめたときと同じ状態の項目だけ。消したことは、サーバーにも送る。
+    @Test
+    fun removesOnlyConfirmedItems() = runTest {
+        val bought = item("bought", status = ShoppingItemStatus.Purchased)
+        val checked = item("checked", status = ShoppingItemStatus.Checked)
+
+        store.put(user, listOf(item("pending"), bought, checked))
+        sync()
+        store.put(user, listOf(checked.copy(status = ShoppingItemStatus.Pending)))
+        sync()
+        store.update(user) { removeItemsChange(it, listOf(bought, checked)) }
+
+        assertEquals(setOf("pending", "checked"), store.read(user).items.map { it.id }.toSet())
+        assertEquals(1, store.countPending(user))
+    }
+
     @Test
     fun deletedRowIsSentAsDeleted() = runTest {
         remote.pages = mutableListOf(ShoppingSyncPage(listOf(item("a").versioned(1)), 1, false))

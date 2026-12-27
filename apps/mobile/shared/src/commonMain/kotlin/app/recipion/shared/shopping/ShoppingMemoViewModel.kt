@@ -24,6 +24,7 @@ data class ShoppingMemoUiState(
     val isLoading: Boolean = true,
     val isGuest: Boolean = true,
     val items: List<ShoppingItem> = emptyList(),
+    val purchasedItems: List<ShoppingItem> = emptyList(),
     val stores: List<ShoppingStore> = emptyList(),
     val isGroupedByStore: Boolean = false,
     // 今いる店（店ごとの表示で選ぶ）。null は、すべての店。
@@ -48,7 +49,7 @@ data class ShoppingMemoUiState(
 ) {
     val canAdd: Boolean get() = addForm.draft.name.isNotBlank()
     val canSort: Boolean get() = items.size >= 2
-    val checkedCount: Int get() = items.count { it.status == ShoppingItemStatus.Checked }
+    val checkedItems: List<ShoppingItem> get() = items.filter { it.status == ShoppingItemStatus.Checked }
     val storeGroups: List<ShoppingStoreGroup> get() = groupShoppingByStore(items, branches, stores, currentStoreId)
 }
 
@@ -107,6 +108,7 @@ class ShoppingMemoViewModel(
                     it.copy(
                         isLoading = false,
                         items = visibleShoppingItems(stored.items),
+                        purchasedItems = purchasedShoppingItems(stored.items),
                         branches = listBranchViews(stored),
                         stores = stored.stores.sortedBy { store -> store.sortOrder },
                         currentStoreId = it.currentStoreId?.takeIf { id -> stored.stores.any { store -> store.id == id } },
@@ -455,6 +457,10 @@ class ShoppingMemoViewModel(
 
     fun delete(id: String) {
         write { store.delete(ownerScope, ShoppingRecordKind.Item, id) }
+    }
+
+    fun removeItems(confirmed: List<ShoppingItem>) {
+        write { store.update(ownerScope) { removeItemsChange(it, confirmed) } }
     }
 
     fun adoptGuest() {
