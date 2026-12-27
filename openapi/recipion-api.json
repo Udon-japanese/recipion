@@ -7159,6 +7159,17 @@
                           },
                           "maxItems": 100
                         },
+                        "notice": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "carried": {
                           "type": "string",
                           "maxLength": 300000
@@ -7175,6 +7186,7 @@
                         "scalable",
                         "personalTags",
                         "linkViews",
+                        "notice",
                         "carried"
                       ]
                     },
@@ -7258,6 +7270,917 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/recipes/draft/fork": {
+      "get": {
+        "operationId": "getApiV1RecipesDraftFork",
+        "responses": {
+          "200": {
+            "description": "もとのレシピの中身を写した下書き（もとにできなければ null）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "publicId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{21,40}$"
+                        },
+                        "revision": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "yieldText": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "sourceUrl": {
+                          "type": "string",
+                          "maxLength": 3000
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "visibility": {
+                          "enum": [
+                            "private",
+                            "unlisted",
+                            "public"
+                          ],
+                          "type": "string",
+                          "default": "private"
+                        },
+                        "stocksWhenMade": {
+                          "type": "boolean"
+                        },
+                        "scalable": {
+                          "type": "boolean"
+                        },
+                        "publicTags": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "main_dish",
+                              "side_dish",
+                              "soup",
+                              "rice_dish",
+                              "noodle",
+                              "bread",
+                              "one_plate",
+                              "salad",
+                              "appetizer",
+                              "snack",
+                              "sweets",
+                              "drink",
+                              "sauce",
+                              "pickles",
+                              "refreshing",
+                              "rich",
+                              "sweet",
+                              "spicy",
+                              "hot_spicy",
+                              "sour",
+                              "salty",
+                              "mild",
+                              "crispy",
+                              "crunchy",
+                              "creamy",
+                              "fluffy",
+                              "chewy",
+                              "quick",
+                              "easy",
+                              "no_cook",
+                              "microwave",
+                              "one_pan",
+                              "make_ahead",
+                              "batch_cooking",
+                              "beginner",
+                              "advanced",
+                              "healthy",
+                              "vegetable_rich",
+                              "budget",
+                              "bento",
+                              "breakfast",
+                              "lunch",
+                              "dinner",
+                              "party",
+                              "hospitality",
+                              "picnic",
+                              "camping",
+                              "kids",
+                              "family",
+                              "late_night",
+                              "grilled",
+                              "fried",
+                              "stir_fried",
+                              "simmered",
+                              "steamed",
+                              "baked",
+                              "boiled",
+                              "raw",
+                              "fermented",
+                              "air_fryer",
+                              "spring",
+                              "summer",
+                              "autumn",
+                              "winter",
+                              "new_year",
+                              "christmas",
+                              "halloween",
+                              "valentines"
+                            ],
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "default": []
+                        },
+                        "personalTags": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          "maxItems": 50
+                        },
+                        "linkViews": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "maxLength": 1000
+                              },
+                              "target": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "publicId": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "maxLength": 1000
+                                      }
+                                    },
+                                    "required": [
+                                      "publicId",
+                                      "name"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "target"
+                            ]
+                          },
+                          "maxItems": 100
+                        },
+                        "notice": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "carried": {
+                          "type": "string",
+                          "maxLength": 300000
+                        }
+                      },
+                      "required": [
+                        "publicId",
+                        "revision",
+                        "name",
+                        "yieldText",
+                        "sourceUrl",
+                        "text",
+                        "stocksWhenMade",
+                        "scalable",
+                        "personalTags",
+                        "linkViews",
+                        "notice",
+                        "carried"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "publicId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "expectedUserId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/recipes/parent-changes": {
+      "get": {
+        "operationId": "getApiV1RecipesParentChanges",
+        "responses": {
+          "200": {
+            "description": "もとのレシピの変更（なければ null）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "lead": {
+                          "type": "string"
+                        },
+                        "compared": {
+                          "type": "string"
+                        },
+                        "sections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "blocks": {
+                                "type": "array",
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "const": "ok"
+                                        },
+                                        "source": {
+                                          "enum": [
+                                            "base",
+                                            "parent",
+                                            "mine"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "lines": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "source",
+                                        "lines"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "const": "conflict"
+                                        },
+                                        "parent": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "mine": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "parent",
+                                        "mine"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "blocks"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "lead",
+                        "compared",
+                        "sections"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "publicId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "expectedUserId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/recipes/parent-changes/apply": {
+      "post": {
+        "operationId": "postApiV1RecipesParentChangesApply",
+        "responses": {
+          "200": {
+            "description": "取り込んだ結果の下書き（比べたあとで変わっていたら null）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "publicId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{21,40}$"
+                        },
+                        "revision": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "yieldText": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "sourceUrl": {
+                          "type": "string",
+                          "maxLength": 3000
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 40000
+                        },
+                        "visibility": {
+                          "enum": [
+                            "private",
+                            "unlisted",
+                            "public"
+                          ],
+                          "type": "string",
+                          "default": "private"
+                        },
+                        "stocksWhenMade": {
+                          "type": "boolean"
+                        },
+                        "scalable": {
+                          "type": "boolean"
+                        },
+                        "publicTags": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "main_dish",
+                              "side_dish",
+                              "soup",
+                              "rice_dish",
+                              "noodle",
+                              "bread",
+                              "one_plate",
+                              "salad",
+                              "appetizer",
+                              "snack",
+                              "sweets",
+                              "drink",
+                              "sauce",
+                              "pickles",
+                              "refreshing",
+                              "rich",
+                              "sweet",
+                              "spicy",
+                              "hot_spicy",
+                              "sour",
+                              "salty",
+                              "mild",
+                              "crispy",
+                              "crunchy",
+                              "creamy",
+                              "fluffy",
+                              "chewy",
+                              "quick",
+                              "easy",
+                              "no_cook",
+                              "microwave",
+                              "one_pan",
+                              "make_ahead",
+                              "batch_cooking",
+                              "beginner",
+                              "advanced",
+                              "healthy",
+                              "vegetable_rich",
+                              "budget",
+                              "bento",
+                              "breakfast",
+                              "lunch",
+                              "dinner",
+                              "party",
+                              "hospitality",
+                              "picnic",
+                              "camping",
+                              "kids",
+                              "family",
+                              "late_night",
+                              "grilled",
+                              "fried",
+                              "stir_fried",
+                              "simmered",
+                              "steamed",
+                              "baked",
+                              "boiled",
+                              "raw",
+                              "fermented",
+                              "air_fryer",
+                              "spring",
+                              "summer",
+                              "autumn",
+                              "winter",
+                              "new_year",
+                              "christmas",
+                              "halloween",
+                              "valentines"
+                            ],
+                            "type": "string"
+                          },
+                          "maxItems": 50,
+                          "default": []
+                        },
+                        "personalTags": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          "maxItems": 50
+                        },
+                        "linkViews": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "maxLength": 1000
+                              },
+                              "target": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "publicId": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "maxLength": 1000
+                                      }
+                                    },
+                                    "required": [
+                                      "publicId",
+                                      "name"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "target"
+                            ]
+                          },
+                          "maxItems": 100
+                        },
+                        "notice": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "carried": {
+                          "type": "string",
+                          "maxLength": 300000
+                        }
+                      },
+                      "required": [
+                        "publicId",
+                        "revision",
+                        "name",
+                        "yieldText",
+                        "sourceUrl",
+                        "text",
+                        "stocksWhenMade",
+                        "scalable",
+                        "personalTags",
+                        "linkViews",
+                        "notice",
+                        "carried"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "publicId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "compared": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "parent",
+                          "mine",
+                          "both"
+                        ],
+                        "type": "string"
+                      },
+                      "maxItems": 500
+                    },
+                    "maxItems": 10
+                  },
+                  "expectedUserId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "publicId",
+                  "compared",
+                  "choices"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/parent-changes/dismiss": {
+      "post": {
+        "operationId": "postApiV1RecipesParentChangesDismiss",
+        "responses": {
+          "200": {
+            "description": "取り込まないことにしたか（比べたあとで変わっていたら false）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dismissed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "dismissed"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "publicId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "compared": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "expectedUserId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "publicId",
+                  "compared"
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/recipes/draft/check": {
@@ -8055,6 +8978,17 @@
                         },
                         "maxItems": 100
                       },
+                      "notice": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "carried": {
                         "type": "string",
                         "maxLength": 300000
@@ -8071,6 +9005,7 @@
                       "scalable",
                       "personalTags",
                       "linkViews",
+                      "notice",
                       "carried"
                     ]
                   },
@@ -8125,7 +9060,7 @@
         "operationId": "postApiV1RecipesDraftSave",
         "responses": {
           "200": {
-            "description": "保存したか（ほかの画面で先に保存されていれば、保存せずに changed-elsewhere）",
+            "description": "保存したか（保存していなければ、その理由：changed-elsewhere は、ほかの画面で先に保存されていた。parent-changed は、取り込んだもとのレシピが、また変わっていた）",
             "content": {
               "application/json": {
                 "schema": {
@@ -8134,7 +9069,8 @@
                     "result": {
                       "enum": [
                         "saved",
-                        "changed-elsewhere"
+                        "changed-elsewhere",
+                        "parent-changed"
                       ],
                       "type": "string"
                     }
@@ -8400,6 +9336,17 @@
                         },
                         "maxItems": 100
                       },
+                      "notice": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "carried": {
                         "type": "string",
                         "maxLength": 300000
@@ -8416,6 +9363,7 @@
                       "scalable",
                       "personalTags",
                       "linkViews",
+                      "notice",
                       "carried"
                     ]
                   },

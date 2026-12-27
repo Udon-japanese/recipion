@@ -10,6 +10,11 @@ import {
 	type SectionMerge,
 } from "../domain/merge-recipe-snapshot";
 import {
+	conflictChoiceOptions,
+	describeParentMergeLead,
+	parentMergeMessages,
+} from "../domain/recipe-parent-messages";
+import {
 	type RecipeSnapshotSection,
 	recipeSnapshotSectionLabels,
 } from "../domain/recipe-snapshot";
@@ -29,17 +34,6 @@ type RecipeParentMergeProps = {
 	// 上に出す知らせ（親がまた変わったので、最新の内容で比べ直した、など）。
 	notice?: string | null;
 };
-
-const choiceOptions: readonly { value: ConflictChoice; label: string }[] = [
-	{ value: "parent", label: "もとのレシピの行にする" },
-	{ value: "mine", label: "このレシピの行のままにする" },
-	{ value: "both", label: "両方を残す" },
-];
-
-const sourceLabels = {
-	parent: "もとのレシピの変更",
-	mine: "このレシピで直したところ",
-} as const;
 
 // 親の変更を取り込む画面。変わった部分ごとに、取り込んだ結果を見せ、ぶつかったところだけ選んでもらう。
 export function RecipeParentMerge({
@@ -90,7 +84,7 @@ export function RecipeParentMerge({
 			setErrorMessage(
 				error instanceof Error && error.message
 					? error.message
-					: "うまくいきませんでした。もう一度お試しください",
+					: parentMergeMessages.dismissFailed,
 			);
 			setIsDismissing(false);
 		}
@@ -99,14 +93,14 @@ export function RecipeParentMerge({
 	return (
 		<section className={styles.container} aria-labelledby="parent-merge-title">
 			<h1 className={styles.title} id="parent-merge-title">
-				もとのレシピの変更を取り込む
+				{parentMergeMessages.title}
 			</h1>
 			{notice ? <Note tone="warn">{notice}</Note> : null}
 			<p className={styles.lead}>
-				{`${parentAuthorName ? `${parentAuthorName}さんの` : ""}『${parentName}』で変わったところを、このレシピに当てます。このレシピで直したところは、残します。`}
-				{conflictCount > 0
-					? `両方で変わったところが${conflictCount}か所あります。どちらにするかを選んでください。`
-					: ""}
+				{describeParentMergeLead(
+					{ name: parentName, authorName: parentAuthorName },
+					conflictCount,
+				)}
 			</p>
 
 			{merges.map((merge) => {
@@ -130,7 +124,7 @@ export function RecipeParentMerge({
 										>
 											{block.source === "base" ? null : (
 												<span className={styles.sourceLabel}>
-													{sourceLabels[block.source]}
+													{parentMergeMessages.sources[block.source]}
 												</span>
 											)}
 											{block.lines.map((line, lineIndex) => (
@@ -149,12 +143,18 @@ export function RecipeParentMerge({
 								return (
 									// biome-ignore lint/suspicious/noArrayIndexKey: 取り込みの結果は、この画面のあいだ並びが変わらない。
 									<div className={styles.conflict} key={blockIndex}>
-										<p className={styles.conflictTitle}>両方で変わっています</p>
+										<p className={styles.conflictTitle}>
+											{parentMergeMessages.conflict.title}
+										</p>
 										<div className={styles.sides}>
 											<div>
-												<span className={styles.sourceLabel}>もとのレシピ</span>
+												<span className={styles.sourceLabel}>
+													{parentMergeMessages.conflict.parent}
+												</span>
 												{block.parent.length === 0 ? (
-													<p className={styles.empty}>（消した）</p>
+													<p className={styles.empty}>
+														{parentMergeMessages.conflict.removed}
+													</p>
 												) : (
 													block.parent.map((line, lineIndex) => (
 														// biome-ignore lint/suspicious/noArrayIndexKey: 同じ文字の行もあるので、位置で区別する。
@@ -165,9 +165,13 @@ export function RecipeParentMerge({
 												)}
 											</div>
 											<div>
-												<span className={styles.sourceLabel}>このレシピ</span>
+												<span className={styles.sourceLabel}>
+													{parentMergeMessages.conflict.mine}
+												</span>
 												{block.mine.length === 0 ? (
-													<p className={styles.empty}>（消した）</p>
+													<p className={styles.empty}>
+														{parentMergeMessages.conflict.removed}
+													</p>
 												) : (
 													block.mine.map((line, lineIndex) => (
 														// biome-ignore lint/suspicious/noArrayIndexKey: 同じ文字の行もあるので、位置で区別する。
@@ -179,9 +183,9 @@ export function RecipeParentMerge({
 											</div>
 										</div>
 										<RadioList<ConflictChoice | "">
-											legend="どちらにしますか"
+											legend={parentMergeMessages.conflict.legend}
 											name={`conflict-${merge.section}-${index}`}
-											options={choiceOptions}
+											options={conflictChoiceOptions}
 											value={choices[merge.section]?.[index] ?? ""}
 											onChange={(value) => {
 												if (value !== "") {
@@ -216,7 +220,7 @@ export function RecipeParentMerge({
 						onOpenEditor(texts);
 					}}
 				>
-					エディタで開く
+					{parentMergeMessages.openEditor}
 				</Button>
 				<Button
 					variant="secondary"
@@ -224,16 +228,14 @@ export function RecipeParentMerge({
 					pendingLabel="記録しています"
 					onClick={() => void handleDismiss()}
 				>
-					今回の変更は取り込まない
+					{parentMergeMessages.dismiss}
 				</Button>
 				<Button variant="secondary" disabled={isDismissing} onClick={onCancel}>
 					やめる
 				</Button>
 			</div>
 			{isReady ? null : (
-				<p className={styles.hint}>
-					両方で変わったところを、すべて選ぶと、エディタで開けます。
-				</p>
+				<p className={styles.hint}>{parentMergeMessages.chooseAll}</p>
 			)}
 		</section>
 	);

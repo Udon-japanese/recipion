@@ -7,9 +7,13 @@ import { IngredientDictionaryScope } from "#/features/ingredients/components/ing
 import { useIngredientDictionaryWithActions } from "#/features/ingredients/hooks/use-ingredient-dictionary";
 import { useOwnerScope } from "#/features/inventory/hooks/use-owner-scope";
 import { RecipeEditor } from "#/features/recipes/components/recipe-editor";
-import { createForkDocument } from "#/features/recipes/domain/create-fork-document";
+import {
+	canForkRecipe,
+	createForkDocument,
+} from "#/features/recipes/domain/create-fork-document";
 import { collectOwnRecipeTags } from "#/features/recipes/domain/filter-own-recipes";
 import { newRecipeYieldText } from "#/features/recipes/domain/household-size";
+import { describeForkNotice } from "#/features/recipes/domain/recipe-parent-messages";
 import * as recipesApi from "#/features/recipes/infrastructure/recipes-api";
 
 type OwnRecipes = Awaited<ReturnType<typeof recipesApi.listRecipes>>;
@@ -51,7 +55,7 @@ function renderOpenLink(publicId: string) {
 	);
 }
 
-// 「このレシピをもとに作る」の親。継承できるのは、自分のレシピと、他の人の全体公開のレシピだけ（サーバーでも確かめる）。
+// 「このレシピをもとに作る」の親（もとにできるかは、サーバーでも確かめる）。
 async function loadForkSource(publicId: string | undefined) {
 	if (publicId === undefined) {
 		return null;
@@ -59,7 +63,7 @@ async function loadForkSource(publicId: string | undefined) {
 
 	const parent = await recipesApi.getRecipe({ publicId }).catch(() => null);
 
-	if (!parent || (parent.author && parent.visibility !== "public")) {
+	if (!parent || !canForkRecipe(parent)) {
 		return { status: "unavailable" as const };
 	}
 
@@ -126,7 +130,7 @@ function NewRecipePage() {
 		<IngredientDictionaryScope dictionary={dictionary} mergeNames={mergeNames}>
 			{fork ? (
 				<Note tone="info">
-					{`${fork.authorName ? `${fork.authorName}さんの` : ""}『${fork.name}』をもとに作っています。保存すると、もとにしたレシピがレシピの画面に表示されます。`}
+					{describeForkNotice(fork.name, fork.authorName)}
 				</Note>
 			) : null}
 			<RecipeEditor

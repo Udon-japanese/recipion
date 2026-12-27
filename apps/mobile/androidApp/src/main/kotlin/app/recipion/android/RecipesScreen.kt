@@ -39,9 +39,11 @@ import app.recipion.shared.recipe.RecipeCookLogViewModel
 import app.recipion.shared.recipe.RecipeCookViewModel
 import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeListUiState
+import app.recipion.shared.recipe.RecipeEditorKind
 import app.recipion.shared.recipe.RecipeEditorViewModel
 import app.recipion.shared.recipe.RecipeListViewModel
 import app.recipion.shared.recipe.RecipeOwnerViewModel
+import app.recipion.shared.recipe.RecipeParentChangesViewModel
 import app.recipion.shared.recipe.RecipeShoppingViewModel
 import app.recipion.shared.recipe.RecipeSummary
 import app.recipion.shared.recipe.RecipeTagFilter
@@ -54,6 +56,20 @@ import java.io.Serializable
 
 // wantedYield は、材料のリンクから開いたときの、要る量（できあがりの数）。passphrase は、限定公開の共有のリンクに入っていたもの。
 private data class OpenedRecipe(val publicId: String, val wantedYield: Double? = null, val passphrase: String? = null) : Serializable
+
+// 開いているエディタ。もとのレシピの変更を取り込むときは、先に比べる画面（isComparing）を出す。
+private data class OpenedEditor(
+    val kind: RecipeEditorKind,
+    val recipeId: String = "",
+    val isComparing: Boolean = false,
+    val isChangedAgain: Boolean = false,
+    val openedAt: Long = 0,
+) : Serializable {
+    companion object {
+        fun compare(recipeId: String, isChangedAgain: Boolean = false) =
+            OpenedEditor(RecipeEditorKind.Merge, recipeId, isComparing = true, isChangedAgain, System.currentTimeMillis())
+    }
+}
 
 private enum class RecipeSource(val label: String) {
     Mine("自分のレシピ"),
@@ -72,8 +88,7 @@ fun RecipesTab(
     var opened by rememberSaveable { mutableStateOf(emptyList<OpenedRecipe>()) }
     // レシピを見て戻っても、一覧の位置を保つ。
     val listState = rememberLazyListState()
-    // 書いているレシピ（空は、新しいレシピ）。
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by rememberSaveable { mutableStateOf<OpenedEditor?>(null) }
     var showsCookLog by rememberSaveable { mutableStateOf(false) }
     val cookLogState = rememberLazyListState()
     var source by rememberSaveable { mutableStateOf(RecipeSource.Mine) }
@@ -85,19 +100,37 @@ fun RecipesTab(
     val current = opened.lastOrNull()
 
     editing?.let { target ->
-        val publicId = target.ifEmpty { null }
         val ownTags by own.state.collectAsStateWithLifecycle()
 
-        RecipeEditorScreen(
-            viewModel(key = "recipe-editor:${ownerScope.key}:$target") { RecipeEditorViewModel(ownerScope, publicId, repository) },
-            isNew = publicId == null,
-            personalTagSuggestions = ownTags.tags.filterIsInstance<RecipeTagFilter.Personal>().map { it.label },
-            onClose = { editing = null },
-            onSaved = {
-                editing = null
-                if (publicId == null) opened = listOf(OpenedRecipe(it))
-            },
-        )
+        if (target.isComparing) {
+            RecipeParentChangesScreen(
+                // 開くたびに、いまの内容で比べ直す。
+                viewModel(key = "recipe-parent-changes:${ownerScope.key}:${target.recipeId}:${target.openedAt}") {
+                    RecipeParentChangesViewModel(ownerScope, target.recipeId, repository)
+                },
+                isChangedAgain = target.isChangedAgain,
+                onOpenEditor = { editing = OpenedEditor(RecipeEditorKind.Merge, target.recipeId) },
+                onClose = { editing = null },
+            )
+        } else {
+            RecipeEditorScreen(
+                viewModel(key = "recipe-editor:${ownerScope.key}:${target.kind}:${target.recipeId}") {
+                    RecipeEditorViewModel(ownerScope, target.kind, target.recipeId, repository)
+                },
+                kind = target.kind,
+                personalTagSuggestions = ownTags.tags.filterIsInstance<RecipeTagFilter.Personal>().map { it.label },
+                onClose = { editing = null },
+                onSaved = {
+                    editing = null
+                    when (target.kind) {
+                        RecipeEditorKind.New -> opened = listOf(OpenedRecipe(it))
+                        RecipeEditorKind.Fork -> opened = opened + OpenedRecipe(it)
+                        RecipeEditorKind.Edit, RecipeEditorKind.Merge -> Unit
+                    }
+                },
+                onParentChanged = { editing = OpenedEditor.compare(target.recipeId, isChangedAgain = true) },
+            )
+        }
         return
     }
 
@@ -132,7 +165,7 @@ fun RecipesTab(
                     own,
                     listState,
                     onOpen = { opened = listOf(OpenedRecipe(it)) },
-                    onCreate = { editing = "" },
+                    onCreate = { editing = OpenedEditor(RecipeEditorKind.New) },
                     onOpenCookLog = { showsCookLog = true },
                 )
                 RecipeSource.Public -> PublicRecipes(
@@ -169,7 +202,9 @@ fun RecipesTab(
                 onOpen = { publicId, wantedYield ->
                     if (publicId != current.publicId) opened = opened + OpenedRecipe(publicId, wantedYield)
                 },
-                onEdit = { editing = current.publicId },
+                onEdit = { editing = OpenedEditor(RecipeEditorKind.Edit, current.publicId) },
+                onFork = { editing = OpenedEditor(RecipeEditorKind.Fork, current.publicId) },
+                onCompareWithParent = { editing = OpenedEditor.compare(current.publicId) },
                 onBack = ::goBack,
             )
         }

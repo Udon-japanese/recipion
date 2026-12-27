@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createTestApiApp } from "#/api/testing/create-test-api-app";
 import { UserFacingError } from "#/errors/user-facing-error";
+import { openRecipeDraft } from "../application/recipe-draft";
 import { createRecipeEditorDocument } from "../domain/recipe-editor-document";
 import { RECIPE_CHANGED_ELSEWHERE_MESSAGE } from "../domain/recipe-revision";
 import {
@@ -54,6 +55,10 @@ function createOperations(
 		parentMergeSource: vi.fn(async () => null),
 		dismissParentChanges: vi.fn(async () => ({ dismissed: true as const })),
 		openDraft: vi.fn(async () => null),
+		openForkDraft: vi.fn(async () => null),
+		getParentChanges: vi.fn(async () => null),
+		applyParentChanges: vi.fn(async () => null),
+		dismissComparedChanges: vi.fn(async () => true),
 		create: vi.fn(async () => ({ id: "id-1", publicId: "new-1" })),
 		update: vi.fn(async () => ({ publicId: "recipe-1", revision: "r2" })),
 		delete: vi.fn(async () => ({ deleted: true as const })),
@@ -222,6 +227,7 @@ describe("レシピの API", () => {
 				publicTags: [],
 				personalTags: [],
 				linkViews: [],
+				notice: null,
 				carried: "",
 			},
 			overwrite: input.overwrite ?? false,
@@ -244,6 +250,43 @@ describe("レシピの API", () => {
 				}),
 			);
 		}
+	});
+
+	// もとにしたレシピとのつながりは、下書きの carried に入って、アプリを往復する。
+	it("下書きの保存（もとに作る・もとのレシピの変更の取り込み）", async () => {
+		const publicId = "A".repeat(21);
+		const recipe = { ...createDocument(), publicId, linkViews: [] };
+		const parentSnapshot = createRecipeSnapshot(createDocument());
+		const { app, operations } = createApp({
+			operations: createOperations({
+				update: vi.fn(async () => {
+					throw new UserFacingError(PARENT_CHANGED_AGAIN_MESSAGE, {
+						code: "CONFLICT",
+					});
+				}),
+			}),
+		});
+		const forked = await post(app, "/draft/save", {
+			draft: openRecipeDraft(recipe, null, {
+				parent: { parentPublicId: "parent-1", parentSnapshot: null },
+			}),
+			overwrite: false,
+		});
+		const merged = await post(app, "/draft/save", {
+			draft: openRecipeDraft(recipe, "r1", {
+				parent: { parentPublicId: null, parentSnapshot },
+			}),
+			overwrite: false,
+		});
+
+		expect(await forked.json()).toEqual({ result: "saved" });
+		expect(operations.fork).toHaveBeenCalledWith(
+			expect.objectContaining({ parentPublicId: "parent-1", publicId }),
+		);
+		expect(await merged.json()).toEqual({ result: "parent-changed" });
+		expect(operations.update).toHaveBeenCalledWith(
+			expect.objectContaining({ expectedRevision: "r1", parentSnapshot }),
+		);
 	});
 
 	it("作成：文書を確かめ、保存の形にしてから渡す", async () => {

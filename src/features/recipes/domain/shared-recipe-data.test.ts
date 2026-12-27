@@ -29,6 +29,10 @@ import { recipeEditorMessages } from "./recipe-editor-messages";
 import { recipeLinkRules } from "./recipe-links";
 import { recipeListMessages } from "./recipe-list-messages";
 import { recipeOwnerMessages } from "./recipe-owner-messages";
+import {
+	conflictChoiceOptions,
+	parentMergeMessages,
+} from "./recipe-parent-messages";
 import { recipeSnapshotSectionLabels } from "./recipe-snapshot";
 import {
 	isPublicRecipeTag,
@@ -96,6 +100,10 @@ describe("アプリと共有するレシピのデータ", () => {
 						},
 						personalTagMessages,
 						messages: recipeEditorMessages,
+					},
+					parentMerge: {
+						choices: conflictChoiceOptions,
+						messages: parentMergeMessages,
 					},
 					listMessages: recipeListMessages,
 					snapshotSectionLabels: recipeSnapshotSectionLabels,

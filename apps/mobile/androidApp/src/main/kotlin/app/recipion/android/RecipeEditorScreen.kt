@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.recipion.shared.recipe.RecipeDraft
+import app.recipion.shared.recipe.RecipeEditorKind
 import app.recipion.shared.recipe.RecipeEditorUiState
 import app.recipion.shared.recipe.RecipeEditorViewModel
 import app.recipion.shared.recipe.RecipeSaveConfirmation
@@ -49,16 +50,22 @@ private enum class EditorPane(val label: String) {
 @Composable
 internal fun RecipeEditorScreen(
     viewModel: RecipeEditorViewModel,
-    isNew: Boolean,
+    kind: RecipeEditorKind,
     personalTagSuggestions: List<String>,
     onClose: () -> Unit,
     onSaved: (publicId: String) -> Unit,
+    onParentChanged: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     var pane by rememberSaveable { mutableStateOf(EditorPane.Write) }
 
-    BackHandler(onBack = onClose)
+    fun close() {
+        onClose()
+        viewModel.close()
+    }
+
+    BackHandler(onBack = ::close)
     LaunchedEffect(viewModel) { viewModel.start() }
     LaunchedEffect(state.savedPublicId) {
         state.savedPublicId?.let {
@@ -67,13 +74,20 @@ internal fun RecipeEditorScreen(
         }
     }
 
+    LaunchedEffect(state.isParentChanged) {
+        if (state.isParentChanged) {
+            onParentChanged()
+            viewModel.reset()
+        }
+    }
+
     SaveConfirmation(state, viewModel)
 
     Column(modifier = Modifier.fillMaxSize().imePadding()) {
         Row(modifier = Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onClose) { Text("← 戻る") }
+            TextButton(onClick = ::close) { Text("← 戻る") }
             Text(
-                if (isNew) "レシピを登録" else "レシピを編集",
+                if (kind == RecipeEditorKind.New || kind == RecipeEditorKind.Fork) "レシピを登録" else "レシピを編集",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
@@ -156,6 +170,7 @@ private fun WritePane(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        draft.notice?.let { Text(it) }
         if (state.isResumed) ResumedNotice(isEnabled = !state.isWorking, onDiscard = viewModel::startOver)
 
         HeldTextField(draft.name, { name -> viewModel.edit { it.copy(name = name) } }, "レシピ名", fieldModifier, key)

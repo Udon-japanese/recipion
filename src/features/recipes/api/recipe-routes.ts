@@ -22,6 +22,11 @@ import {
 	saveRecipeDraftInputSchema,
 } from "../application/recipe-draft";
 import {
+	applyParentChangesInputSchema,
+	dismissComparedChangesInputSchema,
+	parentChangesSchema,
+} from "../application/recipe-parent-changes";
+import {
 	checkedRecipeDraftSchema,
 	linkedRecipesSchema,
 	makeableRecipeSchema,
@@ -37,7 +42,10 @@ import { maxHouseholdSize, minHouseholdSize } from "../domain/household-size";
 import { linkedRecipeRules } from "../domain/link-ingredient-needs";
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
 import { isRecipeChangedElsewhereError } from "../domain/recipe-revision";
-import { recipeSnapshotSchema } from "../domain/recipe-snapshot";
+import {
+	isParentChangedAgainError,
+	recipeSnapshotSchema,
+} from "../domain/recipe-snapshot";
 import { maxRecipeYieldLength, maxWantedYield } from "../domain/recipe-yield";
 import {
 	INVALID_RECIPE_DOCUMENT_MESSAGE,
@@ -584,6 +592,99 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 					);
 				},
 			)
+			// 「このレシピをもとに作る」。
+			.get(
+				"/draft/fork",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"もとのレシピの中身を写した下書き（もとにできなければ null）",
+							v.nullable(recipeDraftSchema),
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate("query", withExpectedUserId({ publicId: publicIdSchema })),
+				async (c) => {
+					const { publicId, expectedUserId } = c.req.valid("query");
+
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).openForkDraft(
+							publicId,
+						),
+						200,
+					);
+				},
+			)
+			// もとのレシピの変更を取り込む（recipe-parent-changes.ts）。
+			.get(
+				"/parent-changes",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"もとのレシピの変更（なければ null）",
+							v.nullable(parentChangesSchema),
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate("query", withExpectedUserId({ publicId: publicIdSchema })),
+				async (c) => {
+					const { publicId, expectedUserId } = c.req.valid("query");
+
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).getParentChanges(
+							publicId,
+						),
+						200,
+					);
+				},
+			)
+			.post(
+				"/parent-changes/apply",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"取り込んだ結果の下書き（比べたあとで変わっていたら null）",
+							v.nullable(recipeDraftSchema),
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate("json", applyParentChangesInputSchema),
+				async (c) => {
+					const { expectedUserId, ...input } = c.req.valid("json");
+
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).applyParentChanges(
+							input,
+						),
+						200,
+					);
+				},
+			)
+			.post(
+				"/parent-changes/dismiss",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"取り込まないことにしたか（比べたあとで変わっていたら false）",
+							v.object({ dismissed: v.boolean() }),
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate("json", dismissComparedChangesInputSchema),
+				async (c) => {
+					const { expectedUserId, ...input } = c.req.valid("json");
+					const operations = await operationsFor(c, expectedUserId);
+
+					return c.json(
+						{ dismissed: await operations.dismissComparedChanges(input) },
+						200,
+					);
+				},
+			)
 			.post(
 				"/draft/check",
 				describeRoute({
@@ -610,8 +711,14 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 				describeRoute({
 					responses: {
 						200: jsonResponse(
-							"保存したか（ほかの画面で先に保存されていれば、保存せずに changed-elsewhere）",
-							v.object({ result: v.picklist(["saved", "changed-elsewhere"]) }),
+							"保存したか（保存していなければ、その理由：changed-elsewhere は、ほかの画面で先に保存されていた。parent-changed は、取り込んだもとのレシピが、また変わっていた）",
+							v.object({
+								result: v.picklist([
+									"saved",
+									"changed-elsewhere",
+									"parent-changed",
+								]),
+							}),
 						),
 						...errorResponses(...sessionErrorStatuses, 404, 409),
 					},
@@ -624,12 +731,21 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 				async (c) => {
 					const { draft, overwrite, expectedUserId } = c.req.valid("json");
 					const operations = await operationsFor(c, expectedUserId);
-					const recipe = toStorage(readRecipeDraft(draft));
+					const { document, parent } = readRecipeDraft(draft);
+					const recipe = toStorage(document);
 					const { publicId, revision } = draft;
 
 					// 新規登録の送り直し（前の保存は済んだが、応答が届かなかった）は、できているレシピに書く。
 					if (revision === null && !(await operations.getOwn(publicId))) {
-						await operations.create(recipe, publicId);
+						if (parent.parentPublicId === null) {
+							await operations.create(recipe, publicId);
+						} else {
+							await operations.fork({
+								parentPublicId: parent.parentPublicId,
+								recipe,
+								publicId,
+							});
+						}
 
 						return c.json({ result: "saved" as const }, 200);
 					}
@@ -639,10 +755,17 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 							publicId,
 							recipe,
 							expectedRevision: overwrite ? null : revision,
+							...(parent.parentSnapshot
+								? { parentSnapshot: parent.parentSnapshot }
+								: {}),
 						});
 					} catch (error) {
 						if (isRecipeChangedElsewhereError(error)) {
 							return c.json({ result: "changed-elsewhere" as const }, 200);
+						}
+
+						if (isParentChangedAgainError(error)) {
+							return c.json({ result: "parent-changed" as const }, 200);
 						}
 
 						throw error;

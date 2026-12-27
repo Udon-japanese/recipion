@@ -34,6 +34,7 @@ const newDraft: RecipeDraft = {
 	publicTags: [],
 	personalTags: [],
 	linkViews: [],
+	notice: null,
 	carried: "",
 };
 
@@ -82,7 +83,7 @@ function createSavedDraft() {
 describe("アプリのレシピの下書き", () => {
 	it("開いて、そのまま保存すると、中身が変わらない（Web での手直し・増減のしかたも残る）", () => {
 		const { recipe, draft } = createSavedDraft();
-		const saved = readRecipeDraft(draft);
+		const { document: saved } = readRecipeDraft(draft);
 
 		expect(saved.ingredients).toEqual(recipe.ingredients);
 		expect(saved.links).toEqual(recipe.links);
@@ -112,7 +113,7 @@ describe("アプリのレシピの下書き", () => {
 			{ ...newDraft, carried: converted.carried },
 			{ nodeId: chicken.id, weight: 0 },
 		);
-		const saved = readRecipeDraft({
+		const { document: saved } = readRecipeDraft({
 			...newDraft,
 			text: newDraft.text.replace("大さじ2", "大さじ2\n砂糖 小さじ1"),
 			carried: weighted.carried,

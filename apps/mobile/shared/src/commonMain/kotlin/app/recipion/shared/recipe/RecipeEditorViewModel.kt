@@ -35,6 +35,8 @@ data class RecipeEditorUiState(
     val confirmation: RecipeSaveConfirmation? = null,
     val errorMessage: String? = null,
     val savedPublicId: String? = null,
+    // 取り込んだもとのレシピが、また変わっていた（比べ直す）。
+    val isParentChanged: Boolean = false,
 ) {
     val draft: RecipeDraft? get() = stored?.draft
 
@@ -44,10 +46,11 @@ data class RecipeEditorUiState(
     val isWorking: Boolean get() = isLoading || isChecking || isSaving
 }
 
-// レシピを書く・直す。publicId が null なら、新しいレシピ。
+// レシピを書く・直す。
 class RecipeEditorViewModel(
     private val ownerScope: OwnerScope.User,
-    private val publicId: String?,
+    private val kind: RecipeEditorKind,
+    private val recipeId: String,
     private val repository: RecipeRepository,
     private val createPublicId: () -> String = ::createRecipePublicId,
 ) : ViewModel() {
@@ -55,7 +58,11 @@ class RecipeEditorViewModel(
 
     val state: StateFlow<RecipeEditorUiState> = mutableState.asStateFlow()
 
+    private val name = draftName(kind, recipeId)
+
     private var keeping: Job? = null
+
+    private var hasEdits = false
 
     // 画面を開いたとき。書きかけがあれば、その続きから。
     fun start() {
@@ -63,9 +70,9 @@ class RecipeEditorViewModel(
 
         mutableState.value = RecipeEditorUiState(isLoading = true)
         viewModelScope.launch {
-            val kept = repository.keptDraft(ownerScope, publicId)
+            val kept = repository.keptDraft(ownerScope, name)
 
-            if (kept == null) load() else show(kept, isResumed = true)
+            if (kept == null) load() else show(kept, isResumed = kind != RecipeEditorKind.Merge)
         }
     }
 
@@ -76,21 +83,24 @@ class RecipeEditorViewModel(
         keeping?.cancel()
         mutableState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            repository.discardDraft(ownerScope, publicId)
+            repository.discardDraft(ownerScope, name)
             load()
         }
     }
 
     private suspend fun load() {
         try {
-            val stored = if (publicId == null) {
-                StoredRecipeDraft(
+            val stored = when (kind) {
+                RecipeEditorKind.New -> StoredRecipeDraft(
                     newRecipeDraft(repository.cachedHouseholdSize(ownerScope)?.value, createPublicId()),
                     savedVisibility = RecipeVisibility.Private,
                     isYieldTouched = false,
                 )
-            } else {
-                repository.openDraft(ownerScope, publicId)?.let { StoredRecipeDraft(it, savedVisibility = it.visibility, isYieldTouched = true) }
+                RecipeEditorKind.Edit -> repository.openDraft(ownerScope, recipeId)
+                    ?.let { StoredRecipeDraft(it, savedVisibility = it.visibility, isYieldTouched = true) }
+                RecipeEditorKind.Fork -> repository.openForkDraft(ownerScope, recipeId, createPublicId())
+                    ?.let { StoredRecipeDraft(it, savedVisibility = RecipeVisibility.Private, isYieldTouched = true) }
+                RecipeEditorKind.Merge -> null
             }
 
             if (stored == null) mutableState.value = RecipeEditorUiState(isMissing = true) else show(stored, isResumed = false)
@@ -100,12 +110,20 @@ class RecipeEditorViewModel(
         }
     }
 
-    private fun show(stored: StoredRecipeDraft, isResumed: Boolean) = mutableState.update {
-        RecipeEditorUiState(stored = stored, replacedCount = it.replacedCount + 1, isResumed = isResumed)
+    private fun show(stored: StoredRecipeDraft, isResumed: Boolean) {
+        hasEdits = isResumed
+        mutableState.update { RecipeEditorUiState(stored = stored, replacedCount = it.replacedCount + 1, isResumed = isResumed) }
     }
 
-    // 画面を閉じて保存し終えたあと、次に開いたときに、初めから読めるようにする。
+    // 画面を閉じたとき。書きかけでなければ、次に開いたときに、最新の内容を読み直す。
+    // 取り込んだ結果は、開くたびに比べ直して作るので、残さない。
+    fun close() {
+        if (!hasEdits || kind == RecipeEditorKind.Merge) reset()
+    }
+
+    // 保存し終えたときなど。次に開いたときに、初めから読む。
     fun reset() {
+        hasEdits = false
         mutableState.update { RecipeEditorUiState(replacedCount = it.replacedCount) }
     }
 
@@ -123,10 +141,11 @@ class RecipeEditorViewModel(
 
     // アプリが終わっても続きから書けるよう、端末に残す。
     private fun keepLater() {
+        hasEdits = true
         keeping?.cancel()
         keeping = viewModelScope.launch {
             delay(KEEP_DELAY)
-            state.value.stored?.let { repository.keepDraft(ownerScope, publicId, it) }
+            state.value.stored?.let { repository.keepDraft(ownerScope, name, it) }
         }
     }
 
@@ -196,12 +215,14 @@ class RecipeEditorViewModel(
 
                 val draft = state.value.draft ?: return@launch
 
-                if (repository.saveDraft(ownerScope, draft, overwrite = confirmed == RecipeSaveConfirmation.Overwrite)) {
-                    keeping?.cancel()
-                    repository.discardDraft(ownerScope, publicId)
-                    mutableState.update { it.copy(savedPublicId = draft.publicId) }
-                } else {
-                    mutableState.update { it.copy(confirmation = RecipeSaveConfirmation.Overwrite) }
+                when (repository.saveDraft(ownerScope, draft, overwrite = confirmed == RecipeSaveConfirmation.Overwrite)) {
+                    RecipeDraftSaveResult.Saved -> {
+                        keeping?.cancel()
+                        repository.discardDraft(ownerScope, name)
+                        mutableState.update { it.copy(savedPublicId = draft.publicId) }
+                    }
+                    RecipeDraftSaveResult.ChangedElsewhere -> mutableState.update { it.copy(confirmation = RecipeSaveConfirmation.Overwrite) }
+                    RecipeDraftSaveResult.ParentChanged -> mutableState.update { it.copy(isParentChanged = true) }
                 }
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error

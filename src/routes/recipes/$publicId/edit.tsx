@@ -23,6 +23,10 @@ import {
 } from "#/features/recipes/domain/merge-recipe-snapshot";
 import type { RecipeEditorDocument } from "#/features/recipes/domain/recipe-editor-document";
 import {
+	parentMergedNotice,
+	parentMergeMessages,
+} from "#/features/recipes/domain/recipe-parent-messages";
+import {
 	createRecipeSnapshot,
 	isParentChangedAgainError,
 } from "#/features/recipes/domain/recipe-snapshot";
@@ -191,7 +195,7 @@ function EditRecipePage() {
 		if (!merge.source || merge.sections.length === 0) {
 			return (
 				<>
-					<p>取り込める変更はありません。</p>
+					<p>{parentMergeMessages.nothing}</p>
 					<Link to="/recipes/$publicId" params={{ publicId: recipe.publicId }}>
 						レシピへ戻る
 					</Link>
@@ -204,11 +208,7 @@ function EditRecipePage() {
 		return (
 			<RecipeParentMerge
 				key={reloadCount}
-				notice={
-					reloadCount > 0
-						? "もとのレシピが、また変わりました。最新の内容で、比べ直しました。"
-						: null
-				}
+				notice={reloadCount > 0 ? parentMergeMessages.comparedAgain : null}
 				parentName={source.parentName}
 				parentAuthorName={source.parentAuthorName}
 				merges={merge.sections}
@@ -246,11 +246,7 @@ function EditRecipePage() {
 
 	return (
 		<IngredientDictionaryScope dictionary={dictionary} mergeNames={mergeNames}>
-			{merged ? (
-				<Note tone="info">
-					もとのレシピの変更を取り込んだ内容です。確かめて保存すると、取り込みが終わります。
-				</Note>
-			) : null}
+			{merged ? <Note tone="info">{parentMergedNotice}</Note> : null}
 			<RecipeEditor
 				key={merged ? "merged" : "saved"}
 				initialDocument={merged ?? recipe}

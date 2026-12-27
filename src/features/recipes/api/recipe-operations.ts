@@ -15,14 +15,25 @@ import {
 } from "../application/plan-recipe-shopping";
 import type { PreparedRecipeForStorage } from "../application/prepare-recipe-for-storage";
 import { openRecipeDraft } from "../application/recipe-draft";
+import {
+	applyParentChanges,
+	createComparedMark,
+	describeParentChanges,
+} from "../application/recipe-parent-changes";
 import { standInLabel } from "../domain/can-make-with-stock";
+import {
+	canForkRecipe,
+	createForkDocument,
+} from "../domain/create-fork-document";
 import {
 	parseRecipeSearchTerms,
 	parseSearchTags,
 } from "../domain/public-recipe-search";
+import { describeForkNotice } from "../domain/recipe-parent-messages";
 import { RECIPE_CHANGED_ELSEWHERE_MESSAGE } from "../domain/recipe-revision";
 import {
 	createRecipeSnapshot,
+	isSameSnapshot,
 	type RecipeSnapshot,
 } from "../domain/recipe-snapshot";
 import {
@@ -77,6 +88,29 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 		}
 
 		return { recipe, loadRecipe, stockItems, dictionaryEntries };
+	}
+
+	// もとのレシピ（写したときと、いま）と、自分のレシピ。
+	async function loadParentPair(publicId: string) {
+		const [source, own] = await Promise.all([
+			loadParentMergeSource(db, userId, publicId),
+			repository.getForEdit(publicId),
+		]);
+
+		return source && own ? { source, own } : null;
+	}
+
+	async function loadComparedPair(input: {
+		publicId: string;
+		compared: string;
+	}) {
+		const pair = await loadParentPair(input.publicId);
+
+		return pair &&
+			(await createComparedMark(pair.source, pair.own.recipe)) ===
+				input.compared
+			? pair
+			: null;
 	}
 
 	return {
@@ -270,6 +304,61 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 			return own && openRecipeDraft(own.recipe, own.revision);
 		},
 
+		// 「このレシピをもとに作る」の下書き。もとにできないレシピは null。publicId は、アプリが新しく決める。
+		async openForkDraft(publicId: string) {
+			const parent = await loadRecipe(publicId);
+
+			if (!parent || !canForkRecipe(parent)) {
+				return null;
+			}
+
+			return openRecipeDraft(
+				{
+					...createForkDocument(parent),
+					publicId,
+					linkViews: parent.linkViews,
+				},
+				null,
+				{
+					notice: describeForkNotice(parent.name, parent.author?.name ?? null),
+					parent: { parentPublicId: publicId, parentSnapshot: null },
+				},
+			);
+		},
+
+		// もとのレシピの変更を、アプリで取り込むための材料。変更がなければ null。
+		async getParentChanges(publicId: string) {
+			const pair = await loadParentPair(publicId);
+
+			return pair && !isSameSnapshot(pair.source.base, pair.source.current)
+				? describeParentChanges(pair.source, pair.own.recipe)
+				: null;
+		},
+
+		// 比べたあとで、どちらかのレシピが変わっていたら null（アプリは、比べ直す）。
+		async applyParentChanges(input: {
+			publicId: string;
+			compared: string;
+			choices: Parameters<typeof applyParentChanges>[2];
+		}) {
+			const pair = await loadComparedPair(input);
+
+			return pair && applyParentChanges(pair.source, pair.own, input.choices);
+		},
+
+		// 戻り値は、取り込まないことにしたか（比べたあとで変わっていたら false）。
+		async dismissComparedChanges(input: {
+			publicId: string;
+			compared: string;
+		}) {
+			const pair = await loadComparedPair(input);
+
+			return (
+				pair !== null &&
+				repository.replaceParentSnapshot(input.publicId, pair.source.current)
+			);
+		},
+
 		async create(recipe: PreparedRecipeForStorage, publicId?: string) {
 			const publication = await guardRecipePublication(db, userId, recipe);
 			const passphraseCipher = await resolvePassphraseCipher(
@@ -363,6 +452,7 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 		async fork(input: {
 			parentPublicId: string;
 			recipe: PreparedRecipeForStorage;
+			publicId?: string;
 		}) {
 			const parent = await findForkableParent(db, userId, input.parentPublicId);
 
@@ -386,6 +476,7 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 			const created = await repository.create({
 				...input.recipe,
 				passphraseCipher,
+				publicId: input.publicId,
 				parent: {
 					recipeId: parent.id,
 					snapshot: createRecipeSnapshot(parent.detail),

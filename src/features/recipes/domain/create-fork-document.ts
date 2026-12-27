@@ -5,6 +5,7 @@ import type {
 	RecipeEditorDocument,
 	RecipeEditorIngredientNode,
 } from "./recipe-editor-document";
+import type { RecipeVisibility } from "./recipe-link-permission";
 
 type CreateId = () => string;
 
@@ -24,6 +25,14 @@ function copyIngredients(
 				}
 			: { ...node, id: createId() },
 	);
+}
+
+// もとにできるのは、自分のレシピ（author がない）と、他の人の全体公開のレシピだけ。
+export function canForkRecipe(recipe: {
+	author?: unknown;
+	visibility?: RecipeVisibility;
+}): boolean {
+	return !recipe.author || recipe.visibility === "public";
 }
 
 export function createForkDocument(

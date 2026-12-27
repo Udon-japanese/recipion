@@ -51,7 +51,19 @@ interface RecipeRemote {
     // POST /api/v1/recipes/draft/check
     suspend fun checkDraft(ownerScope: OwnerScope.User, request: RecipeDraftCheckRequest): String
 
-    // POST /api/v1/recipes/draft/save の result（saved・changed-elsewhere）
+    // GET /api/v1/recipes/draft/fork（もとにできなければ null）
+    suspend fun openForkDraft(ownerScope: OwnerScope.User, publicId: String): String
+
+    // GET /api/v1/recipes/parent-changes（なければ null）
+    suspend fun fetchParentChanges(ownerScope: OwnerScope.User, publicId: String): String
+
+    // POST /api/v1/recipes/parent-changes/apply（比べたあとで変わっていたら null）
+    suspend fun applyParentChanges(ownerScope: OwnerScope.User, request: ApplyParentChangesRequest): String
+
+    // POST /api/v1/recipes/parent-changes/dismiss の dismissed
+    suspend fun dismissParentChanges(ownerScope: OwnerScope.User, publicId: String, compared: String): Boolean
+
+    // POST /api/v1/recipes/draft/save
     suspend fun saveDraft(ownerScope: OwnerScope.User, request: RecipeDraftSaveRequest): String
 
     // GET /api/v1/recipes/passphrase（限定公開でなければ null）
@@ -86,7 +98,7 @@ interface RecipeRemote {
 private const val LIST_ID = ""
 private const val HOUSEHOLD_SIZE_ID = "household-size"
 
-// 書きかけの行。後ろに、レシピの公開 ID（新しいレシピは空）が付く。
+// 書きかけの行。後ろに draftName が付く。
 private const val DRAFT_ID_PREFIX = "draft:"
 
 private const val KEEPS_SCREEN_ON_KEY = "recipe.keepsScreenOn"
@@ -220,29 +232,49 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
     internal suspend fun deleteRecipe(ownerScope: OwnerScope.User, publicId: String) = mutex.withLock {
         remote.delete(publicId)
         dao.deleteCache(ownerScope.key, publicId)
-        dao.deleteCache(ownerScope.key, draftId(publicId))
+        RecipeEditorKind.entries.forEach { discardDraft(ownerScope, draftName(it, publicId)) }
     }
 
-    private fun draftId(publicId: String?) = DRAFT_ID_PREFIX + publicId.orEmpty()
+    // 端末に残した書きかけ。
+    internal suspend fun keptDraft(ownerScope: OwnerScope.User, name: String): StoredRecipeDraft? =
+        cached(ownerScope, DRAFT_ID_PREFIX + name) { Json.decodeFromString<StoredRecipeDraft>(it) }?.value
 
-    // 端末に残した書きかけ（publicId が null なら、新しいレシピの）。
-    internal suspend fun keptDraft(ownerScope: OwnerScope.User, publicId: String?): StoredRecipeDraft? =
-        cached(ownerScope, draftId(publicId)) { Json.decodeFromString<StoredRecipeDraft>(it) }?.value
+    internal suspend fun keepDraft(ownerScope: OwnerScope.User, name: String, draft: StoredRecipeDraft, now: String = isoTimestampNow()) =
+        dao.putCache(RecipeCacheRow(ownerScope.key, DRAFT_ID_PREFIX + name, cachedAt = now, payload = Json.encodeToString(draft)))
 
-    internal suspend fun keepDraft(ownerScope: OwnerScope.User, publicId: String?, draft: StoredRecipeDraft, now: String = isoTimestampNow()) =
-        dao.putCache(RecipeCacheRow(ownerScope.key, draftId(publicId), cachedAt = now, payload = Json.encodeToString(draft)))
-
-    internal suspend fun discardDraft(ownerScope: OwnerScope.User, publicId: String?) = dao.deleteCache(ownerScope.key, draftId(publicId))
+    internal suspend fun discardDraft(ownerScope: OwnerScope.User, name: String) = dao.deleteCache(ownerScope.key, DRAFT_ID_PREFIX + name)
 
     internal suspend fun openDraft(ownerScope: OwnerScope.User, publicId: String): RecipeDraft? =
         Json.decodeFromString(remote.openDraft(ownerScope, publicId))
 
+    internal suspend fun openForkDraft(ownerScope: OwnerScope.User, parentPublicId: String, newPublicId: String): RecipeDraft? =
+        Json.decodeFromString<RecipeDraft?>(remote.openForkDraft(ownerScope, parentPublicId))?.copy(publicId = newPublicId)
+
+    internal suspend fun parentChanges(ownerScope: OwnerScope.User, publicId: String): ParentChanges? =
+        Json.decodeFromString(remote.fetchParentChanges(ownerScope, publicId))
+
+    // 取り込んだ結果の下書きを、端末に残す。戻り値は、できたか（比べたあとで変わっていたら false）。
+    internal suspend fun applyParentChanges(ownerScope: OwnerScope.User, request: ApplyParentChangesRequest): Boolean {
+        val draft = Json.decodeFromString<RecipeDraft?>(remote.applyParentChanges(ownerScope, request)) ?: return false
+
+        keepDraft(
+            ownerScope,
+            draftName(RecipeEditorKind.Merge, request.publicId),
+            StoredRecipeDraft(draft, savedVisibility = draft.visibility, isYieldTouched = true),
+        )
+
+        return true
+    }
+
+    // 戻り値は、取り込まないことにしたか（比べたあとで変わっていたら false）。
+    internal suspend fun dismissParentChanges(ownerScope: OwnerScope.User, publicId: String, compared: String): Boolean =
+        remote.dismissParentChanges(ownerScope, publicId, compared)
+
     internal suspend fun checkDraft(ownerScope: OwnerScope.User, draft: RecipeDraft, edit: RecipeDraftEdit?): CheckedRecipeDraft =
         decodeCheckedRecipeDraft(remote.checkDraft(ownerScope, RecipeDraftCheckRequest(draft, edit)))
 
-    // 戻り値は、保存したか（ほかの画面で先に保存されていれば、保存せずに false）。
-    internal suspend fun saveDraft(ownerScope: OwnerScope.User, draft: RecipeDraft, overwrite: Boolean): Boolean =
-        remote.saveDraft(ownerScope, RecipeDraftSaveRequest(draft, overwrite)) == "saved"
+    internal suspend fun saveDraft(ownerScope: OwnerScope.User, draft: RecipeDraft, overwrite: Boolean): RecipeDraftSaveResult =
+        Json.decodeFromString<RecipeDraftSaveResponse>(remote.saveDraft(ownerScope, RecipeDraftSaveRequest(draft, overwrite))).result
 
     // 限定公開のレシピを、パスフレーズで開ける。戻り値は、サーバーの結果。
     internal suspend fun unlock(publicId: String, passphrase: String): String = remote.unlock(publicId, passphrase)

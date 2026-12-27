@@ -457,6 +457,42 @@
 			}
 		}
 	},
+	"parentMerge": {
+		"choices": [
+			{
+				"value": "parent",
+				"label": "もとのレシピの行にする"
+			},
+			{
+				"value": "mine",
+				"label": "このレシピの行のままにする"
+			},
+			{
+				"value": "both",
+				"label": "両方を残す"
+			}
+		],
+		"messages": {
+			"title": "もとのレシピの変更を取り込む",
+			"sources": {
+				"parent": "もとのレシピの変更",
+				"mine": "このレシピで直したところ"
+			},
+			"conflict": {
+				"title": "両方で変わっています",
+				"parent": "もとのレシピ",
+				"mine": "このレシピ",
+				"removed": "（消した）",
+				"legend": "どちらにしますか"
+			},
+			"openEditor": "エディタで開く",
+			"dismiss": "今回の変更は取り込まない",
+			"chooseAll": "両方で変わったところを、すべて選ぶと、エディタで開けます。",
+			"nothing": "取り込める変更はありません。",
+			"comparedAgain": "もとのレシピが、また変わりました。最新の内容で、比べ直しました。",
+			"dismissFailed": "うまくいきませんでした。もう一度お試しください"
+		}
+	},
 	"listMessages": {
 		"noQueryMatch": "「{query}」に合うレシピは見つかりませんでした。",
 		"noConditionMatch": "選んだ条件に合うレシピは見つかりませんでした。",

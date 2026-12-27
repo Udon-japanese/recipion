@@ -57,6 +57,7 @@ import app.recipion.shared.recipe.RecipeShoppingViewModel
 import app.recipion.shared.recipe.RecipeTextPart
 import app.recipion.shared.recipe.RecipeUnlock
 import app.recipion.shared.recipe.RecipeView
+import app.recipion.shared.recipe.RecipeVisibility
 import app.recipion.shared.recipe.label
 import app.recipion.shared.recipe.recipeTextParts
 import app.recipion.shared.report.ReportTarget
@@ -75,6 +76,8 @@ fun RecipeDetailScreen(
     onOpenShopping: () -> Unit,
     onOpen: OpenRecipe,
     onEdit: () -> Unit,
+    onFork: () -> Unit,
+    onCompareWithParent: () -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,7 +120,14 @@ fun RecipeDetailScreen(
                 state,
                 viewModel,
                 cookStatsLabel = cookState.stats?.label(),
-                bottomAction = { if (it.isOwn) RecipeOwnerActions(it.recipe, owner, onEdit, onDeleted = onBack) else ReportActions(it, report::open) },
+                bottomAction = {
+                    // もとにできるのは、自分のレシピと、全体公開のレシピだけ。
+                    if (it.isOwn || it.recipe.visibility == RecipeVisibility.Public) {
+                        TextButton(onClick = onFork) { Text("このレシピをもとに作る") }
+                    }
+                    if (it.isOwn) RecipeOwnerActions(it.recipe, owner, onEdit, onDeleted = onBack) else ReportActions(it, report::open)
+                },
+                onCompareWithParent = onCompareWithParent,
                 cookAction = { CookAction(it, state.yieldControl?.current, cookState, cook) },
                 onAddToShopping = {
                     shopping.open(state.yieldControl?.current)
@@ -171,6 +181,7 @@ private fun RecipeBody(
     viewModel: RecipeDetailViewModel,
     cookStatsLabel: String?,
     bottomAction: @Composable () -> Unit,
+    onCompareWithParent: () -> Unit,
     cookAction: @Composable () -> Unit,
     onAddToShopping: () -> Unit,
     onOpen: OpenRecipe,
@@ -190,7 +201,7 @@ private fun RecipeBody(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        RecipeHeading(view, cookStatsLabel, onOpen)
+        RecipeHeading(view, cookStatsLabel, onCompareWithParent, onOpen)
 
         if (hasPrepare && hasCook) {
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -216,7 +227,7 @@ private fun RecipeBody(
 }
 
 @Composable
-private fun RecipeHeading(view: RecipeView, cookStatsLabel: String?, onOpen: OpenRecipe) {
+private fun RecipeHeading(view: RecipeView, cookStatsLabel: String?, onCompareWithParent: () -> Unit, onOpen: OpenRecipe) {
     val recipe = view.recipe
     val tags = recipe.publicTagLabels + recipe.personalTags.map { "$it（自分だけ）" }
 
@@ -229,13 +240,13 @@ private fun RecipeHeading(view: RecipeView, cookStatsLabel: String?, onOpen: Ope
         if (tags.isNotEmpty()) Text("タグ：${tags.joinToString("、")}", style = MaterialTheme.typography.bodySmall)
         Text(view.dates.labels.joinToString("　"), style = MaterialTheme.typography.bodySmall)
         cookStatsLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        view.parent?.let { ParentLine(it, onOpen) }
+        view.parent?.let { ParentLine(it, onCompareWithParent, onOpen) }
     }
 }
 
 // 写したレシピの、もとにしたレシピ。
 @Composable
-private fun ParentLine(parent: RecipeParent, onOpen: OpenRecipe) {
+private fun ParentLine(parent: RecipeParent, onCompare: () -> Unit, onOpen: OpenRecipe) {
     val styles = linkStyles()
 
     when (parent) {
@@ -249,7 +260,12 @@ private fun ParentLine(parent: RecipeParent, onOpen: OpenRecipe) {
                 },
                 style = MaterialTheme.typography.bodySmall,
             )
-            parent.changedLabel?.let { Text("もとのレシピの${it}が変わりました", style = MaterialTheme.typography.bodySmall) }
+            parent.changedLabel?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("もとのレシピの${it}が変わりました", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onCompare) { Text("違いを見る") }
+                }
+            }
         }
     }
 }

@@ -22,6 +22,7 @@ import app.recipion.shared.inventory.SetInventoryItemCategory
 import app.recipion.shared.inventory.UpdateInventoryLot
 import app.recipion.shared.recipe.RecipeCookRecord
 import app.recipion.shared.recipe.RecipeCookRequest
+import app.recipion.shared.recipe.ApplyParentChangesRequest
 import app.recipion.shared.recipe.RecipeDraftCheckRequest
 import app.recipion.shared.recipe.RecipeDraftSaveRequest
 import app.recipion.shared.recipe.RecipeRemote
@@ -62,6 +63,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 
 data class ApiSettings(
@@ -317,10 +319,26 @@ class RecipionApi(
         override suspend fun checkDraft(ownerScope: OwnerScope.User, request: RecipeDraftCheckRequest): String =
             post("$RECIPES_PATH/draft/check", ownerScope, json.encodeToJsonElement(request))
 
-        override suspend fun saveDraft(ownerScope: OwnerScope.User, request: RecipeDraftSaveRequest): String {
-            val body = post("$RECIPES_PATH/draft/save", ownerScope, json.encodeToJsonElement(request))
+        override suspend fun saveDraft(ownerScope: OwnerScope.User, request: RecipeDraftSaveRequest): String =
+            post("$RECIPES_PATH/draft/save", ownerScope, json.encodeToJsonElement(request))
 
-            return json.parseToJsonElement(body).jsonObject.getValue("result").jsonPrimitive.content
+        override suspend fun openForkDraft(ownerScope: OwnerScope.User, publicId: String): String =
+            get("$RECIPES_PATH/draft/fork", ownerScope, "publicId" to publicId)
+
+        override suspend fun fetchParentChanges(ownerScope: OwnerScope.User, publicId: String): String =
+            get("$RECIPES_PATH/parent-changes", ownerScope, "publicId" to publicId)
+
+        override suspend fun applyParentChanges(ownerScope: OwnerScope.User, request: ApplyParentChangesRequest): String =
+            post("$RECIPES_PATH/parent-changes/apply", ownerScope, json.encodeToJsonElement(request))
+
+        override suspend fun dismissParentChanges(ownerScope: OwnerScope.User, publicId: String, compared: String): Boolean {
+            val body = post(
+                "$RECIPES_PATH/parent-changes/dismiss",
+                ownerScope,
+                JsonObject(mapOf("publicId" to JsonPrimitive(publicId), "compared" to JsonPrimitive(compared))),
+            )
+
+            return json.parseToJsonElement(body).jsonObject.getValue("dismissed").jsonPrimitive.boolean
         }
 
         override suspend fun fetchPassphrase(publicId: String): String? =

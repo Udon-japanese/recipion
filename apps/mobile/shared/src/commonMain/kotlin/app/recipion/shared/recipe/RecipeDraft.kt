@@ -1,6 +1,7 @@
 package app.recipion.shared.recipe
 
 import app.recipion.shared.config.recipeData
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.io.encoding.Base64
 import kotlin.uuid.ExperimentalUuidApi
@@ -25,6 +26,8 @@ data class RecipeDraft(
     val publicTags: List<String>,
     val personalTags: List<String>,
     val linkViews: List<RecipeLinkView>,
+    // 画面の上に出す知らせ（もとにしたレシピ・取り込んだ変更）。
+    val notice: String?,
     val carried: String,
 )
 
@@ -47,6 +50,7 @@ internal fun newRecipeDraft(householdSize: Double?, publicId: String): RecipeDra
     publicTags = emptyList(),
     personalTags = emptyList(),
     linkViews = emptyList(),
+    notice = null,
     carried = "",
 )
 
@@ -74,6 +78,37 @@ data class RecipeDraftCheckRequest(val draft: RecipeDraft, val edit: RecipeDraft
 
 @Serializable
 data class RecipeDraftSaveRequest(val draft: RecipeDraft, val overwrite: Boolean)
+
+// 何を書くか。recipeId は、直すレシピ・もとにするレシピの公開 ID（New は空）。
+enum class RecipeEditorKind {
+    New,
+    Edit,
+
+    // このレシピをもとに作る。
+    Fork,
+
+    // もとのレシピの変更を取り込んだ結果。下書きは、取り込む画面が端末に残したもの。
+    Merge,
+}
+
+// 端末に残すときの名前。
+internal fun draftName(kind: RecipeEditorKind, recipeId: String): String = "${kind.name}:$recipeId"
+
+@Serializable
+internal enum class RecipeDraftSaveResult {
+    @SerialName("saved")
+    Saved,
+
+    @SerialName("changed-elsewhere")
+    ChangedElsewhere,
+
+    // 取り込んだもとのレシピが、また変わっていた。
+    @SerialName("parent-changed")
+    ParentChanged,
+}
+
+@Serializable
+internal data class RecipeDraftSaveResponse(val result: RecipeDraftSaveResult)
 
 // 端末に残す書きかけ。
 @Serializable

@@ -8,6 +8,7 @@ import app.recipion.shared.inventory.ExpiryLevel
 import app.recipion.shared.inventory.InventoryGroupBy
 import app.recipion.shared.inventory.InventoryStorage
 import app.recipion.shared.inventory.InventoryZone
+import app.recipion.shared.recipe.ParentMergeData
 import app.recipion.shared.recipe.RecipeVisibility
 import app.recipion.shared.recipe.RecipeEditorData
 import app.recipion.shared.recipe.RecipeOwnerMessages
@@ -308,6 +309,7 @@ internal data class RecipeData(
     val unlockMessages: UnlockMessages,
     val ownerMessages: RecipeOwnerMessages,
     val editor: RecipeEditorData,
+    val parentMerge: ParentMergeData,
 ) {
     val publicTags: List<Tag> get() = publicTagCategories.flatMap { it.tags }
 

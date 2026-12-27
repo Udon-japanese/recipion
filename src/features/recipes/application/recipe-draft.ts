@@ -13,6 +13,10 @@ import {
 import { recipeDraftProblems } from "../domain/recipe-editor-messages";
 import { maxLinksPerRecipe } from "../domain/recipe-links";
 import {
+	type RecipeSnapshot,
+	recipeSnapshotSchema,
+} from "../domain/recipe-snapshot";
+import {
 	emptyIngredientSyncState,
 	findGroupsConvertibleToIngredient,
 	type IngredientSyncState,
@@ -58,6 +62,8 @@ export const recipeDraftSchema = v.object({
 		),
 		v.maxLength(maxLinksPerRecipe * 2),
 	),
+	// 画面の上に出す知らせ（もとにしたレシピ・取り込んだ変更）。
+	notice: v.nullable(text(1000)),
 	// アプリが中身を見ずに、そのまま返すもの（carriedSchema の JSON。新規登録の初めは空）。
 	carried: text(300_000),
 });
@@ -72,14 +78,27 @@ const carriedSchema = v.object({
 	plainLines: lines,
 	scaleWeights: v.array(v.tuple([v.string(), v.number()])),
 	cover,
+	parentPublicId: v.nullable(text(100)),
+	parentSnapshot: v.nullable(recipeSnapshotSchema),
 });
+
+// もとにしたレシピとのつながり。
+export type DraftParent = {
+	// 「このレシピをもとに作る」の、もとのレシピ。
+	parentPublicId: string | null;
+	// 変更を取り込んだときの、もとのレシピの中身。
+	parentSnapshot: RecipeSnapshot | null;
+};
+
+const noParent: DraftParent = { parentPublicId: null, parentSnapshot: null };
 
 type Carried = {
 	sync: IngredientSyncState;
 	cover: RecipeEditorDocument["cover"];
+	parent: DraftParent;
 };
 
-function writeCarried({ sync, cover }: Carried): string {
+function writeCarried({ sync, cover, parent }: Carried): string {
 	return JSON.stringify({
 		nodes: sync.nodes,
 		sources: [...sync.sources],
@@ -88,12 +107,13 @@ function writeCarried({ sync, cover }: Carried): string {
 		plainLines: sync.plainLines,
 		scaleWeights: [...(sync.scaleWeights ?? [])],
 		cover,
+		...parent,
 	});
 }
 
 function readCarried(json: string): Carried {
 	if (json === "") {
-		return { sync: emptyIngredientSyncState, cover: null };
+		return { sync: emptyIngredientSyncState, cover: null, parent: noParent };
 	}
 
 	const result = v.safeParse(
@@ -107,10 +127,19 @@ function readCarried(json: string): Carried {
 		});
 	}
 
-	const { cover, sources, edited, scaleWeights, ...rest } = result.output;
+	const {
+		cover,
+		sources,
+		edited,
+		scaleWeights,
+		parentPublicId,
+		parentSnapshot,
+		...rest
+	} = result.output;
 
 	return {
 		cover,
+		parent: { parentPublicId, parentSnapshot },
 		sync: {
 			...rest,
 			sources: new Map(sources),
@@ -120,10 +149,14 @@ function readCarried(json: string): Carried {
 	};
 }
 
-// 保存済みのレシピを、アプリのエディタで開く。
+// 保存済みのレシピを、アプリのエディタで開く。revision が null なら、recipe の中身で、新しいレシピを作る。
 export function openRecipeDraft(
 	recipe: RecipeDetail,
-	revision: string,
+	revision: string | null,
+	{
+		notice = null,
+		parent = noParent,
+	}: { notice?: string | null; parent?: DraftParent } = {},
 ): RecipeDraft {
 	const { text, sync } = openRecipeText(recipe);
 
@@ -140,7 +173,8 @@ export function openRecipeDraft(
 		publicTags: recipe.publicTags ?? [],
 		personalTags: recipe.personalTags ?? [],
 		linkViews: recipe.linkViews,
-		carried: writeCarried({ sync, cover: recipe.cover ?? null }),
+		notice,
+		carried: writeCarried({ sync, cover: recipe.cover ?? null, parent }),
 	};
 }
 
@@ -148,7 +182,7 @@ type CreateId = () => string;
 
 function toDocument(
 	draft: RecipeDraft,
-	{ sync, cover }: Carried,
+	{ sync, cover }: Pick<Carried, "sync" | "cover">,
 	createId?: CreateId,
 ): RecipeEditorDocument {
 	const sections = splitRecipeSections(draft.text);
@@ -243,7 +277,7 @@ export function checkRecipeDraft(
 	edit: v.InferOutput<typeof draftEditSchema> | null = null,
 	createId?: CreateId,
 ) {
-	const { sync: previous, cover } = readCarried(draft.carried);
+	const { sync: previous, cover, parent } = readCarried(draft.carried);
 	const reconciled = reconcileFromText(previous, draft.text, createId);
 	const sync = edit
 		? applyEdit(reconciled, edit, draft.text, createId)
@@ -252,7 +286,7 @@ export function checkRecipeDraft(
 	const sections = splitRecipeSections(draft.text);
 
 	return {
-		carried: writeCarried({ sync, cover }),
+		carried: writeCarried({ sync, cover, parent }),
 		recipe: {
 			...document,
 			publicId: draft.publicId,
@@ -269,8 +303,11 @@ export function checkRecipeDraft(
 }
 
 // 保存する内容。保存できなければ、理由を投げる。
-export function readRecipeDraft(draft: RecipeDraft): RecipeEditorDocument {
-	const { sync, cover } = readCarried(draft.carried);
+export function readRecipeDraft(draft: RecipeDraft): {
+	document: RecipeEditorDocument;
+	parent: DraftParent;
+} {
+	const { sync, cover, parent } = readCarried(draft.carried);
 	const document = toDocument(draft, {
 		sync: reconcileFromText(sync, draft.text),
 		cover,
@@ -281,5 +318,5 @@ export function readRecipeDraft(draft: RecipeDraft): RecipeEditorDocument {
 		throw new UserFacingError(problem, { code: "INVALID_INPUT" });
 	}
 
-	return document;
+	return { document, parent };
 }
