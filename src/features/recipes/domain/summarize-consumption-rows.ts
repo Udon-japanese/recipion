@@ -2,10 +2,7 @@ import type { RecipeConsumptionRow } from "./plan-recipe-consumption";
 
 // 引かなかった理由（同じ理由の材料は、1か所にまとめて見せる）。
 export type SkippedReason =
-	| "no-stock"
-	| "unmeasurable"
-	| "presence-only"
-	| "unmanaged";
+	"no-stock" | "unmeasurable" | "presence-only" | "unmanaged";
 
 export type SkippedGroup = {
 	reason: SkippedReason;

@@ -1,9 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { pageTitle } from "#/config/app";
+import { useIngredientDictionary } from "#/features/ingredients/hooks/use-ingredient-dictionary";
+import { useOwnerScope } from "#/features/inventory/hooks/use-owner-scope";
+import { loadOwnInventoryItems } from "#/features/inventory/infrastructure/load-own-inventory-items";
 import { RecipeList } from "#/features/recipes/components/recipe-list";
 import { RecipeRouteError } from "#/features/recipes/components/recipe-route-error";
 import { RecipesFrame } from "#/features/recipes/components/recipes-frame";
 import type { OwnRecipeSearch } from "#/features/recipes/domain/recipe-search-history";
+import { useMakeableRecipes } from "#/features/recipes/hooks/use-makeable-recipes";
 import { useRecipeSearchHistory } from "#/features/recipes/hooks/use-recipe-search-history";
 import * as recipesApi from "#/features/recipes/infrastructure/recipes-api";
 
@@ -16,11 +21,30 @@ export const Route = createFileRoute("/recipes/")({
 	component: OwnRecipesPage,
 });
 
+// リンク先が他の人のレシピのとき（画面の外に置く。いつも同じ関数）。
+function loadViewableRecipe(publicId: string) {
+	return recipesApi.getRecipe({ publicId });
+}
+
 function OwnRecipesPage() {
 	const recipes = Route.useLoaderData();
 	const navigate = useNavigate({ from: "/recipes/" });
 	const history = useRecipeSearchHistory("/recipes");
 	const { own } = history;
+	const ownerScope = useOwnerScope();
+	const dictionary = useIngredientDictionary(ownerScope);
+	const loadStockItems = useCallback(
+		() => loadOwnInventoryItems(ownerScope),
+		[ownerScope],
+	);
+	const makeable = useMakeableRecipes({
+		// 持ち主が分かるまでは、在庫を読めない。
+		enabled: own.makeableOnly && ownerScope !== null,
+		loadRecipes: recipesApi.listRecipeIngredientSources,
+		loadStockItems,
+		loadOtherRecipe: loadViewableRecipe,
+		dictionary,
+	});
 
 	// 条件が変わるたびに、履歴を増やさず、いまの履歴の項目に書く（URL は変えない）。
 	function saveOwnSearch(next: OwnRecipeSearch) {
@@ -48,15 +72,19 @@ function OwnRecipesPage() {
 			<RecipeList
 				recipes={recipes}
 				query={own.query}
-				onQueryChange={(query) =>
-					saveOwnSearch({ query, tagFilters: own.tagFilters })
-				}
+				onQueryChange={(query) => saveOwnSearch({ ...own, query })}
 				tagFilters={own.tagFilters}
 				onTagFiltersChange={(tagFilters) =>
-					saveOwnSearch({ query: own.query, tagFilters })
+					saveOwnSearch({ ...own, tagFilters })
 				}
 				restoreKey={history.restoreKey}
 				isRestoring={history.isRestoring}
+				makeableFilter={{
+					active: own.makeableOnly,
+					onActiveChange: (makeableOnly) =>
+						saveOwnSearch({ ...own, makeableOnly }),
+					makeable,
+				}}
 			/>
 		</RecipesFrame>
 	);

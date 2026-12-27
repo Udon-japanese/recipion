@@ -10,14 +10,6 @@ export const card = style({
 	color: "var(--color-text)",
 });
 
-export const head = style({
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "space-between",
-	gap: 8,
-	minHeight: 36,
-});
-
 export const title = style({
 	margin: 0,
 	fontSize: "var(--font-size-md)",

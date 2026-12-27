@@ -2,11 +2,12 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { IconButton } from "#/components/icon-button/icon-button";
 import { Mascot } from "#/components/mascot/mascot";
+import { START_PATH } from "#/config/app";
 import { useAppSession } from "#/integrations/better-auth/use-app-session";
 import { LoginForm } from "./login-form";
 import * as styles from "./login-page.css";
 
-// ログインの画面（メール → 6桁のコード）。ログインできたら、redirectTo（なければホーム）に移る。
+// ログインの画面（メール → 6桁のコード）。ログインできたら、redirectTo（なければ START_PATH）に移る。
 // ログイン済みの人が開いたときも、同じく移る。
 // redirectTo は、確かめ済みの、アプリの中のパス（toSafeRedirectPath）。
 export function LoginPage({ redirectTo }: { redirectTo?: string }) {
@@ -20,7 +21,7 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
 		}
 
 		if (redirectTo === undefined) {
-			void navigate({ to: "/", replace: true });
+			void navigate({ to: START_PATH, replace: true });
 		} else {
 			// 戻り先は、文字列のパス（型のあるルートではない）なので、履歴に直接入れる（ルーターは履歴の変化で移る）。
 			router.history.replace(redirectTo);
@@ -31,7 +32,7 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
 		if (router.history.canGoBack()) {
 			router.history.back();
 		} else {
-			void navigate({ to: "/" });
+			void navigate({ to: START_PATH });
 		}
 	}
 

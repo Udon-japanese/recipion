@@ -18,11 +18,7 @@ import {
 // 在庫の画面（冷蔵庫）の組み立て。画面に依存しない純粋な計算だけを置く。
 
 export type InventoryZoneId =
-	| "fridge"
-	| "door"
-	| "vegetable"
-	| "freezer"
-	| "table";
+	"fridge" | "door" | "vegetable" | "freezer" | "table";
 
 // 上から並べる順。机の上だけは、冷蔵庫（庫内）の外。
 export const inventoryZones = [

@@ -4,7 +4,7 @@ import { ButtonLink } from "#/components/button/button-link";
 import { Icon } from "#/components/icon/icon";
 import type { IconName } from "#/components/icon/icon-definitions";
 import { Mascot } from "#/components/mascot/mascot";
-import { APP_DISPLAY_NAME } from "#/config/app";
+import { APP_DISPLAY_NAME, START_PATH } from "#/config/app";
 import { UserAvatar } from "#/features/avatar/components/user-avatar";
 import { PullRefresh } from "#/features/pull-refresh/components/pull-refresh";
 import { useAppSession } from "#/integrations/better-auth/use-app-session";
@@ -64,7 +64,7 @@ export function AppShell({
 			<SideNav />
 
 			<header className={styles.header}>
-				<Link to="/" className={styles.logo}>
+				<Link to={START_PATH} className={styles.logo}>
 					<Mascot size={22} />
 					{APP_DISPLAY_NAME}
 				</Link>
@@ -135,7 +135,7 @@ function SideNav() {
 
 	return (
 		<aside className={styles.side}>
-			<Link to="/" className={styles.brand}>
+			<Link to={START_PATH} className={styles.brand}>
 				<Mascot size={26} />
 				{APP_DISPLAY_NAME}
 			</Link>

@@ -8,11 +8,7 @@ import { daysBetween, toDateString } from "./inventory-lot";
 
 // 在庫の一覧の「まとめ方」：場所・期限・入れた日・あいうえお・カテゴリ。
 export type InventoryGroupBy =
-	| "zone"
-	| "expiry"
-	| "added"
-	| "kana"
-	| "category";
+	"zone" | "expiry" | "added" | "kana" | "category";
 
 export type InventoryGroup = { id: string; label: string };
 

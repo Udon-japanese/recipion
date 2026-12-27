@@ -15,8 +15,7 @@ export type ProfileFieldErrors = {
 };
 
 export type UpdateProfileResult =
-	| { ok: true }
-	| { ok: false; errors: ProfileFieldErrors };
+	{ ok: true } | { ok: false; errors: ProfileFieldErrors };
 
 // 値が変わった欄だけを、審査する（断るときは、画面に出す文を返す。通すなら null）。
 export type ProfileModerator = (changes: {

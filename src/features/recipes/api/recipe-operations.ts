@@ -49,6 +49,7 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 
 	return {
 		list: () => repository.list(),
+		listIngredientSources: () => repository.listIngredientSources(),
 
 		// 見てよいレシピ（自分のレシピ、全体公開、パスフレーズで開けた限定公開）。存在しない・見てはいけないは、どちらも null。
 		async getViewable(publicId: string) {

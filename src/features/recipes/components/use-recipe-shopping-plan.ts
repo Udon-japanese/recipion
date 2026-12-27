@@ -22,18 +22,16 @@ import {
 	resolveIngredientLinks,
 } from "../domain/link-ingredient-needs";
 import { collectMadeRecipeStock } from "../domain/made-recipe-stock";
-import { mergeRecipeNeeds } from "../domain/merge-recipe-needs";
+import { collectRecipeNeeds } from "../domain/merge-recipe-needs";
 import {
 	type DuplicateMode,
 	flattenRecipeIngredients,
 	planShoppingFromRecipe,
 	type RecipeShoppingRow,
 	type ShoppingAmountMode,
-	withRangeUpperBound,
 } from "../domain/plan-shopping-from-recipe";
 import type { RecipeEditorIngredientNode } from "../domain/recipe-editor-document";
 import type { RecipeLinkView } from "../domain/recipe-links";
-import { scaleRecipeNeed } from "../domain/scale-recipe-need";
 import { shoppingAmountModeItem } from "../infrastructure/shopping-amount-mode-storage";
 import { standInModeItem } from "../infrastructure/stand-in-mode-storage";
 
@@ -144,13 +142,10 @@ export function useRecipeShoppingPlan({
 	// 範囲の分量（60~70g）は、上限で比べる。
 	const needs = useMemo(
 		() =>
-			mergeRecipeNeeds(
-				[
-					...resolvedNeeds
-						.filter((need) => !need.linkedRecipe)
-						.map((need) => scaleRecipeNeed(need, ratio)),
-					...linkedSections.sections.flatMap((section) => section.needs),
-				].map(withRangeUpperBound),
+			collectRecipeNeeds(
+				resolvedNeeds,
+				linkedSections.sections.flatMap((section) => section.needs),
+				ratio,
 				dictionary,
 			),
 		[resolvedNeeds, linkedSections, ratio, dictionary],

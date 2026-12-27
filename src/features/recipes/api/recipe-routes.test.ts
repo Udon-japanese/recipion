@@ -22,6 +22,7 @@ function createOperations(
 ): RecipeOperations {
 	return {
 		list: vi.fn(async () => []),
+		listIngredientSources: vi.fn(async () => []),
 		getViewable: vi.fn(async () => null),
 		getOwn: vi.fn(async () => null),
 		searchPublic: vi.fn(),
@@ -91,6 +92,27 @@ describe("レシピの API", () => {
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual([]);
 		expect(operations.list).toHaveBeenCalledOnce();
+	});
+
+	it("材料：/api/v1/recipes/ingredients で、自分のレシピの材料を返す。ログインしていなければ 401", async () => {
+		const { app, operations } = createApp();
+		const response = await app.request("/api/v1/recipes/ingredients", {
+			headers: { authorization: "Bearer a.b" },
+		});
+
+		expect(response.status).toBe(200);
+		expect(operations.listIngredientSources).toHaveBeenCalledOnce();
+
+		const signedOut = createApp({ signedIn: false });
+		const rejected = await signedOut.app.request(
+			"/api/v1/recipes/ingredients",
+			{
+				headers: { authorization: "Bearer a.b" },
+			},
+		);
+
+		expect(rejected.status).toBe(401);
+		expect(signedOut.operations.listIngredientSources).not.toHaveBeenCalled();
 	});
 
 	it("ログインしていなければ、401（保存しない）", async () => {

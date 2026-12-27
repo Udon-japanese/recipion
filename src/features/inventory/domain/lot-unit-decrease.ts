@@ -8,6 +8,7 @@ import type { InventoryUnitCode } from "./inventory-unit";
 
 // ロットの換算（1個＝110g など）で引く量を決めるときの、端数の扱い。
 // up：買った単位の数を切り上げる（うどん200gを、110gの2個で引く）。exact：ぴったり引く（1.8個）。
+// 切り上げるのは、1つあたりの量が g・ml の換算だけ。1個＝12枚 のように中身を数えられる換算は、4枚なら 4/12個 をぴったり引く。
 export const lotRoundings = ["up", "exact"] as const;
 
 export type LotRounding = (typeof lotRoundings)[number];
@@ -65,14 +66,14 @@ function toQuantityUnit(
 
 /**
  * このロットの換算で、量の全部に当たる在庫の量。換算が使えなければ null。
- * - 在庫の単位が、買った単位（1個＝110g の「個」）なら、量を g などで表して割る。数を数えるので、切り上げの対象。
+ * - 在庫の単位が、買った単位（1個＝110g の「個」）なら、量を g などで表して割る。1つあたりの量が g・ml なら、切り上げの対象。
  * - 在庫の単位が、1つあたりの量の単位（1玉＝200g の「g」、1パック＝5個 の「個」）なら、買った単位の量に掛ける。
  */
 function perAmountByLot(
 	unit: InventoryLotPurchaseUnit,
 	amount: LotUnitAmount,
 	stock: { stockUnitCode: InventoryUnitCode; stockUnitLabel: string },
-): { perAmount: number; countsPurchaseUnits: boolean } | null {
+): { perAmount: number; roundsUp: boolean } | null {
 	const isStockThePurchaseUnit =
 		unit.label === stock.stockUnitLabel ||
 		(stock.stockUnitCode === "count" && unit.label === "個");
@@ -84,7 +85,8 @@ function perAmountByLot(
 			? null
 			: {
 					perAmount: round(inQuantityUnit / unit.quantity),
-					countsPurchaseUnits: true,
+					roundsUp:
+						unit.quantityUnitLabel === "g" || unit.quantityUnitLabel === "ml",
 				};
 	}
 
@@ -95,7 +97,7 @@ function perAmountByLot(
 			? null
 			: {
 					perAmount: round(inPurchaseUnits * unit.quantity),
-					countsPurchaseUnits: false,
+					roundsUp: false,
 				};
 	}
 
@@ -105,7 +107,7 @@ function perAmountByLot(
 /**
  * 量を、ロットの換算で、在庫から引く量にする。ロットは、引く順（期限の早い順）に使い、それぞれ自分の換算で量る。
  * - 換算のないロット（または、換算が量に合わないロット）は、fallbackRequired（カタログの換算での全部の量）で量る。
- * - 切り上げ（up）は、最後に使うロットで、買った単位を数えるときだけ。ロットの残りは超えない。
+ * - 切り上げ（up）は、最後に使うロットで、買った単位を g・ml で量るときだけ。ロットの残りは超えない。
  * - 換算を使うロットが1つもなければ null（呼び出し側は、これまでどおりの換算で引く）。
  *   量れないロットに当たったときも null（引く順が、在庫の引き算と合わなくなるため）。
  */
@@ -146,7 +148,7 @@ export function planLotUnitDecrease(input: {
 		} else {
 			rest = 0;
 
-			if (byLot?.countsPurchaseUnits && input.rounding === "up") {
+			if (byLot?.roundsUp && input.rounding === "up") {
 				const roundedUp = Math.min(lot.quantity, Math.ceil(take - epsilon));
 
 				isRoundedUp = roundedUp > take;

@@ -5,11 +5,7 @@ import type {
 } from "#/features/inventory/application/inventory-cache-repository";
 
 type CacheMethod =
-	| "find"
-	| "save"
-	| "updateStock"
-	| "removeItem"
-	| "updateItemFields";
+	"find" | "save" | "updateStock" | "removeItem" | "updateItemFields";
 
 export type FakeInventoryCacheRepository = InventoryCacheRepository & {
 	// 次の呼び出しを1回だけ失敗させる。

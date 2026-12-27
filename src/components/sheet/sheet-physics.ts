@@ -19,8 +19,7 @@ const RUBBER_BAND_COEFFICIENT = 0.275;
 export type Sample = { y: number; t: number };
 
 export type ReleaseDecision =
-	| { type: "snap"; index: number }
-	| { type: "dismiss" };
+	{ type: "snap"; index: number } | { type: "dismiss" };
 
 // 上限（または下限）を超えて引いた量 offset を、ゴムのように縮めた量にする。
 export function rubberBand(offset: number): number {

@@ -245,3 +245,110 @@ describe("RecipeList の自分のレシピの検索", () => {
 		expect(screen.queryByRole("searchbox")).toBeNull();
 	});
 });
+
+describe("RecipeList の「在庫で作れる」", () => {
+	const recipes = [recipe("a", "豚の生姜焼き"), recipe("b", "ハンバーグ")];
+	const baseProps = {
+		recipes,
+		query: "",
+		onQueryChange: vi.fn(),
+		tagFilters: [],
+		onTagFiltersChange: vi.fn(),
+	};
+
+	it("押すと、絞り込みを切り替えるよう通知する", async () => {
+		const user = userEvent.setup();
+		const onActiveChange = vi.fn();
+
+		render(
+			<RecipeList
+				{...baseProps}
+				makeableFilter={{
+					active: false,
+					onActiveChange,
+					makeable: { status: "loading" },
+				}}
+			/>,
+		);
+
+		// 絞り込んでいなければ、判定の結果を待たずに、全部を出す。
+		expect(screen.getByText("豚の生姜焼き")).toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "在庫で作れる" }));
+
+		expect(onActiveChange).toHaveBeenCalledWith(true);
+	});
+
+	it("絞り込んでいるとき、判定中はそう伝え、判定のあとは作れるレシピだけを、冷凍で代用するものには印を付けて出す", () => {
+		const { rerender } = render(
+			<RecipeList
+				{...baseProps}
+				makeableFilter={{
+					active: true,
+					onActiveChange: vi.fn(),
+					makeable: { status: "loading" },
+				}}
+			/>,
+		);
+
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"在庫と比べています...",
+		);
+		expect(screen.queryByText("豚の生姜焼き")).toBeNull();
+
+		rerender(
+			<RecipeList
+				{...baseProps}
+				makeableFilter={{
+					active: true,
+					onActiveChange: vi.fn(),
+					makeable: {
+						status: "ready",
+						kinds: new Map([
+							["a", "stock"],
+							["b", "stand-in"],
+						]),
+					},
+				}}
+			/>,
+		);
+
+		// 冷凍で代用すれば作れるレシピ（b）にだけ、印を付ける。
+		expect(screen.getAllByText("冷凍で代用")).toHaveLength(1);
+		const hamburgRow = screen
+			.getAllByRole("listitem")
+			.find((row) => row.textContent?.includes("ハンバーグ"));
+
+		expect(hamburgRow).toHaveTextContent("冷凍で代用");
+
+		rerender(
+			<RecipeList
+				{...baseProps}
+				makeableFilter={{
+					active: true,
+					onActiveChange: vi.fn(),
+					makeable: { status: "ready", kinds: new Map([["b", "stock"]]) },
+				}}
+			/>,
+		);
+
+		expect(screen.getByText("ハンバーグ")).toBeInTheDocument();
+		expect(screen.queryByText("豚の生姜焼き")).toBeNull();
+		expect(screen.queryByText("冷凍で代用")).toBeNull();
+
+		rerender(
+			<RecipeList
+				{...baseProps}
+				makeableFilter={{
+					active: true,
+					onActiveChange: vi.fn(),
+					makeable: { status: "ready", kinds: new Map() },
+				}}
+			/>,
+		);
+
+		expect(
+			screen.getByText("在庫で作れるレシピは見つかりませんでした。"),
+		).toBeInTheDocument();
+	});
+});

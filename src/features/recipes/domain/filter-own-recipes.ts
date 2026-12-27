@@ -19,8 +19,7 @@ function toComparable(text: string): string {
 }
 
 export type OwnRecipeTagFilter =
-	| { kind: "public"; tag: PublicRecipeTag }
-	| { kind: "personal"; tag: string };
+	{ kind: "public"; tag: PublicRecipeTag } | { kind: "personal"; tag: string };
 
 // 一度に絞り込みに使えるタグの数（履歴に持つため、上限を決める）。
 export const maxOwnRecipeTagFilters = 20;

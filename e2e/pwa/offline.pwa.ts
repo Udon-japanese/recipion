@@ -68,6 +68,22 @@ test.describe("画面を開く（ナビゲーション）", () => {
 		await expect(page.locator("body")).not.toBeEmpty();
 	});
 
+	test("オフラインで「/」（PWA の start_url）を開くと、買い物メモに移る。戻る履歴に「/」は残らない", async ({
+		context,
+		page,
+	}) => {
+		await context.setOffline(true);
+
+		const before = await page.evaluate(() => history.length);
+
+		await page.goto("/");
+		await expect(page).toHaveURL(/\/shopping$/u);
+		await expect(
+			page.getByRole("heading", { name: "買い物メモ" }).first(),
+		).toBeVisible();
+		expect(await page.evaluate(() => history.length)).toBe(before + 1);
+	});
+
 	test("応答が遅いとき（つながるが届かない）は、上限の時間でキャッシュに切り替える", async ({
 		context,
 		page,

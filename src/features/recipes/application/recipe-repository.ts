@@ -40,6 +40,12 @@ export type RecipeDetail = RecipeEditorDocument & {
 	linkViews: RecipeLinkView[];
 };
 
+// 材料の判定に要る分だけのレシピ（在庫で作れるかの判定と、リンク先の材料の展開）。
+export type RecipeIngredientSource = Pick<
+	RecipeDetail,
+	"publicId" | "name" | "yieldText" | "scalable" | "ingredients" | "linkViews"
+>;
+
 export type UpdateRecipeCommand = PreparedRecipeForStorage & {
 	passphraseCipher?: string | null;
 	// 親の変更を取り込んで保存するとき、写しを、この（取り込んだ）親の中身にする。undefined は、いまのまま。
@@ -68,6 +74,8 @@ export type RecipeRepository = {
 		publicId: string,
 	): Promise<{ recipe: RecipeDetail; revision: string } | null>;
 	list(): Promise<RecipeSummary[]>;
+	// 自分のレシピすべての、材料とリンク（一覧で、在庫で作れるかを判定する）。
+	listIngredientSources(): Promise<RecipeIngredientSource[]>;
 	// 親の変更を取り込まないとき、写しだけを、今の親の中身にする（中身・更新日時・版は変えない）。継承していなければ false。
 	replaceParentSnapshot(
 		publicId: string,

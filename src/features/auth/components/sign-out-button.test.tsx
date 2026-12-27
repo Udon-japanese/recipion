@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { START_PATH } from "#/config/app";
 import {
 	noUnsentAccountChanges,
 	type UnsentAccountChanges,
@@ -57,7 +58,7 @@ function renderSignedIn(unsent: UnsentAccountChanges) {
 }
 
 describe("SignOutButton", () => {
-	it("ログアウトして、セッションを取り直し、ホームに移る", async () => {
+	it("ログアウトして、セッションを取り直し、START_PATH に移る", async () => {
 		const user = userEvent.setup();
 
 		mocks.signOut.mockResolvedValue({ data: {}, error: null });
@@ -68,7 +69,7 @@ describe("SignOutButton", () => {
 		await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(1));
 		await waitFor(() => expect(mocks.refetch).toHaveBeenCalled());
 		await waitFor(() =>
-			expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" }),
+			expect(mocks.navigate).toHaveBeenCalledWith({ to: START_PATH }),
 		);
 	});
 
@@ -97,7 +98,7 @@ describe("SignOutButton", () => {
 			await user.click(screen.getByRole("button", { name: "ログアウト" }));
 
 			await waitFor(() =>
-				expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" }),
+				expect(mocks.navigate).toHaveBeenCalledWith({ to: START_PATH }),
 			);
 			expect(syncBeforeSignOut).toHaveBeenCalledWith("user:user-1");
 			expect(clearLocalData).toHaveBeenCalledWith(
@@ -175,7 +176,7 @@ describe("SignOutButton", () => {
 			await user.click(screen.getByRole("button", { name: "ログアウト" }));
 
 			await waitFor(() =>
-				expect(mocks.navigate).toHaveBeenCalledWith({ to: "/" }),
+				expect(mocks.navigate).toHaveBeenCalledWith({ to: START_PATH }),
 			);
 		});
 

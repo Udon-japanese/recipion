@@ -42,16 +42,10 @@ const reservedHandles: ReadonlySet<string> = new Set([
 ]);
 
 export type DisplayNameError =
-	| "empty"
-	| "too-long"
-	| "contains-at"
-	| "control-characters";
+	"empty" | "too-long" | "contains-at" | "control-characters";
 
 export type HandleError =
-	| "too-short"
-	| "too-long"
-	| "invalid-characters"
-	| "reserved";
+	"too-short" | "too-long" | "invalid-characters" | "reserved";
 
 // 表示名を整える（前後の空白を除く）。
 export function normalizeDisplayName(input: string): string {

@@ -1,10 +1,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 import { Button } from "#/components/button/button";
-import { IconButton } from "#/components/icon-button/icon-button";
 import { useMediaQuery } from "#/components/use-media-query";
-import { useStorageItem } from "#/local-storage/use-storage-item";
 import { decideInstallGuide, type InstallGuide } from "../domain/install-guide";
-import { installCardDismissedItem } from "../infrastructure/install-card-storage";
 import {
 	type InstallPromptStore,
 	installPromptStore,
@@ -52,20 +49,12 @@ export function useInstallGuide(
 	});
 }
 
-type InstallEntryProps = {
-	// 閉じるボタン（×）を押したとき。渡したときだけ、×を出す。
-	onDismiss?: () => void;
-	// 確認でインストールを選んだとき。
-	onInstalled?: () => void;
-	store?: InstallPromptStore;
-};
-
-// 「アプリとして使う」の案内（設定の上と、ホームに一度だけ）。出せる案内がなければ、何も出さない。
+// 「アプリとして使う」の案内（設定の上）。出せる案内がなければ、何も出さない。
 export function InstallEntry({
-	onDismiss,
-	onInstalled,
 	store = installPromptStore,
-}: InstallEntryProps) {
+}: {
+	store?: InstallPromptStore;
+}) {
 	const guide = useInstallGuide(store);
 	const [prompting, setPrompting] = useState(false);
 	const titleId = useId();
@@ -78,11 +67,7 @@ export function InstallEntry({
 		setPrompting(true);
 
 		try {
-			const outcome = await store.prompt();
-
-			if (outcome === "accepted") {
-				onInstalled?.();
-			}
+			await store.prompt();
 		} finally {
 			setPrompting(false);
 		}
@@ -90,19 +75,9 @@ export function InstallEntry({
 
 	return (
 		<section className={styles.card} aria-labelledby={titleId}>
-			<div className={styles.head}>
-				<h2 className={styles.title} id={titleId}>
-					アプリとして使う
-				</h2>
-				{onDismiss ? (
-					<IconButton
-						icon="close"
-						label="アプリの案内を閉じる"
-						tone="plain"
-						onClick={onDismiss}
-					/>
-				) : null}
-			</div>
+			<h2 className={styles.title} id={titleId}>
+				アプリとして使う
+			</h2>
 			{guide === "prompt" ? (
 				<>
 					<p className={styles.text}>
@@ -129,22 +104,5 @@ export function InstallEntry({
 				</>
 			)}
 		</section>
-	);
-}
-
-// ホームに一度だけ出す案内。×を押すか、インストールしたら、もう出さない。
-export function HomeInstallCard({ store }: { store?: InstallPromptStore }) {
-	const [dismissed, setDismissed] = useStorageItem(installCardDismissedItem);
-
-	if (dismissed) {
-		return null;
-	}
-
-	return (
-		<InstallEntry
-			store={store}
-			onDismiss={() => setDismissed(true)}
-			onInstalled={() => setDismissed(true)}
-		/>
 	);
 }

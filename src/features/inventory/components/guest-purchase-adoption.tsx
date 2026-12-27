@@ -26,12 +26,7 @@ type GuestPurchaseAdoptionProps = {
 const adoptionToastId = "guest-purchase-adoption";
 
 type AdoptionStatus =
-	| "idle"
-	| "checking"
-	| "adopting"
-	| "adopted"
-	| "waiting"
-	| "error";
+	"idle" | "checking" | "adopting" | "adopted" | "waiting" | "error";
 
 // ログインしたとき、ログインする前（ゲスト）の購入があれば、このアカウントの在庫に入れるかを、毎回聞く。
 // ゲストの購入は、ログアウトしたと確かめたあとの購入だけ（共用の端末なら、別の人の購入かもしれない）。

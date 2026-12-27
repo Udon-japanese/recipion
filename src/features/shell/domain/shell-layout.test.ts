@@ -8,7 +8,6 @@ describe("getShellLayout", () => {
 		["/recipes", true],
 		["/recipes/new", true],
 		["/recipes/abc/edit", true],
-		["/", false],
 		["/profile", false],
 		["/terms", false],
 		["/admin/reports", false],

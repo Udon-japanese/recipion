@@ -31,7 +31,7 @@ import {
 	canLinkToRecipe,
 	parseRecipeVisibility,
 } from "../domain/recipe-link-permission";
-import { maxLinksPerRecipe } from "../domain/recipe-links";
+import { maxLinksPerRecipe, type RecipeLinkView } from "../domain/recipe-links";
 import { toRecipeRevision } from "../domain/recipe-revision";
 import { visiblePersonalTags } from "../domain/recipe-tags";
 import { formatRecipeIngredientQuantity } from "./format-recipe-storage-number";
@@ -243,13 +243,80 @@ export function toStoredIngredientNode(
 	};
 }
 
+// レシピごとのリンク（レシピの内部 ID → リンク）。リンク先は、見る人（viewerUserId）が見てよいものだけを、見つかるものとして返す。
+async function loadRecipeLinkViews(
+	db: DB,
+	recipeIds: readonly string[],
+	viewerUserId: string,
+): Promise<Map<string, RecipeLinkView[]>> {
+	const viewsById = new Map<string, RecipeLinkView[]>();
+
+	if (recipeIds.length === 0) {
+		return viewsById;
+	}
+
+	const rows = await db
+		.select({
+			recipeId: recipeLink.recipeId,
+			label: recipeLink.label,
+			targetPublicId: recipe.publicId,
+			targetName: recipe.name,
+			targetOwnerUserId: recipe.userId,
+			targetOwnerName: user.name,
+			targetVisibility: recipe.visibility,
+		})
+		.from(recipeLink)
+		.leftJoin(recipe, eq(recipe.id, recipeLink.targetRecipeId))
+		.leftJoin(user, eq(user.id, recipe.userId))
+		.where(inArray(recipeLink.recipeId, [...recipeIds]))
+		.orderBy(asc(recipeLink.label));
+
+	for (const row of rows) {
+		// 相手が消えた、または、今は見られないリンクは、相手が見つからないものとして返す（ラベルは残す）。
+		const canView =
+			row.targetPublicId !== null &&
+			row.targetName !== null &&
+			row.targetOwnerUserId !== null &&
+			row.targetVisibility !== null &&
+			canLinkToRecipe(viewerUserId, {
+				ownerUserId: row.targetOwnerUserId,
+				visibility: parseRecipeVisibility(row.targetVisibility),
+			});
+		const view: RecipeLinkView = {
+			label: row.label,
+			target:
+				canView && row.targetPublicId !== null && row.targetName !== null
+					? {
+							publicId: row.targetPublicId,
+							// 他の人のレシピは、「表示名の料理名」で見せる（自分のレシピと区別するため）。
+							name:
+								row.targetOwnerUserId !== viewerUserId &&
+								row.targetOwnerName !== null
+									? `${row.targetOwnerName}の${row.targetName}`
+									: row.targetName,
+						}
+					: null,
+		};
+
+		const views = viewsById.get(row.recipeId);
+
+		if (views) {
+			views.push(view);
+		} else {
+			viewsById.set(row.recipeId, [view]);
+		}
+	}
+
+	return viewsById;
+}
+
 // 保存されたレシピを、読める形にする。リンク先は、見る人（viewerUserId）が見てよいものだけを、見つかるものとして返す。
 export async function loadRecipeDetail(
 	db: DB,
 	found: typeof recipe.$inferSelect,
 	viewerUserId: string,
 ): Promise<RecipeDetail> {
-	const [ingredientRows, preparationRows, instructionRows, linkRows] =
+	const [ingredientRows, preparationRows, instructionRows, linkViewsById] =
 		await Promise.all([
 			db
 				.select()
@@ -265,50 +332,10 @@ export async function loadRecipeDetail(
 				.from(recipeInstruction)
 				.where(eq(recipeInstruction.recipeId, found.id))
 				.orderBy(asc(recipeInstruction.sortOrder)),
-			db
-				.select({
-					label: recipeLink.label,
-					targetPublicId: recipe.publicId,
-					targetName: recipe.name,
-					targetOwnerUserId: recipe.userId,
-					targetOwnerName: user.name,
-					targetVisibility: recipe.visibility,
-				})
-				.from(recipeLink)
-				.leftJoin(recipe, eq(recipe.id, recipeLink.targetRecipeId))
-				.leftJoin(user, eq(user.id, recipe.userId))
-				.where(eq(recipeLink.recipeId, found.id))
-				.orderBy(asc(recipeLink.label)),
+			loadRecipeLinkViews(db, [found.id], viewerUserId),
 		]);
 
-	// 相手が消えた、または、今は見られないリンクは、相手が見つからないものとして返す（ラベルは残す）。
-	const linkViews = linkRows.map((row) => {
-		const canView =
-			row.targetPublicId !== null &&
-			row.targetName !== null &&
-			row.targetOwnerUserId !== null &&
-			row.targetVisibility !== null &&
-			canLinkToRecipe(viewerUserId, {
-				ownerUserId: row.targetOwnerUserId,
-				visibility: parseRecipeVisibility(row.targetVisibility),
-			});
-
-		return {
-			label: row.label,
-			target:
-				canView && row.targetPublicId !== null && row.targetName !== null
-					? {
-							publicId: row.targetPublicId,
-							// 他の人のレシピは、「表示名の料理名」で見せる（自分のレシピと区別するため）。
-							name:
-								row.targetOwnerUserId !== viewerUserId &&
-								row.targetOwnerName !== null
-									? `${row.targetOwnerName}の${row.targetName}`
-									: row.targetName,
-						}
-					: null,
-		};
-	});
+	const linkViews = linkViewsById.get(found.id) ?? [];
 
 	return {
 		publicId: found.publicId,
@@ -606,6 +633,55 @@ export function createDrizzleRecipeRepository(
 				publicTags: row.publicTags,
 				personalTags: row.personalTags,
 				createdAt: row.createdAt.toISOString(),
+			}));
+		},
+
+		async listIngredientSources() {
+			const [recipeRows, ingredientRows] = await Promise.all([
+				db
+					.select({
+						id: recipe.id,
+						publicId: recipe.publicId,
+						name: recipe.name,
+						yieldText: recipe.yieldText,
+						scalable: recipe.scalable,
+					})
+					.from(recipe)
+					.where(eq(recipe.userId, userId)),
+				db
+					.select()
+					.from(recipeIngredientNode)
+					.where(eq(recipeIngredientNode.userId, userId)),
+			]);
+			const linkViewsById = await loadRecipeLinkViews(
+				db,
+				recipeRows.map((row) => row.id),
+				userId,
+			);
+			const ingredientRowsById = new Map<
+				string,
+				(typeof recipeIngredientNode.$inferSelect)[]
+			>();
+
+			for (const row of ingredientRows) {
+				const rows = ingredientRowsById.get(row.recipeId);
+
+				if (rows) {
+					rows.push(row);
+				} else {
+					ingredientRowsById.set(row.recipeId, [row]);
+				}
+			}
+
+			return recipeRows.map((row) => ({
+				publicId: row.publicId,
+				name: row.name,
+				yieldText: row.yieldText,
+				scalable: row.scalable,
+				ingredients: restoreRecipeIngredients(
+					(ingredientRowsById.get(row.id) ?? []).map(toStoredIngredientNode),
+				),
+				linkViews: linkViewsById.get(row.id) ?? [],
 			}));
 		},
 	};

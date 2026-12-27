@@ -17,8 +17,7 @@ export type ParsedRecipeIngredientGroup = {
 };
 
 export type ParsedRecipeIngredientNode =
-	| ParsedRecipeIngredientItem
-	| ParsedRecipeIngredientGroup;
+	ParsedRecipeIngredientItem | ParsedRecipeIngredientGroup;
 
 type ResolvedLine = {
 	item: ParsedRecipeIngredientItem;

@@ -12,7 +12,11 @@ import {
 	findMeasureUnit,
 	toBaseMeasure,
 } from "#/features/quantity/domain/measure-units";
-import type { RecipeShoppingNeed } from "./plan-shopping-from-recipe";
+import {
+	type RecipeShoppingNeed,
+	withRangeUpperBound,
+} from "./plan-shopping-from-recipe";
+import { scaleRecipeNeed } from "./scale-recipe-need";
 
 // 同じ仲間（重さ・体積・同じ単位）の行を、まとめる。
 function dimensionOf(need: RecipeShoppingNeed): string {
@@ -228,4 +232,26 @@ export function mergeRecipeNeeds(
 			};
 		});
 	});
+}
+
+/**
+ * 在庫と比べる材料の一覧にする（買い物メモへ入れるときと、在庫で作れるかの判定で共通）。
+ * - このレシピの材料（リンクの行を除く）に、割合を掛ける。リンク先の材料（linkedNeeds）は、割合を掛けてあるもの。
+ * - 範囲の分量（60~70g）は、上限で比べる。同じ食材の行は、1行にまとめる。
+ */
+export function collectRecipeNeeds(
+	resolvedNeeds: readonly RecipeShoppingNeed[],
+	linkedNeeds: readonly RecipeShoppingNeed[],
+	ratio: number,
+	dictionary?: IngredientDictionary,
+): RecipeShoppingNeed[] {
+	return mergeRecipeNeeds(
+		[
+			...resolvedNeeds
+				.filter((need) => !need.linkedRecipe)
+				.map((need) => scaleRecipeNeed(need, ratio)),
+			...linkedNeeds,
+		].map(withRangeUpperBound),
+		dictionary,
+	);
 }

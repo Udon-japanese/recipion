@@ -3,9 +3,7 @@
 // - replace-in-place：変換中のまま、本文を書き換える。ブラウザが変換を取り消す（Mac の Safari、Android の Chrome。Android は、フォーカスを外すと、ソフトウェアキーボードが閉じるため）
 // - wait-for-confirmation：変換中は、補完を出さない。確定したあとに出す（iPhone・iPad・Firefox・Linux・未確認の環境）
 export type CompositionStrategy =
-	| "end-then-replace"
-	| "replace-in-place"
-	| "wait-for-confirmation";
+	"end-then-replace" | "replace-in-place" | "wait-for-confirmation";
 
 export type BrowserEnvironment = {
 	userAgent: string;

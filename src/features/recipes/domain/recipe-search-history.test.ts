@@ -20,12 +20,20 @@ describe("readOwnRecipeSearch", () => {
 				userId: "user-a",
 				query: "トマト",
 				tagFilters: [{ kind: "personal", tag: "晩ご飯" }],
+				makeableOnly: true,
 			},
 			userId: "user-a",
 			expected: {
 				query: "トマト",
 				tagFilters: [{ kind: "personal", tag: "晩ご飯" }],
+				makeableOnly: true,
 			},
+		},
+		{
+			title: "「在庫で作れる」がない履歴（欄を足す前のタブ）は、絞り込まない",
+			stored: { userId: "user-a", query: "トマト", tagFilters: [] },
+			userId: "user-a",
+			expected: { query: "トマト", tagFilters: [], makeableOnly: false },
 		},
 		{
 			title: "別の人の条件は、読まない",
@@ -65,6 +73,7 @@ describe("readOwnRecipeSearch", () => {
 			expected: {
 				query: "",
 				tagFilters: [{ kind: "public", tag: "main_dish" }],
+				makeableOnly: false,
 			},
 		},
 	])("$title", ({ stored, userId, expected }) => {

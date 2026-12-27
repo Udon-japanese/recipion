@@ -14,7 +14,8 @@ const options: readonly {
 	{
 		value: "up",
 		label: "切り上げる",
-		detail: "うどん200gを、1個＝110gの在庫から、2個引く",
+		detail:
+			"うどん200gを、1個＝110gの在庫から、2個引く（1個＝12枚 のように枚・本で数える換算は、切り上げない）",
 	},
 	{
 		value: "exact",

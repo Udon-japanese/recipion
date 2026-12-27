@@ -11,10 +11,11 @@ import type { PublicRecipeTag } from "./recipe-tags";
 // 履歴は、そのタブの中だけにあり、URL に出ず、サーバーにも送られない。
 // 同じタブで別の人がログインしたときに引き継がないよう、どれも持ち主（userId）を添えて保存する。
 
-// 自分のレシピの検索の条件（検索語と、絞り込みのタグ）。個人用のタグを含むため、URL には出さない。
+// 自分のレシピの検索の条件（検索語と、絞り込みのタグ、在庫で作れるものだけか）。個人用のタグを含むため、URL には出さない。
 export type OwnRecipeSearch = {
 	query: string;
 	tagFilters: OwnRecipeTagFilter[];
+	makeableOnly: boolean;
 };
 
 export type StoredOwnRecipeSearch = OwnRecipeSearch & { userId: string };
@@ -22,6 +23,7 @@ export type StoredOwnRecipeSearch = OwnRecipeSearch & { userId: string };
 export const emptyOwnRecipeSearch: OwnRecipeSearch = {
 	query: "",
 	tagFilters: [],
+	makeableOnly: false,
 };
 
 // みんなのレシピで、最後に探した条件。条件そのものは URL（q・tags）に持ち、
@@ -47,6 +49,8 @@ const storedOwnRecipeSearchSchema = v.object({
 		),
 		v.maxLength(maxOwnRecipeTagFilters),
 	),
+	// この欄を足す前に、開いていたタブの履歴には、ない。
+	makeableOnly: v.optional(v.boolean(), false),
 });
 
 const storedPublicRecipeSearchSchema = v.object({
@@ -69,6 +73,7 @@ export function readOwnRecipeSearch(
 	return {
 		query: result.output.query,
 		tagFilters: parseOwnRecipeTagFilters(result.output.tagFilters),
+		makeableOnly: result.output.makeableOnly,
 	};
 }
 
