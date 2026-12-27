@@ -82,10 +82,10 @@ fun InventoryScreen(viewModel: InventoryViewModel, account: @Composable () -> Un
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GroupByMenu(state.by, viewModel::groupBy)
+            GroupByMenu(state.settings.by, viewModel::groupBy)
             FilterChip(
-                selected = state.hideOutOfStock,
-                onClick = { viewModel.setHideOutOfStock(!state.hideOutOfStock) },
+                selected = state.settings.hideOutOfStock,
+                onClick = { viewModel.setHideOutOfStock(!state.settings.hideOutOfStock) },
                 label = { Text("ない在庫をかくす") },
             )
         }
@@ -183,7 +183,7 @@ private fun InventoryRows(state: InventoryUiState, onOpen: (itemId: String) -> U
                 )
             }
             items(section.tiles, key = { it.key }) { tile ->
-                InventoryRow(tile, showZone = state.by != InventoryGroupBy.Zone, onOpen = { onOpen(tile.itemId) })
+                InventoryRow(tile, showZone = state.settings.by != InventoryGroupBy.Zone, onOpen = { onOpen(tile.itemId) })
                 HorizontalDivider()
             }
         }
@@ -193,7 +193,7 @@ private fun InventoryRows(state: InventoryUiState, onOpen: (itemId: String) -> U
                 Text(
                     when {
                         itemCount == 0 -> "在庫はまだありません。買い物メモで購入を確定するか、「追加」から入れると、ここに並びます。"
-                        state.hideOutOfStock && state.query.isBlank() -> "ある在庫はありません（ない在庫は、かくしています）。"
+                        state.settings.hideOutOfStock && state.query.isBlank() -> "ある在庫はありません（ない在庫は、かくしています）。"
                         else -> "見つかりませんでした。"
                     },
                     modifier = Modifier.padding(16.dp),

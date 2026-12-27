@@ -22,9 +22,8 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 data class InventoryUiState(
-    val by: InventoryGroupBy = InventoryGroupBy.Zone,
+    val settings: InventoryListSettings = InventoryListSettings(),
     val query: String = "",
-    val hideOutOfStock: Boolean = false,
     val arrangement: InventoryArrangement = InventoryArrangement(),
     // 在庫の食材の数（絞り込む前）。null は、まだ読めていない。
     val itemCount: Int? = null,
@@ -60,6 +59,9 @@ class InventoryViewModel(
     private var loading: Job? = null
     private var arranging: Job? = null
 
+    // 場所の中での並び。読み込んだとき・期限などを直したときに、決め直す（null）。
+    private var ranks: Map<String, Int>? = null
+
     // 操作を送っている食材。
     private val running = mutableSetOf<String>()
 
@@ -78,7 +80,10 @@ class InventoryViewModel(
         loading = viewModelScope.launch {
             try {
                 // 待っている間に見えるよう、先に端末の控えを出す。
-                if (items == null) repository.cached(ownerScope)?.let { show(it.items) }
+                if (items == null) {
+                    mutableState.update { it.copy(settings = repository.listSettings()) }
+                    repository.cached(ownerScope)?.let { show(it.items) }
+                }
 
                 // まだ送っていない購入があれば、先に在庫へ入れる（結果は、買い物メモの画面で伝える）。
                 purchases.sync(ownerScope)
@@ -101,8 +106,9 @@ class InventoryViewModel(
         }
     }
 
-    private fun show(loaded: List<InventoryItem>) {
+    private fun show(loaded: List<InventoryItem>, keepsOrder: Boolean = false) {
         items = loaded
+        if (!keepsOrder) ranks = null
         mutableState.update { current ->
             val registration = current.registration
 
@@ -116,9 +122,14 @@ class InventoryViewModel(
 
     fun search(query: String) = change { it.copy(query = query) }
 
-    fun groupBy(by: InventoryGroupBy) = change { it.copy(by = by) }
+    fun groupBy(by: InventoryGroupBy) = changeSettings { it.copy(by = by) }
 
-    fun setHideOutOfStock(hide: Boolean) = change { it.copy(hideOutOfStock = hide) }
+    fun setHideOutOfStock(hide: Boolean) = changeSettings { it.copy(hideOutOfStock = hide) }
+
+    private fun changeSettings(transform: (InventoryListSettings) -> InventoryListSettings) {
+        change { it.copy(settings = transform(it.settings)) }
+        viewModelScope.launch { repository.rememberListSettings(state.value.settings) }
+    }
 
     fun openPanel(itemId: String) {
         val ingredientName = items?.find { it.id == itemId }?.name ?: return
@@ -131,7 +142,8 @@ class InventoryViewModel(
         }
     }
 
-    fun closePanel() = mutableState.update { it.copy(panel = null) }
+    // 開いている間は残していた、量のなくなった食材を、かくす。
+    fun closePanel() = change { it.copy(panel = null) }
 
     fun changePanelQuantity(text: String) = changePanel { it.copy(quantityText = text, errorMessage = null) }
 
@@ -192,7 +204,8 @@ class InventoryViewModel(
             val adjusted = repository.adjust(ownerScope, adjustment, panel.amountToRemember())
 
             unconfirmed.remove(itemId)
-            show(adjusted)
+            // 量を直しても、行は動かさない。
+            show(adjusted, keepsOrder = true)
             changePanel(itemId) { it.copy(quantityText = initialQuantityInput(it.unitLabel)) }
             refreshMemory(panel.item)
         }
@@ -330,13 +343,20 @@ class InventoryViewModel(
     private fun arrange() {
         val items = items ?: return
         val current = state.value
+        val keptRanks = ranks
 
         arranging?.cancel()
         arranging = viewModelScope.launch {
-            val arrangement = withContext(computation) {
-                arrangeInventory(items, current.by, current.query, current.hideOutOfStock, today = todayInJapan())
+            val today = todayInJapan()
+            val (by, hideOutOfStock) = current.settings
+            val (newRanks, arrangement) = withContext(computation) {
+                val newRanks = keptRanks ?: rankTiles(items, today)
+
+                newRanks to arrangeInventory(items, by, current.query, hideOutOfStock, today, newRanks, keptItemId = current.panel?.item?.id)
             }
 
+            // 取り消された古い計算は、ここまで来ない。
+            ranks = newRanks
             mutableState.update { it.copy(arrangement = arrangement, itemCount = items.size) }
         }
     }

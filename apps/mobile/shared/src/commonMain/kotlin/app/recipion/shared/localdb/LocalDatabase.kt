@@ -133,6 +133,22 @@ interface LearnedExpiryDao {
     suspend fun delete(ownerScope: String)
 }
 
+// この端末の表示の設定（持ち主を問わない）。
+@Entity(tableName = "device_setting")
+data class DeviceSettingRow(
+    @PrimaryKey val key: String,
+    val value: String,
+)
+
+@Dao
+interface DeviceSettingDao {
+    @Query("SELECT value FROM device_setting WHERE `key` = :key")
+    suspend fun value(key: String): String?
+
+    @Upsert
+    suspend fun put(row: DeviceSettingRow)
+}
+
 @Dao
 interface AmountMemoryDao {
     // 入れ直すと rowid が新しくなるので、rowid の大きいものほど、最近打った量。
@@ -259,13 +275,15 @@ interface ShoppingDao {
         RememberedAmountRow::class,
         MeasureUnitPreferenceRow::class,
         LearnedExpiryRow::class,
+        DeviceSettingRow::class,
     ],
-    version = 5,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
     ],
 )
 @ConstructedBy(LocalDatabaseConstructor::class)
@@ -277,6 +295,8 @@ abstract class LocalDatabase : RoomDatabase() {
     abstract fun learnedExpiry(): LearnedExpiryDao
 
     abstract fun inventoryCache(): InventoryCacheDao
+
+    abstract fun deviceSettings(): DeviceSettingDao
 
     abstract fun inventoryPurchases(): InventoryPurchaseDao
 }

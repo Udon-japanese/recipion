@@ -16,12 +16,17 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -374,6 +379,79 @@ class InventoryRepositoryTest {
             use("1", lotJson("l1", 3))
             assertNull(form())
             assertEquals(3.0, panel().total)
+        } finally {
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
+            Dispatchers.resetMain()
+        }
+    }
+
+    // 使い切っても、パネルを開いている間は行を残し、並びも動かさない。閉じたらかくし、読み直したら並べ直す。見せ方は、次に開いたときも同じ。
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun keepsRowsInPlace() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+
+        fun open() = InventoryViewModel(user, repository, InventoryPurchaseSyncer(database) { _, _ -> }, computation = dispatcher)
+
+        fun itemJson(id: String, lots: String) = Json.parseToJsonElement(body).jsonArray.single().jsonObject
+            .plus(mapOf("inventoryItemId" to JsonPrimitive(id), "name" to JsonPrimitive(id), "lots" to Json.parseToJsonElement(lots)))
+            .let(::JsonObject)
+
+        val viewModel = open()
+
+        // 並べ替えは、画面のスレッドの外で行うので、終わるのを待つ。
+        suspend fun assertRows(vararg names: String, total: Double) {
+            val rows = viewModel.state.map { state -> state.arrangement.sections.flatMap { it.tiles } }
+                .first { tiles -> tiles.sumOf { it.quantity } == total && (total > 1 || tiles.size == names.size) }
+
+            assertEquals(names.toList(), rows.map { it.name })
+        }
+
+        try {
+            suspend fun refresh() {
+                viewModel.refresh()
+                viewModel.state.first { !it.isLoading && it.itemCount != null }
+            }
+
+            suspend fun use(text: String, left: String) {
+                respondToAdjust = { """{"status":"applied","transactionId":"${it.transactionId}","quantity":1,"lots":$left}""" }
+                viewModel.changePanelQuantity(text)
+                viewModel.adjust(InventoryOperation.Decrease)
+                viewModel.state.first { it.panel?.isRunning != true }
+            }
+
+            val soon = lotJson("l1", 1, "2026-12-28")
+            val later = lotJson("l2", 1, "2027-12-28")
+
+            respond = { "[${itemJson("a", "[$soon,$later]")},${itemJson("b", "[${lotJson("l3", 1, "2027-06-01")}]")}]" }
+            refresh()
+            assertRows("a", "b", total = 3.0)
+
+            viewModel.openPanel("a")
+            viewModel.state.first { it.panel != null }
+            use("1", left = "[$later]")
+            assertRows("a", "b", total = 2.0)
+
+            viewModel.setHideOutOfStock(true)
+            use("1", left = "[]")
+            assertRows("a", "b", total = 1.0)
+            viewModel.closePanel()
+            assertRows("b", total = 1.0)
+
+            viewModel.setHideOutOfStock(false)
+            respond = { "[${itemJson("a", "[$later]")},${itemJson("b", "[${lotJson("l3", 1, "2027-06-01")}]")}]" }
+            refresh()
+            assertRows("b", "a", total = 2.0)
+
+            viewModel.groupBy(InventoryGroupBy.Kana)
+            viewModel.setHideOutOfStock(true)
+            assertEquals(InventoryListSettings(InventoryGroupBy.Kana, hideOutOfStock = true), repository.listSettings())
+            val reopened = open()
+            reopened.refresh()
+            reopened.state.first { !it.isLoading }
+            assertEquals(viewModel.state.value.settings, reopened.state.value.settings)
+            reopened.viewModelScope.coroutineContext.job.cancelAndJoin()
         } finally {
             viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
             Dispatchers.resetMain()

@@ -51,11 +51,14 @@ internal fun arrangeInventory(
     query: String,
     hideOutOfStock: Boolean,
     today: String,
+    // 場所の中での、前に決めた並び（rankTiles）。ないものは、後ろに足す。
+    ranks: Map<String, Int> = emptyMap(),
+    // 量がなくなっても、かくさない食材（パネルを開いているもの）。
+    keptItemId: String? = null,
 ): InventoryArrangement {
-    val zoneOrder = inventoryListData.zones.map { it.id }
     val tiles = items.flatMap { it.toTiles(today) }
-        .filter { !hideOutOfStock || !it.isOutOfStock }
-        .sortedWith(compareBy<InventoryTile> { zoneOrder.indexOf(it.zone) }.then(inZone))
+        .filter { !hideOutOfStock || !it.isOutOfStock || it.itemId == keptItemId }
+        .sortedWith(byZone.thenBy { ranks[it.key] ?: Int.MAX_VALUE }.then(inZone))
     val matched = tiles.filter { it.matches(query) }
     val sorted = when (by) {
         InventoryGroupBy.Zone -> matched
@@ -71,6 +74,13 @@ internal fun arrangeInventory(
         sections = groupsOf(by).mapNotNull { (id, label) -> tilesByGroup[id]?.let { InventorySection(label, it) } },
     )
 }
+
+private val byZone: Comparator<InventoryTile>
+    get() = inventoryListData.zones.map { it.id }.let { zones -> compareBy { zones.indexOf(it.zone) } }
+
+// いまの並び。量を直しても行が動かないように、読み込んだときの並びを使い続ける。
+internal fun rankTiles(items: List<InventoryItem>, today: String): Map<String, Int> =
+    items.flatMap { it.toTiles(today) }.sortedWith(byZone.then(inZone)).withIndex().associate { (index, tile) -> tile.key to index }
 
 private val byReading: Comparator<InventoryTile> =
     Comparator { a, b -> compareJapanese(toHiragana(a.reading), toHiragana(b.reading)) }

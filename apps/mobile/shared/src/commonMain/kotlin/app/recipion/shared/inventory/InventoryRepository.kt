@@ -7,6 +7,7 @@ import app.recipion.shared.config.quantityData
 import app.recipion.shared.ingredient.ingredientMemoryKey
 import app.recipion.shared.ingredient.normalizeIngredientName
 import app.recipion.shared.ingredient.toInputUnitCode
+import app.recipion.shared.localdb.DeviceSettingRow
 import app.recipion.shared.localdb.InventoryCacheRow
 import app.recipion.shared.localdb.LearnedExpiryRow
 import app.recipion.shared.localdb.LocalDatabase
@@ -51,11 +52,18 @@ data class LoadedInventory(
     val isOffline: Boolean = false,
 )
 
+private const val GROUP_BY_KEY = "inventory.groupBy"
+private const val HIDE_OUT_OF_STOCK_KEY = "inventory.hideOutOfStock"
+
+// 在庫の一覧の見せ方。
+data class InventoryListSettings(val by: InventoryGroupBy = InventoryGroupBy.Zone, val hideOutOfStock: Boolean = false)
+
 // 在庫の一覧を読み、増減する。読めたら端末に控え、読めなければ控えを使う。
 class InventoryRepository(database: LocalDatabase, private val remote: InventoryRemote) {
     private val dao = database.inventoryCache()
     private val memoryDao = database.amountMemory()
     private val learnedExpiryDao = database.learnedExpiry()
+    private val settingsDao = database.deviceSettings()
     private val shoppingMemo = ShoppingMemoStore(database)
 
     // ログアウトで消したあとに、読み込み中だった一覧を書かない。
@@ -147,6 +155,17 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
 
         learnedExpiryDao.add(LearnedExpiryRow(ownerScope.key, key, days))
         learnedExpiryDao.trim(ownerScope.key, key, inventoryData.learnedExpiry.maxEntries)
+    }
+
+    // 最後に選んだ、一覧の見せ方。
+    suspend fun listSettings() = InventoryListSettings(
+        by = settingsDao.value(GROUP_BY_KEY)?.let { name -> InventoryGroupBy.entries.find { it.name == name } } ?: InventoryListSettings().by,
+        hideOutOfStock = settingsDao.value(HIDE_OUT_OF_STOCK_KEY)?.toBooleanStrictOrNull() ?: InventoryListSettings().hideOutOfStock,
+    )
+
+    suspend fun rememberListSettings(settings: InventoryListSettings) {
+        settingsDao.put(DeviceSettingRow(GROUP_BY_KEY, settings.by.name))
+        settingsDao.put(DeviceSettingRow(HIDE_OUT_OF_STOCK_KEY, "${settings.hideOutOfStock}"))
     }
 
     // 食材ごとの、覚えた日数。
