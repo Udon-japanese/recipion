@@ -10,7 +10,7 @@ import {
 import {
 	allowsCustomStockUnit,
 	customStockUnitValue,
-	listStockUnitOptions,
+	listRegistrationUnitOptions,
 	resolveStockUnitChoice,
 	type StockUnitOption,
 	toStockUnitValue,
@@ -55,6 +55,7 @@ import {
 	type PurchaseUnitDraft,
 	parsePurchaseUnitDraft,
 } from "../../domain/purchase-unit-draft";
+import { listRegistrationPresets } from "../../domain/registration-presets";
 import type { PurchaseUnitMemory } from "../../hooks/use-purchase-unit-memory";
 import {
 	getLearnedRemainingDays,
@@ -179,7 +180,7 @@ export function useInventoryRegistration({
 		// カタログにある食材なら、在庫の単位と管理方法の初期値を入れる（あとから変更できる）。
 		const entry = findIngredientCatalogEntry(value);
 
-		const nextOptions = listStockUnitOptions(value);
+		const nextOptions = listRegistrationUnitOptions(value);
 
 		if (entry) {
 			setUnitChoice(
@@ -313,7 +314,7 @@ export function useInventoryRegistration({
 	]);
 	const unitOptions = existingUnit
 		? [existingUnit]
-		: listStockUnitOptions(ingredientName);
+		: listRegistrationUnitOptions(ingredientName);
 	// 「g:kg」のような選択は、在庫の単位は g のまま、量を kg で打つ。
 	const { baseChoice, inputUnit } = splitLargerChoice(unitChoice);
 	const stockUnit: StockUnitOption =
@@ -499,6 +500,12 @@ export function useInventoryRegistration({
 		setErrorMessage(null);
 	}
 
+	const presetQuantities = listRegistrationPresets(
+		presets,
+		stockUnit,
+		inputUnitLabel,
+	);
+
 	return {
 		ingredientName,
 		changeName,
@@ -524,7 +531,7 @@ export function useInventoryRegistration({
 		setPurchaseUnitDraft,
 		purchaseUnitCandidates,
 		purchaseUnitQuantityUnits,
-		presets,
+		presetQuantities,
 		expiry,
 		changeExpiry,
 		today,

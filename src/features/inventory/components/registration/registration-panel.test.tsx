@@ -625,10 +625,33 @@ describe("InventoryRegistrationPanel", () => {
 		);
 	});
 
-	it("在庫の単位は、マスタにある単位だけが選べる（鶏もも肉は g・kg と枚。ml や個は出ない）", async () => {
+	it("在庫の単位は、マスタにある単位だけが選べる（にんにくは g・kg と片・かけ。ml や個は出ない）", async () => {
 		const user = userEvent.setup();
 
 		render(<Harness registerInventoryItem={vi.fn()} onRegistered={() => {}} />);
+
+		await user.type(screen.getByLabelText("食材名"), "にんにく");
+
+		const unitSelect = screen.getByRole("combobox", { name: "在庫の単位" });
+
+		expect(
+			within(unitSelect)
+				.getAllByRole("option")
+				.map((option) => option.textContent),
+		).toEqual(["g", "kg", "片", "かけ"]);
+		expect(unitSelect).toHaveValue("g:g");
+	});
+
+	it("よく使う数量のある食材は、サーバーが受ける単位だけを選べ、kg のときは kg の数を入れる", async () => {
+		const user = userEvent.setup();
+		const registerInventoryItem = vi.fn().mockResolvedValue({});
+
+		render(
+			<Harness
+				registerInventoryItem={registerInventoryItem}
+				onRegistered={() => {}}
+			/>,
+		);
 
 		await user.type(screen.getByLabelText("食材名"), "鶏もも肉");
 
@@ -638,8 +661,41 @@ describe("InventoryRegistrationPanel", () => {
 			within(unitSelect)
 				.getAllByRole("option")
 				.map((option) => option.textContent),
-		).toEqual(["g", "kg", "枚"]);
-		expect(unitSelect).toHaveValue("g:g");
+		).toEqual(["g", "kg"]);
+
+		await user.selectOptions(unitSelect, "kg");
+		await user.click(screen.getByRole("button", { name: "300gパック" }));
+		expect(screen.getByLabelText(/^数量/u)).toHaveValue("0.3");
+
+		await user.click(screen.getByRole("button", { name: "追加" }));
+		await waitFor(() =>
+			expect(registerInventoryItem).toHaveBeenCalledWith(
+				expect.objectContaining({ stockUnitCode: "g", initialQuantity: 300 }),
+			),
+		);
+	});
+
+	it("在庫の単位と違う「よく使う数量」は、出さない（在庫が枚のとき、300g を 300枚にしない）", async () => {
+		const user = userEvent.setup();
+
+		render(
+			<Harness
+				registerInventoryItem={vi.fn()}
+				onRegistered={() => {}}
+				findExistingItem={() => ({
+					stockUnitCode: "count",
+					stockUnitLabel: "枚",
+					categoryId: null,
+					purchaseUnits: [],
+				})}
+			/>,
+		);
+
+		await user.type(screen.getByLabelText("食材名"), "鶏もも肉");
+
+		expect(
+			screen.queryByRole("button", { name: "300gパック" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("マスタにない食材は、よく使う数え方（袋など）を一覧から選んで登録できる", async () => {
