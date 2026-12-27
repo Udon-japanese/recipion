@@ -1,0 +1,108 @@
+{
+	"recipe": {
+		"publicId": "r1",
+		"name": "カレー",
+		"yieldText": "4人分",
+		"visibility": "public",
+		"scalable": true,
+		"stocksWhenMade": false,
+		"cover": null,
+		"publicTags": [
+			"main_dish"
+		],
+		"personalTags": [
+			"晩ご飯"
+		],
+		"ingredients": [
+			{
+				"type": "ingredient",
+				"status": "parsed",
+				"id": "i1",
+				"rawText": "玉ねぎ 2個",
+				"name": "玉ねぎ",
+				"amountText": "2個",
+				"quantity": 2,
+				"unitLabel": "個"
+			},
+			{
+				"type": "group",
+				"id": "g1",
+				"name": "A",
+				"rawText": "A",
+				"inferred": false,
+				"children": [
+					{
+						"type": "ingredient",
+						"status": "missing-amount",
+						"id": "i2",
+						"rawText": "塩",
+						"name": "塩",
+						"amountText": null,
+						"quantity": null,
+						"unitLabel": null
+					},
+					{
+						"type": "ingredient",
+						"status": "parsed",
+						"id": "i3",
+						"rawText": "しょうゆ 大さじ1",
+						"name": "しょうゆ",
+						"amountText": "大さじ1",
+						"quantity": 1,
+						"unitLabel": "大さじ",
+						"scaleWeight": 0.8
+					}
+				]
+			}
+		],
+		"preparations": [
+			{
+				"id": "p1",
+				"text": "玉ねぎを切る"
+			}
+		],
+		"instructions": [
+			{
+				"id": "s1",
+				"text": "[[ルウ]]を溶かす",
+				"referencedInstructionIds": []
+			}
+		],
+		"note": "辛口",
+		"sourceUrl": null,
+		"links": [
+			{
+				"label": "ルウ",
+				"targetPublicId": "r2"
+			}
+		],
+		"linkViews": [
+			{
+				"label": "ルウ",
+				"target": {
+					"publicId": "r2",
+					"name": "手作りルウ"
+				}
+			},
+			{
+				"label": "消えた",
+				"target": null
+			}
+		]
+	},
+	"isOwn": true,
+	"dates": {
+		"createdAt": "2026-10-01T00:00:00.000Z",
+		"publishedAt": null,
+		"updatedAt": "2026-10-02T00:00:00.000Z"
+	},
+	"author": {
+		"name": "れしぴょなー",
+		"handle": "recipyo",
+		"avatar": {
+			"background": "yolk",
+			"parts": []
+		}
+	},
+	"parent": null
+}

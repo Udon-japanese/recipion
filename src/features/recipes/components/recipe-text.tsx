@@ -1,4 +1,5 @@
-import { type RecipeLinkView, splitTextByLinks } from "../domain/recipe-links";
+import { describeRecipeText } from "../domain/describe-recipe-text";
+import type { RecipeLinkView } from "../domain/recipe-links";
 import * as styles from "./recipe-view.css";
 
 type RecipeTextProps = {
@@ -8,51 +9,37 @@ type RecipeTextProps = {
 	onOpenLink?: (publicId: string, trigger: HTMLElement) => void;
 };
 
-// 本文を表示する。[[ラベル]] は、リンク先の現在の名前（押すと、プレビュー）にする。
-// - リンク先が見つかる：リンク先の名前（下線つきのボタン）
-// - リンク先が削除された・見られない：「（見つからないレシピ）」
-// - リンク先を決めていない：ラベルを、ふつうの文字で（括弧なし）
+// 本文を表示する。リンクは、下線つきのボタン（押すと、プレビュー）。
 export function RecipeText({ text, linkViews, onOpenLink }: RecipeTextProps) {
 	return (
 		<>
-			{splitTextByLinks(text).map((segment, index) => {
+			{describeRecipeText(text, linkViews).map((part, index) => {
 				// 並びは、文章の順のまま。
-				const key = `${index}-${segment.type}`;
+				const key = `${index}-${part.type}`;
 
-				if (segment.type === "text") {
-					return <span key={key}>{segment.text}</span>;
-				}
-
-				const view = linkViews.find(
-					(candidate) => candidate.label === segment.label,
-				);
-
-				if (!view) {
-					return <span key={key}>{segment.label}</span>;
-				}
-
-				if (!view.target) {
+				if (part.type === "link" && onOpenLink) {
 					return (
-						<span key={key} className={styles.missingLink}>
-							（見つからないレシピ）
-						</span>
+						<button
+							key={key}
+							type="button"
+							className={styles.linkButton}
+							aria-haspopup="dialog"
+							onClick={(event) =>
+								onOpenLink(part.publicId, event.currentTarget)
+							}
+						>
+							{part.text}
+						</button>
 					);
 				}
 
-				const { publicId, name } = view.target;
-
-				return onOpenLink ? (
-					<button
+				return (
+					<span
 						key={key}
-						type="button"
-						className={styles.linkButton}
-						aria-haspopup="dialog"
-						onClick={(event) => onOpenLink(publicId, event.currentTarget)}
+						className={part.type === "missing" ? styles.missingLink : undefined}
 					>
-						{name}
-					</button>
-				) : (
-					<span key={key}>{name}</span>
+						{part.text}
+					</span>
 				);
 			})}
 		</>

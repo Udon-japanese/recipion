@@ -8,6 +8,7 @@ import app.recipion.shared.api.RecipionApi
 import app.recipion.shared.api.userMessageOf
 import app.recipion.shared.inventory.InventoryRepository
 import app.recipion.shared.inventory.InventoryPurchaseSyncer
+import app.recipion.shared.recipe.RecipeRepository
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingSyncer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,7 @@ class SessionViewModel(
     private val shopping: ShoppingSyncer,
     private val purchases: InventoryPurchaseSyncer,
     private val inventory: InventoryRepository,
+    private val recipes: RecipeRepository,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<SessionState>(SessionState.Checking)
 
@@ -124,7 +126,7 @@ class SessionViewModel(
         mutableUnsentCount.value = null
     }
 
-    // 共用の端末で、次の人に残さないよう、この端末からその人のメモと在庫の控えを消す（次にログインしたら、サーバーから受け取り直す）。
+    // 共用の端末で、次の人に残さないよう、この端末からその人のメモと、在庫・レシピの控えを消す（次にログインしたら、サーバーから受け取り直す）。
     private suspend fun finishSignOut(current: SessionState.SignedIn) {
         try {
             api.signOut()
@@ -134,6 +136,7 @@ class SessionViewModel(
         shopping.store.clear(current.ownerScope)
         purchases.clear(current.ownerScope)
         inventory.clear(current.ownerScope)
+        recipes.clear(current.ownerScope)
         mutableState.value = SessionState.SignedOut
     }
 }

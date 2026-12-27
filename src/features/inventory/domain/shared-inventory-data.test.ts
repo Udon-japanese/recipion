@@ -65,7 +65,7 @@ describe("アプリと共有する在庫の一覧のデータ", () => {
 
 	it("書き出したアイコンが、今の TS と合っている", async () => {
 		// アプリの下のナビで使うもの（どれも、1つの path の線の絵）。
-		const names = ["shopping-bag", "inventory-box"] as const;
+		const names = ["shopping-bag", "inventory-box", "book"] as const;
 		const paths = names.map((name) => {
 			const { content } = iconDefinitions[name];
 			const { d } = (content as ReactElement<{ d: string }>).props;

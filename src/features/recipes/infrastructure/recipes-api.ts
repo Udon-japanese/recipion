@@ -11,7 +11,7 @@ type JsonOf<Endpoint extends { $post: unknown }> =
 		: never;
 
 export async function listRecipes() {
-	return readApiResponse(await recipes.$get());
+	return readApiResponse(await recipes.$get({ query: {} }));
 }
 
 // 自分のレシピすべての、材料とリンク（一覧の「在庫で作れる」の判定）。

@@ -10,8 +10,10 @@ import app.recipion.shared.api.respondSession
 import app.recipion.shared.inventory.InventoryRepository
 import app.recipion.shared.inventory.InventoryPurchaseSyncer
 import app.recipion.shared.localdb.InventoryCacheRow
+import app.recipion.shared.localdb.RecipeCacheRow
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.buildLocalDatabase
+import app.recipion.shared.recipe.RecipeRepository
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingItem
 import app.recipion.shared.shopping.ShoppingItemStatus
@@ -76,7 +78,7 @@ class SessionViewModelTest {
                     else -> respondJson("""{"error":{"code":"X","message":"失敗しました"}}""", case.status)
                 }
             }
-            val session = SessionViewModel(test.api, ShoppingSyncer(store, test.api.shoppingSync), InventoryPurchaseSyncer(database, test.api.inventoryPurchases), InventoryRepository(database, test.api.inventory))
+            val session = SessionViewModel(test.api, ShoppingSyncer(store, test.api.shoppingSync), InventoryPurchaseSyncer(database, test.api.inventoryPurchases), InventoryRepository(database, test.api.inventory), RecipeRepository(database, test.api.recipes))
             settle()
 
             assertEquals(case.expected, session.state.value, case.label)
@@ -94,11 +96,12 @@ class SessionViewModelTest {
                 else -> respondJson("{}", HttpStatusCode.ServiceUnavailable)
             }
         }
-        val session = SessionViewModel(test.api, ShoppingSyncer(store, test.api.shoppingSync), InventoryPurchaseSyncer(database, test.api.inventoryPurchases), InventoryRepository(database, test.api.inventory))
+        val session = SessionViewModel(test.api, ShoppingSyncer(store, test.api.shoppingSync), InventoryPurchaseSyncer(database, test.api.inventoryPurchases), InventoryRepository(database, test.api.inventory), RecipeRepository(database, test.api.recipes))
         settle()
         store.put(user, listOf(item("a")))
         store.put(OwnerScope.Guest, listOf(item("g")))
         database.inventoryCache().putCache(InventoryCacheRow(user.key, cachedAt = "2026-12-27T00:00:00.000Z", payload = "[]"))
+        database.recipeCache().putCache(RecipeCacheRow(user.key, "r1", cachedAt = "2026-12-27T00:00:00.000Z", payload = "{}"))
 
         session.signOut()
         settle()
@@ -113,6 +116,7 @@ class SessionViewModelTest {
         assertNull(test.tokens.token)
         assertTrue(store.read(user).items.isEmpty())
         assertNull(database.inventoryCache().cache(user.key))
+        assertTrue(database.recipeCache().cachedIds(user.key).isEmpty())
         assertEquals(1, store.read(OwnerScope.Guest).items.size)
     }
 }

@@ -1,0 +1,161 @@
+package app.recipion.android
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.recipion.shared.recipe.RecipeDetailViewModel
+import app.recipion.shared.recipe.RecipeListUiState
+import app.recipion.shared.recipe.RecipeListViewModel
+import app.recipion.shared.recipe.RecipeRepository
+import app.recipion.shared.recipe.RecipeSummary
+import app.recipion.shared.recipe.RecipeVisibility
+import app.recipion.shared.recipe.label
+import app.recipion.shared.shopping.OwnerScope
+
+// 一覧と、その上に重ねて開いたレシピ（本文のリンクから、別のレシピへ続けて開ける）。
+@Composable
+fun RecipesTab(ownerScope: OwnerScope.User, repository: RecipeRepository, account: @Composable () -> Unit) {
+    var openedIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // レシピを見て戻っても、一覧の位置を保つ。
+    val listState = rememberLazyListState()
+    val openedId = openedIds.lastOrNull()
+
+    if (openedId == null) {
+        RecipeListScreen(
+            viewModel(key = "recipes:${ownerScope.key}") { RecipeListViewModel(ownerScope, repository) },
+            listState,
+            onOpen = { openedIds = listOf(it) },
+            account = account,
+        )
+    } else {
+        BackHandler { openedIds = openedIds.dropLast(1) }
+        RecipeDetailScreen(
+            viewModel(key = "recipe:${ownerScope.key}:$openedId") { RecipeDetailViewModel(ownerScope, openedId, repository) },
+            onOpen = { if (it != openedId) openedIds = openedIds + it },
+            onBack = { openedIds = openedIds.dropLast(1) },
+        )
+    }
+}
+
+@Composable
+private fun RecipeListScreen(
+    viewModel: RecipeListViewModel,
+    listState: LazyListState,
+    onOpen: (publicId: String) -> Unit,
+    account: @Composable () -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose {}
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        ScreenHeader("レシピ") {
+            TextButton(onClick = viewModel::refresh, enabled = !state.isLoading) { Text("更新") }
+            account()
+        }
+
+        if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = viewModel::search,
+            label = { Text("自分のレシピを探す") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        )
+
+        if (state.tags.isNotEmpty()) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                state.tags.forEach { tag ->
+                    FilterChip(
+                        selected = tag in state.selectedTags,
+                        onClick = { viewModel.toggleTag(tag) },
+                        label = { Text(tag.label) },
+                    )
+                }
+            }
+        }
+
+        state.cachedAt?.let { CachedNotice("レシピ", it, state.isOffline) }
+
+        state.errorMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
+        }
+
+        RecipeRows(state, listState, onOpen)
+    }
+}
+
+@Composable
+private fun RecipeRows(state: RecipeListUiState, listState: LazyListState, onOpen: (publicId: String) -> Unit) {
+    val recipes = state.recipes ?: return
+
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        items(state.shown, key = { it.publicId }) { recipe ->
+            RecipeRow(recipe, onOpen = { onOpen(recipe.publicId) })
+            HorizontalDivider()
+        }
+
+        if (state.shown.isEmpty()) {
+            item(key = "empty") {
+                Text(
+                    when {
+                        recipes.isEmpty() -> "レシピはまだありません。"
+                        state.query.isNotBlank() -> "「${state.query.trim()}」に合うレシピは見つかりませんでした。"
+                        else -> "選んだタグに合うレシピは見つかりませんでした。"
+                    },
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipeRow(recipe: RecipeSummary, onOpen: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(recipe.name)
+        Text(
+            listOfNotNull(
+                recipe.yieldText.ifEmpty { null },
+                recipe.visibility.takeIf { it != RecipeVisibility.Private }?.label,
+            ).joinToString("・"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

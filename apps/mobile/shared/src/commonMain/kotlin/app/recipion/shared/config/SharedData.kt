@@ -7,6 +7,7 @@ import app.recipion.shared.inventory.ExpiryLevel
 import app.recipion.shared.inventory.InventoryGroupBy
 import app.recipion.shared.inventory.InventoryStorage
 import app.recipion.shared.inventory.InventoryZone
+import app.recipion.shared.recipe.RecipeVisibility
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -236,14 +237,15 @@ internal data class InventoryListData(
 
 internal val inventoryListData: InventoryListData by lazy { Json.decodeFromString(INVENTORY_LIST_JSON) }
 
+// TS から書き出した正規表現。
+@Serializable
+internal data class Pattern(val source: String, val ignoreCase: Boolean) {
+    val regex: Regex by lazy { if (ignoreCase) Regex(source, RegexOption.IGNORE_CASE) else Regex(source) }
+}
+
 // 材料の行・買い物のメモの読み方（正規表現と単位の表）。正本は Web の TS。
 @Serializable
 internal data class IngredientLineData(val kanjiNumber: KanjiNumber, val ingredientLine: IngredientLine, val shoppingMemo: ShoppingMemo) {
-    @Serializable
-    data class Pattern(val source: String, val ignoreCase: Boolean) {
-        val regex: Regex by lazy { if (ignoreCase) Regex(source, RegexOption.IGNORE_CASE) else Regex(source) }
-    }
-
     @Serializable
     data class KanjiNumber(val digitValues: Map<String, Int>, val patterns: Patterns) {
         @Serializable
@@ -274,6 +276,27 @@ internal data class IngredientLineData(val kanjiNumber: KanjiNumber, val ingredi
 }
 
 internal val ingredientLineData: IngredientLineData by lazy { Json.decodeFromString(INGREDIENT_LINE_JSON) }
+
+@Serializable
+internal data class RecipeData(
+    // 公開用のタグ（語の一覧の順）。
+    val publicTags: List<Tag>,
+    val visibilityLabels: Map<RecipeVisibility, String>,
+    val search: Search,
+    val link: Link,
+) {
+    @Serializable
+    data class Tag(val id: String, val label: String)
+
+    @Serializable
+    data class Search(val maxQueryLength: Int, val maxTerms: Int, val maxTermLength: Int)
+
+    // missingText は、リンク先が見つからないときの文字。
+    @Serializable
+    data class Link(val labelMaxLength: Int, val pattern: Pattern, val missingText: String)
+}
+
+internal val recipeData: RecipeData by lazy { Json.decodeFromString(RECIPE_JSON) }
 
 // アイコンの線（24×24 の SVG の path）。名前は Web と同じ。
 val iconPaths: Map<String, String> by lazy { Json.decodeFromString(ICONS_JSON) }

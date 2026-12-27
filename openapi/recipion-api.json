@@ -256,6 +256,66 @@
           "lots"
         ]
       },
+      "RecipeSummary": {
+        "type": "object",
+        "properties": {
+          "publicId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "yieldText": {
+            "type": "string"
+          },
+          "visibility": {
+            "enum": [
+              "private",
+              "unlisted",
+              "public"
+            ],
+            "type": "string"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DishPlacement"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "personalTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicId",
+          "name",
+          "yieldText",
+          "visibility",
+          "cover",
+          "publicTags",
+          "personalTags",
+          "createdAt"
+        ]
+      },
       "VersionedShoppingRecord": {
         "allOf": [
           {
@@ -2944,6 +3004,1267 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/recipes": {
+      "get": {
+        "operationId": "getApiV1Recipes",
+        "responses": {
+          "200": {
+            "description": "自分のレシピの一覧",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipeSummary"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "expectedUserId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postApiV1Recipes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "yieldText": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30
+                  },
+                  "ingredients": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "const": "ingredient"
+                            },
+                            "status": {
+                              "const": "parsed"
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "rawText": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "amountText": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "quantity": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "unitLabel": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "scaleWeight": {
+                              "enum": [
+                                1,
+                                0.8,
+                                0.5,
+                                0
+                              ],
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "status",
+                            "id",
+                            "rawText",
+                            "name",
+                            "amountText",
+                            "quantity",
+                            "unitLabel"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "const": "ingredient"
+                            },
+                            "status": {
+                              "const": "missing-amount"
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "rawText": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "amountText": {
+                              "type": "null"
+                            },
+                            "quantity": {
+                              "type": "null"
+                            },
+                            "unitLabel": {
+                              "type": "null"
+                            },
+                            "scaleWeight": {
+                              "enum": [
+                                1,
+                                0.8,
+                                0.5,
+                                0
+                              ],
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "status",
+                            "id",
+                            "rawText",
+                            "name",
+                            "amountText",
+                            "quantity",
+                            "unitLabel"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "const": "group"
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "name": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "rawText": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "inferred": {
+                              "type": "boolean"
+                            },
+                            "children": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "const": "ingredient"
+                                      },
+                                      "status": {
+                                        "const": "parsed"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "rawText": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "amountText": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "quantity": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number",
+                                            "exclusiveMinimum": 0
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "unitLabel": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "scaleWeight": {
+                                        "enum": [
+                                          1,
+                                          0.8,
+                                          0.5,
+                                          0
+                                        ],
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "status",
+                                      "id",
+                                      "rawText",
+                                      "name",
+                                      "amountText",
+                                      "quantity",
+                                      "unitLabel"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "const": "ingredient"
+                                      },
+                                      "status": {
+                                        "const": "missing-amount"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "rawText": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "amountText": {
+                                        "type": "null"
+                                      },
+                                      "quantity": {
+                                        "type": "null"
+                                      },
+                                      "unitLabel": {
+                                        "type": "null"
+                                      },
+                                      "scaleWeight": {
+                                        "enum": [
+                                          1,
+                                          0.8,
+                                          0.5,
+                                          0
+                                        ],
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "status",
+                                      "id",
+                                      "rawText",
+                                      "name",
+                                      "amountText",
+                                      "quantity",
+                                      "unitLabel"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "maxItems": 500
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "id",
+                            "name",
+                            "rawText",
+                            "inferred",
+                            "children"
+                          ]
+                        }
+                      ]
+                    },
+                    "maxItems": 500
+                  },
+                  "preparations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "text"
+                      ]
+                    },
+                    "maxItems": 200
+                  },
+                  "instructions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "referencedInstructionIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "text",
+                        "referencedInstructionIds"
+                      ]
+                    },
+                    "maxItems": 200
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "sourceUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "format": "uri",
+                        "pattern": "^https?:\\/\\/"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "visibility": {
+                    "enum": [
+                      "private",
+                      "unlisted",
+                      "public"
+                    ],
+                    "type": "string",
+                    "default": "private"
+                  },
+                  "stocksWhenMade": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "scalable": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "cover": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/DishPlacement"
+                        },
+                        "minItems": 1,
+                        "maxItems": 30
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null
+                  },
+                  "publicTags": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "main_dish",
+                        "side_dish",
+                        "soup",
+                        "rice_dish",
+                        "noodle",
+                        "bread",
+                        "one_plate",
+                        "salad",
+                        "appetizer",
+                        "snack",
+                        "sweets",
+                        "drink",
+                        "sauce",
+                        "pickles",
+                        "refreshing",
+                        "rich",
+                        "sweet",
+                        "spicy",
+                        "hot_spicy",
+                        "sour",
+                        "salty",
+                        "mild",
+                        "crispy",
+                        "crunchy",
+                        "creamy",
+                        "fluffy",
+                        "chewy",
+                        "quick",
+                        "easy",
+                        "no_cook",
+                        "microwave",
+                        "one_pan",
+                        "make_ahead",
+                        "batch_cooking",
+                        "beginner",
+                        "advanced",
+                        "healthy",
+                        "vegetable_rich",
+                        "budget",
+                        "bento",
+                        "breakfast",
+                        "lunch",
+                        "dinner",
+                        "party",
+                        "hospitality",
+                        "picnic",
+                        "camping",
+                        "kids",
+                        "family",
+                        "late_night",
+                        "grilled",
+                        "fried",
+                        "stir_fried",
+                        "simmered",
+                        "steamed",
+                        "baked",
+                        "boiled",
+                        "raw",
+                        "fermented",
+                        "air_fryer",
+                        "spring",
+                        "summer",
+                        "autumn",
+                        "winter",
+                        "new_year",
+                        "christmas",
+                        "halloween",
+                        "valentines"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "default": []
+                  },
+                  "personalTags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "maxItems": 50,
+                    "default": []
+                  },
+                  "links": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "targetPublicId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "targetPublicId"
+                      ]
+                    },
+                    "maxItems": 50,
+                    "default": []
+                  }
+                },
+                "required": [
+                  "name",
+                  "yieldText",
+                  "ingredients",
+                  "preparations",
+                  "instructions",
+                  "note",
+                  "sourceUrl"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/view": {
+      "get": {
+        "operationId": "getApiV1RecipesView",
+        "responses": {
+          "200": {
+            "description": "レシピ（見つからない・見られないときは null）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "recipe": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "yieldText": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 30
+                            },
+                            "ingredients": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "const": "ingredient"
+                                      },
+                                      "status": {
+                                        "const": "parsed"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "rawText": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "amountText": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "quantity": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number",
+                                            "exclusiveMinimum": 0
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "unitLabel": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "scaleWeight": {
+                                        "enum": [
+                                          1,
+                                          0.8,
+                                          0.5,
+                                          0
+                                        ],
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "status",
+                                      "id",
+                                      "rawText",
+                                      "name",
+                                      "amountText",
+                                      "quantity",
+                                      "unitLabel"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "const": "ingredient"
+                                      },
+                                      "status": {
+                                        "const": "missing-amount"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "rawText": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "amountText": {
+                                        "type": "null"
+                                      },
+                                      "quantity": {
+                                        "type": "null"
+                                      },
+                                      "unitLabel": {
+                                        "type": "null"
+                                      },
+                                      "scaleWeight": {
+                                        "enum": [
+                                          1,
+                                          0.8,
+                                          0.5,
+                                          0
+                                        ],
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "status",
+                                      "id",
+                                      "rawText",
+                                      "name",
+                                      "amountText",
+                                      "quantity",
+                                      "unitLabel"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "const": "group"
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "rawText": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "inferred": {
+                                        "type": "boolean"
+                                      },
+                                      "children": {
+                                        "type": "array",
+                                        "items": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "type": {
+                                                  "const": "ingredient"
+                                                },
+                                                "status": {
+                                                  "const": "parsed"
+                                                },
+                                                "id": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "rawText": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "name": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "amountText": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "quantity": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "number",
+                                                      "exclusiveMinimum": 0
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "unitLabel": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "minLength": 1
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "scaleWeight": {
+                                                  "enum": [
+                                                    1,
+                                                    0.8,
+                                                    0.5,
+                                                    0
+                                                  ],
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "type",
+                                                "status",
+                                                "id",
+                                                "rawText",
+                                                "name",
+                                                "amountText",
+                                                "quantity",
+                                                "unitLabel"
+                                              ]
+                                            },
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "type": {
+                                                  "const": "ingredient"
+                                                },
+                                                "status": {
+                                                  "const": "missing-amount"
+                                                },
+                                                "id": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "rawText": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "name": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "amountText": {
+                                                  "type": "null"
+                                                },
+                                                "quantity": {
+                                                  "type": "null"
+                                                },
+                                                "unitLabel": {
+                                                  "type": "null"
+                                                },
+                                                "scaleWeight": {
+                                                  "enum": [
+                                                    1,
+                                                    0.8,
+                                                    0.5,
+                                                    0
+                                                  ],
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "type",
+                                                "status",
+                                                "id",
+                                                "rawText",
+                                                "name",
+                                                "amountText",
+                                                "quantity",
+                                                "unitLabel"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        "maxItems": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "id",
+                                      "name",
+                                      "rawText",
+                                      "inferred",
+                                      "children"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "maxItems": 500
+                            },
+                            "preparations": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text"
+                                ]
+                              },
+                              "maxItems": 200
+                            },
+                            "instructions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "referencedInstructionIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "referencedInstructionIds"
+                                ]
+                              },
+                              "maxItems": 200
+                            },
+                            "note": {
+                              "type": "string"
+                            },
+                            "sourceUrl": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 2048,
+                                  "format": "uri",
+                                  "pattern": "^https?:\\/\\/"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "visibility": {
+                              "enum": [
+                                "private",
+                                "unlisted",
+                                "public"
+                              ],
+                              "type": "string",
+                              "default": "private"
+                            },
+                            "stocksWhenMade": {
+                              "type": "boolean",
+                              "default": false
+                            },
+                            "scalable": {
+                              "type": "boolean",
+                              "default": true
+                            },
+                            "cover": {
+                              "anyOf": [
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "$ref": "#/components/schemas/DishPlacement"
+                                  },
+                                  "minItems": 1,
+                                  "maxItems": 30
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "default": null
+                            },
+                            "publicTags": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "personalTags": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "maxItems": 50,
+                              "default": []
+                            },
+                            "links": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "targetPublicId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "targetPublicId"
+                                ]
+                              },
+                              "maxItems": 50,
+                              "default": []
+                            },
+                            "publicId": {
+                              "type": "string"
+                            },
+                            "author": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "handle": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "handle"
+                              ]
+                            },
+                            "linkViews": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "target": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "publicId": {
+                                            "type": "string"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "publicId",
+                                          "name"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "target"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "yieldText",
+                            "ingredients",
+                            "preparations",
+                            "instructions",
+                            "note",
+                            "sourceUrl",
+                            "publicTags",
+                            "publicId",
+                            "linkViews"
+                          ]
+                        },
+                        "isOwn": {
+                          "type": "boolean"
+                        },
+                        "dates": {
+                          "type": "object",
+                          "properties": {
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "publishedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "createdAt",
+                            "publishedAt",
+                            "updatedAt"
+                          ]
+                        },
+                        "author": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "handle": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "handle"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "recipe",
+                        "isOwn",
+                        "dates",
+                        "author"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "publicId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "expectedUserId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ]
       }
     },
     "/api/v1/me/profile": {

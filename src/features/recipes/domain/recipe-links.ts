@@ -28,8 +28,14 @@ export type TextSegment =
 	{ type: "text"; text: string } | { type: "link"; label: string };
 
 // [[ と ]] の間は、括弧と改行を含まない1文字以上。
+// アプリの正規表現（Java・ICU）は、[ ] の中の [ を入れ子と読むため、文字のコードで書く。
+export const recipeLinkRules = {
+	labelMaxLength: linkLabelMaxLength,
+	pattern: /\[\[([^\u005b\]\n]+)\]\]/u,
+};
+
 function createLinkPattern(): RegExp {
-	return /\[\[([^[\]\n]+)\]\]/gu;
+	return new RegExp(recipeLinkRules.pattern, "gu");
 }
 
 // ラベルを整える（前後の空白を除く）。

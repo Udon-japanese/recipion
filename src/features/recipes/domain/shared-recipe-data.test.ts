@@ -1,0 +1,90 @@
+import * as v from "valibot";
+import { describe, expect, it } from "vitest";
+import listCases from "../../../../shared-data/test-cases/recipe-list.json";
+import textCases from "../../../../shared-data/test-cases/recipe-text.json";
+import viewExample from "../../../../shared-data/test-cases/recipe-view.json";
+import { viewableRecipeSchema } from "../application/recipe-response-schema";
+import { describeRecipeText, missingRecipeText } from "./describe-recipe-text";
+import {
+	collectOwnRecipeTags,
+	filterOwnRecipes,
+	parseOwnRecipeTagFilters,
+} from "./filter-own-recipes";
+import {
+	maxSearchQueryLength,
+	maxSearchTermLength,
+	maxSearchTerms,
+} from "./public-recipe-search";
+import { recipeLinkRules } from "./recipe-links";
+import { isPublicRecipeTag, publicRecipeTagLabels } from "./recipe-tags";
+import { recipeVisibilityLabels } from "./recipe-visibility-label";
+
+// アプリ（Kotlin）が読むデータ。正本は TS。変えたら `nr test -u` で書き出し直す。
+describe("アプリと共有するレシピのデータ", () => {
+	it("書き出したタグ・公開範囲・検索とリンクの決まりが、今の TS と合っている", async () => {
+		await expect(
+			`${JSON.stringify(
+				{
+					publicTags: [...publicRecipeTagLabels].map(([id, label]) => ({
+						id,
+						label,
+					})),
+					visibilityLabels: recipeVisibilityLabels,
+					search: {
+						maxQueryLength: maxSearchQueryLength,
+						maxTerms: maxSearchTerms,
+						maxTermLength: maxSearchTermLength,
+					},
+					link: {
+						labelMaxLength: recipeLinkRules.labelMaxLength,
+						pattern: {
+							source: recipeLinkRules.pattern.source,
+							ignoreCase: recipeLinkRules.pattern.ignoreCase,
+						},
+						missingText: missingRecipeText,
+					},
+				},
+				null,
+				"\t",
+			)}\n`,
+		).toMatchFileSnapshot("../../../../shared-data/generated/recipe.json");
+	});
+});
+
+describe("自分のレシピの絞り込み（アプリと共通のデータ）", () => {
+	const recipes = listCases.recipes.map((recipe) => ({
+		...recipe,
+		publicTags: recipe.publicTags.filter(isPublicRecipeTag),
+	}));
+
+	it.each(listCases.filters)("$title", ({ query, tags, expected }) => {
+		const filters = parseOwnRecipeTagFilters(
+			tags.map(({ kind, tag }) => ({
+				kind: kind === "public" ? "public" : "personal",
+				tag,
+			})),
+		);
+
+		expect(
+			filterOwnRecipes(recipes, query, filters).map(({ name }) => name),
+		).toEqual(expected);
+	});
+
+	it("使っているタグは、公開用は語の一覧の順、個人用は多い順で、重複なし", () => {
+		expect(collectOwnRecipeTags(recipes)).toEqual(listCases.usedTags);
+	});
+});
+
+describe("本文のリンク（アプリと共通のデータ）", () => {
+	it.each(textCases.cases)("$text", ({ text, parts }) => {
+		expect(describeRecipeText(text, textCases.linkViews)).toEqual(parts);
+	});
+});
+
+describe("レシピの応答の例（アプリと共通のデータ）", () => {
+	it("契約の形に合っている", () => {
+		expect(v.safeParse(viewableRecipeSchema, viewExample).issues).toBe(
+			undefined,
+		);
+	});
+});

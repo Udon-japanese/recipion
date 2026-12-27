@@ -3,6 +3,7 @@ package app.recipion.shared.inventory
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import app.recipion.shared.api.ApiException
+import app.recipion.shared.api.Loaded
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.buildLocalDatabase
 import app.recipion.shared.shopping.InventoryTrackingMode
@@ -88,7 +89,7 @@ class InventoryRepositoryTest {
         assertFailsWith<IOException> { repository.load(user) }
 
         respond = { body }
-        val items = repository.load(user, now = T).items
+        val items = repository.load(user, now = T).value
         assertEquals(listOf("卵"), items.map { it.name })
 
         listOf(
@@ -97,7 +98,7 @@ class InventoryRepositoryTest {
             Case(SerializationException("形が違う"), isOffline = false),
         ).forEach { case ->
             respond = { throw case.error }
-            assertEquals(LoadedInventory(items, cachedAt = T, isOffline = case.isOffline), repository.load(user), "$case")
+            assertEquals(Loaded(items, cachedAt = T, isOffline = case.isOffline), repository.load(user), "$case")
             assertFailsWith<Exception> { repository.load(OwnerScope.User("u2")) }
         }
 
@@ -121,7 +122,7 @@ class InventoryRepositoryTest {
         val adjusted = repository.adjust(user, InventoryAdjustment("t1", "i1", 6.0, StockUnitCode.Count, InventoryOperation.Increase))
 
         assertEquals(6.0, adjusted.single().totalQuantity)
-        assertEquals(LoadedInventory(adjusted, cachedAt = T), repository.cached(user))
+        assertEquals(Loaded(adjusted, cachedAt = T), repository.cached(user))
     }
 
     // 届いたか分からない失敗のあと、同じ内容なら同じ取引 ID、内容を変えるか、断られるか、読み直したあとは、新しい取引 ID で送る。
@@ -290,13 +291,13 @@ class InventoryRepositoryTest {
                 changes,
             )
             assertNull(panel()?.form)
-            assertEquals(panel()?.item, repository.cached(user)?.items?.single())
+            assertEquals(panel()?.item, repository.cached(user)?.value?.single())
             assertEquals("平飼いの卵" to InventoryTrackingMode.Exact, panel()?.item?.let { it.displayName to it.trackingMode })
 
             viewModel.deleteItem()
             viewModel.state.first { it.panel == null && it.itemCount == 0 }
             assertEquals(listOf("i1"), deletedIds)
-            assertEquals(emptyList(), repository.cached(user)?.items)
+            assertEquals(emptyList(), repository.cached(user)?.value)
         } finally {
             viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
             Dispatchers.resetMain()

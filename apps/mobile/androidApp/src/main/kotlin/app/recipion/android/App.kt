@@ -44,11 +44,12 @@ import app.recipion.shared.shopping.ShoppingMemoViewModel
 private enum class Tab(val label: String, val icon: String) {
     Shopping("買い物メモ", "shopping-bag"),
     Inventory("在庫", "inventory-box"),
+    Recipes("レシピ", "book"),
 }
 
 @Composable
 fun App(dependencies: AppDependencies) {
-    val session = viewModel { with(dependencies) { SessionViewModel(api, shoppingSyncer, purchaseSyncer, inventoryRepository) } }
+    val session = viewModel { with(dependencies) { SessionViewModel(api, shoppingSyncer, purchaseSyncer, inventoryRepository, recipeRepository) } }
     val state by session.state.collectAsStateWithLifecycle()
     val updateRequired by session.updateRequired.collectAsStateWithLifecycle()
     val unsentCount by session.unsentCount.collectAsStateWithLifecycle()
@@ -119,13 +120,17 @@ private fun TabsFor(
                     account = account,
                 )
                 Tab.Inventory -> when (ownerScope) {
-                    OwnerScope.Guest -> InventoryGuestScreen(onLogin)
+                    OwnerScope.Guest -> GuestScreen(tab.label, onLogin)
                     is OwnerScope.User -> InventoryScreen(
                         viewModel(key = "inventory:${ownerScope.key}") {
                             InventoryViewModel(ownerScope, dependencies.inventoryRepository, dependencies.purchaseSyncer)
                         },
                         account = account,
                     )
+                }
+                Tab.Recipes -> when (ownerScope) {
+                    OwnerScope.Guest -> GuestScreen(tab.label, onLogin)
+                    is OwnerScope.User -> RecipesTab(ownerScope, dependencies.recipeRepository, account)
                 }
             }
         }

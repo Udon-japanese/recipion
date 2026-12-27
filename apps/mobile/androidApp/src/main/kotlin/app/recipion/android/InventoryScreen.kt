@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,9 +45,6 @@ import app.recipion.shared.inventory.label
 import app.recipion.shared.inventory.quantityLabel
 import app.recipion.shared.inventory.spokenLabel
 import app.recipion.shared.inventory.useSoonLabel
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 @Composable
 fun InventoryScreen(viewModel: InventoryViewModel, account: @Composable () -> Unit) {
@@ -61,7 +57,7 @@ fun InventoryScreen(viewModel: InventoryViewModel, account: @Composable () -> Un
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        InventoryHeader {
+        ScreenHeader("在庫") {
             TextButton(onClick = viewModel::refresh, enabled = !state.isLoading) { Text("更新") }
             TextButton(onClick = viewModel::openRegistration, enabled = state.canRegister) { Text("追加") }
             account()
@@ -90,7 +86,7 @@ fun InventoryScreen(viewModel: InventoryViewModel, account: @Composable () -> Un
             )
         }
 
-        state.cachedAt?.let { CachedNotice(it, state.isOffline) }
+        state.cachedAt?.let { CachedNotice("在庫", it, state.isOffline) }
 
         state.errorMessage?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
@@ -101,33 +97,6 @@ fun InventoryScreen(viewModel: InventoryViewModel, account: @Composable () -> Un
 
     state.panel?.let { InventoryPanelSheet(it, state.isReadOnly, viewModel) }
     if (state.registration.isOpen) InventoryRegistrationSheet(state.registration, state.canRegister, viewModel)
-}
-
-// ログインしていないとき。
-@Composable
-fun InventoryGuestScreen(onLogin: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        InventoryHeader {}
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text("ログインすると在庫を確認できます。")
-            Button(onClick = onLogin) { Text("ログイン") }
-        }
-    }
-}
-
-@Composable
-private fun InventoryHeader(actions: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("在庫", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        actions()
-    }
 }
 
 @Composable
@@ -149,20 +118,6 @@ private fun GroupByMenu(selected: InventoryGroupBy, onSelect: (InventoryGroupBy)
             }
         }
     }
-}
-
-private val cachedAtFormat = DateTimeFormatter.ofPattern("M月d日 H:mm")
-
-@Composable
-private fun CachedNotice(cachedAt: String, isOffline: Boolean) {
-    val reason = if (isOffline) "通信できないため" else "在庫を読み込めなかったため"
-    val time = Instant.parse(cachedAt).atZone(ZoneId.systemDefault()).format(cachedAtFormat)
-
-    Text(
-        "${reason}、保存済みの在庫を表示しています。最終更新：$time",
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 16.dp),
-    )
 }
 
 @Composable

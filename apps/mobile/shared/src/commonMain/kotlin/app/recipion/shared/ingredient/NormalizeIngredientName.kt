@@ -3,7 +3,7 @@ package app.recipion.shared.ingredient
 import app.recipion.shared.text.normalizeNfkc
 
 // JS の \s と同じ文字（NFKC のあとに残るもの）。\s は、JVM と Android で当たる文字が違う。
-private val whitespaces = Regex("[\\t-\\r \\u1680\\u2028\\u2029\\uFEFF]+")
+internal val whitespaces = Regex("[\\t-\\r \\u1680\\u2028\\u2029\\uFEFF]+")
 
 internal fun toHiragana(text: String): String = text.map { if (it in 'ァ'..'ヶ') it - 0x60 else it }.joinToString("")
 

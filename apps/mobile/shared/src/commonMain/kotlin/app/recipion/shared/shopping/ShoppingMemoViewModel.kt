@@ -358,7 +358,7 @@ class ShoppingMemoViewModel(
 
     // 端末の控え（通信できないときも確定できるように）。控えが古くて外れたときは、サーバーが断る。
     private suspend fun cachedInventory(): List<InventoryItem> =
-        (ownerScope as? OwnerScope.User)?.let { inventory.cached(it) }?.items.orEmpty()
+        (ownerScope as? OwnerScope.User)?.let { inventory.cached(it) }?.value.orEmpty()
 
     private fun askAmounts(items: List<ShoppingItem>, stocked: List<InventoryItem>) {
         val questions = items.map { purchaseQuestionOf(it, memo, stocked) }

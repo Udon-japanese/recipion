@@ -1,0 +1,86 @@
+package app.recipion.shared.recipe
+
+import app.recipion.shared.api.Loaded
+import app.recipion.shared.api.loadOrCached
+import app.recipion.shared.localdb.LocalDatabase
+import app.recipion.shared.localdb.RecipeCacheRow
+import app.recipion.shared.shopping.OwnerScope
+import app.recipion.shared.shopping.isoTimestampNow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
+
+// ログインが ownerScope の人でなければ、サーバーが断る。戻り値は、応答の JSON。
+interface RecipeRemote {
+    // GET /api/v1/recipes
+    suspend fun fetchList(ownerScope: OwnerScope.User): String
+
+    // GET /api/v1/recipes/view（見つからない・見られないときは null）
+    suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String): String
+}
+
+// 一覧の控えの行。
+private const val LIST_ID = ""
+
+// レシピを読む。一覧と、開いた自分のレシピを端末に控え、読めなければ控えを使う。
+class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote) {
+    private val dao = database.recipeCache()
+
+    // ログアウトで消したあとに、読み込み中だったものを書かない。
+    private val mutex = Mutex()
+
+    suspend fun cachedList(ownerScope: OwnerScope.User): Loaded<List<RecipeSummary>>? =
+        cached(ownerScope, LIST_ID, ::decodeRecipeSummaries)
+
+    suspend fun cachedRecipe(ownerScope: OwnerScope.User, publicId: String): Loaded<RecipeView?>? =
+        cached(ownerScope, publicId, ::decodeRecipeView)
+
+    private suspend fun <T> cached(ownerScope: OwnerScope.User, id: String, decode: (String) -> T): Loaded<T>? {
+        val row = dao.cache(ownerScope.key, id) ?: return null
+
+        return try {
+            Loaded(decode(row.payload), cachedAt = row.cachedAt)
+        } catch (_: SerializationException) {
+            // アプリの更新で、控えの形が合わなくなった。
+            null
+        }
+    }
+
+    suspend fun loadList(ownerScope: OwnerScope.User, now: String = isoTimestampNow()): Loaded<List<RecipeSummary>> =
+        mutex.withLock {
+            loadOrCached(cached = { cachedList(ownerScope) }) {
+                val body = remote.fetchList(ownerScope)
+                val recipes = decodeRecipeSummaries(body)
+
+                dao.putCache(RecipeCacheRow(ownerScope.key, LIST_ID, cachedAt = now, payload = body))
+                // ほかの端末で消したレシピの控えも消す。
+                val keptIds = recipes.mapTo(mutableSetOf(LIST_ID)) { it.publicId }
+                dao.cachedIds(ownerScope.key).filterNot(keptIds::contains).forEach { dao.deleteCache(ownerScope.key, it) }
+
+                recipes
+            }
+        }
+
+    // value が null なのは、見つからない・見られないとき。
+    suspend fun loadRecipe(
+        ownerScope: OwnerScope.User,
+        publicId: String,
+        now: String = isoTimestampNow(),
+    ): Loaded<RecipeView?> = mutex.withLock {
+        loadOrCached(cached = { cachedRecipe(ownerScope, publicId) }) {
+            val body = remote.fetchView(ownerScope, publicId)
+            val view = decodeRecipeView(body)
+
+            // 他の人のレシピは、非公開になったあとも読めてしまうので、控えない。
+            if (view?.isOwn == true) {
+                dao.putCache(RecipeCacheRow(ownerScope.key, publicId, cachedAt = now, payload = body))
+            } else {
+                dao.deleteCache(ownerScope.key, publicId)
+            }
+
+            view
+        }
+    }
+
+    suspend fun clear(ownerScope: OwnerScope.User) = mutex.withLock { dao.deleteCaches(ownerScope.key) }
+}

@@ -1,10 +1,24 @@
 import { type Context, Hono } from "hono";
+import { describeRoute } from "hono-openapi";
 import * as v from "valibot";
 
 import type { ResolveSession } from "#/api/middleware/session";
+import {
+	errorResponses,
+	jsonResponse,
+	sessionErrorStatuses,
+} from "#/api/openapi";
 import { validate } from "#/api/validate";
+import {
+	expectedUserIdSchema,
+	withExpectedUserId,
+} from "#/integrations/better-auth/expected-user";
 import type { ResolvedSession } from "#/integrations/better-auth/resolve-session";
 import { prepareRecipeForStorage } from "../application/prepare-recipe-for-storage";
+import {
+	recipeSummarySchema,
+	viewableRecipeSchema,
+} from "../application/recipe-response-schema";
 import { maxHouseholdSize, minHouseholdSize } from "../domain/household-size";
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
 import { recipeSnapshotSchema } from "../domain/recipe-snapshot";
@@ -124,15 +138,39 @@ const recordCookInputSchema = v.intersect([
 
 // レシピの API（/api/v1/recipes）。
 export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
-	async function operationsFor(c: Context) {
+	async function operationsFor(c: Context, expectedUserId?: string) {
 		return dependencies.createOperations(
-			await dependencies.resolveSession(c.req.raw.headers),
+			await dependencies.resolveSession(c.req.raw.headers, { expectedUserId }),
 		);
 	}
 
 	return (
 		new Hono()
-			.get("/", async (c) => c.json(await (await operationsFor(c)).list(), 200))
+			// 一覧と、開いたレシピは、アプリが端末に控える（所有者の印ごと）ので、画面が思っているユーザーと違えば断る。
+			.get(
+				"/",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"自分のレシピの一覧",
+							v.array(recipeSummarySchema),
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate(
+					"query",
+					v.object({ expectedUserId: v.optional(expectedUserIdSchema) }),
+				),
+				async (c) => {
+					const { expectedUserId } = c.req.valid("query");
+
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).list(),
+						200,
+					);
+				},
+			)
 			.get("/ingredients", async (c) =>
 				c.json(await (await operationsFor(c)).listIngredientSources(), 200),
 			)
@@ -198,11 +236,27 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 					),
 			)
 			// レシピの画面に出す分（中身・作者・日付・もとにしたレシピ）。
-			.get("/view", validate("query", publicIdQuerySchema), async (c) => {
-				const { publicId } = c.req.valid("query");
+			.get(
+				"/view",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"レシピ（見つからない・見られないときは null）",
+							v.nullable(viewableRecipeSchema),
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate("query", withExpectedUserId({ publicId: publicIdSchema })),
+				async (c) => {
+					const { publicId, expectedUserId } = c.req.valid("query");
 
-				return c.json(await (await operationsFor(c)).view(publicId), 200);
-			})
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).view(publicId),
+						200,
+					);
+				},
+			)
 			.post("/unlock", validate("json", unlockInputSchema), async (c) =>
 				c.json(
 					{

@@ -85,7 +85,7 @@ class InventoryViewModel(
                 // 待っている間に見えるよう、先に端末の控えを出す。
                 if (items == null) {
                     mutableState.update { it.copy(settings = repository.listSettings()) }
-                    repository.cached(ownerScope)?.let { show(it.items) }
+                    repository.cached(ownerScope)?.let { show(it.value) }
                 }
 
                 // まだ送っていない購入があれば、先に在庫へ入れる（結果は、買い物メモの画面で伝える）。
@@ -97,7 +97,7 @@ class InventoryViewModel(
                     unconfirmed.clear()
                     if (!state.value.registration.isOpen) unconfirmedRegistration = null
                 }
-                show(loaded.items)
+                show(loaded.value)
                 mutableState.update { it.copy(cachedAt = loaded.cachedAt, isOffline = loaded.isOffline) }
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error

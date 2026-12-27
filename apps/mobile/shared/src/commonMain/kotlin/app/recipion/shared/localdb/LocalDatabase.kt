@@ -74,6 +74,33 @@ data class InventoryCacheRow(
     val payload: String,
 )
 
+// 最後に読めたレシピ（サーバーの応答の JSON のまま）。publicId が空の行は、一覧。
+@Entity(tableName = "recipe_cache", primaryKeys = ["ownerScope", "publicId"])
+data class RecipeCacheRow(
+    val ownerScope: String,
+    val publicId: String,
+    val cachedAt: String,
+    val payload: String,
+)
+
+@Dao
+interface RecipeCacheDao {
+    @Query("SELECT * FROM recipe_cache WHERE ownerScope = :ownerScope AND publicId = :publicId")
+    suspend fun cache(ownerScope: String, publicId: String): RecipeCacheRow?
+
+    @Upsert
+    suspend fun putCache(row: RecipeCacheRow)
+
+    @Query("SELECT publicId FROM recipe_cache WHERE ownerScope = :ownerScope")
+    suspend fun cachedIds(ownerScope: String): List<String>
+
+    @Query("DELETE FROM recipe_cache WHERE ownerScope = :ownerScope AND publicId = :publicId")
+    suspend fun deleteCache(ownerScope: String, publicId: String)
+
+    @Query("DELETE FROM recipe_cache WHERE ownerScope = :ownerScope")
+    suspend fun deleteCaches(ownerScope: String)
+}
+
 @Dao
 interface InventoryCacheDao {
     @Query("SELECT * FROM inventory_cache WHERE ownerScope = :ownerScope")
@@ -272,18 +299,20 @@ interface ShoppingDao {
         ShoppingSyncStateRow::class,
         InventoryPurchaseRow::class,
         InventoryCacheRow::class,
+        RecipeCacheRow::class,
         RememberedAmountRow::class,
         MeasureUnitPreferenceRow::class,
         LearnedExpiryRow::class,
         DeviceSettingRow::class,
     ],
-    version = 6,
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @ConstructedBy(LocalDatabaseConstructor::class)
@@ -295,6 +324,8 @@ abstract class LocalDatabase : RoomDatabase() {
     abstract fun learnedExpiry(): LearnedExpiryDao
 
     abstract fun inventoryCache(): InventoryCacheDao
+
+    abstract fun recipeCache(): RecipeCacheDao
 
     abstract fun deviceSettings(): DeviceSettingDao
 

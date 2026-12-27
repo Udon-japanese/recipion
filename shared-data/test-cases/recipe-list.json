@@ -1,0 +1,158 @@
+{
+	"recipes": [
+		{
+			"name": "豚の生姜焼き",
+			"publicTags": [
+				"main_dish",
+				"quick"
+			],
+			"personalTags": [
+				"晩ご飯"
+			]
+		},
+		{
+			"name": "ハンバーグ",
+			"publicTags": [
+				"main_dish"
+			],
+			"personalTags": [
+				"晩ご飯",
+				"子どもが好き"
+			]
+		},
+		{
+			"name": "ＫＦＣ風チキン",
+			"publicTags": [],
+			"personalTags": [
+				"ランチ"
+			]
+		}
+	],
+	"usedTags": {
+		"publicTags": [
+			"main_dish",
+			"quick"
+		],
+		"personalTags": [
+			"晩ご飯",
+			"ランチ",
+			"子どもが好き"
+		]
+	},
+	"filters": [
+		{
+			"title": "空の検索は、すべてをそのままの順で",
+			"query": "  ",
+			"tags": [],
+			"expected": [
+				"豚の生姜焼き",
+				"ハンバーグ",
+				"ＫＦＣ風チキン"
+			]
+		},
+		{
+			"title": "ひらがなとカタカナ",
+			"query": "はんばーぐ",
+			"tags": [],
+			"expected": [
+				"ハンバーグ"
+			]
+		},
+		{
+			"title": "全角と半角、大文字と小文字",
+			"query": "kfc",
+			"tags": [],
+			"expected": [
+				"ＫＦＣ風チキン"
+			]
+		},
+		{
+			"title": "語はすべてを含むもの（全角の空白でも区切る）",
+			"query": "豚　焼き",
+			"tags": [],
+			"expected": [
+				"豚の生姜焼き"
+			]
+		},
+		{
+			"title": "どれにも当たらない語",
+			"query": "豚 チキン",
+			"tags": [],
+			"expected": []
+		},
+		{
+			"title": "5つ目からの語は、使わない",
+			"query": "豚 の 生姜 焼 チキン",
+			"tags": [],
+			"expected": [
+				"豚の生姜焼き"
+			]
+		},
+		{
+			"title": "公開用のタグの表示名に当たる",
+			"query": "時短",
+			"tags": [],
+			"expected": [
+				"豚の生姜焼き"
+			]
+		},
+		{
+			"title": "個人用のタグに当たる",
+			"query": "らんち",
+			"tags": [],
+			"expected": [
+				"ＫＦＣ風チキン"
+			]
+		},
+		{
+			"title": "名前とタグにまたがる語",
+			"query": "ハンバーグ 晩ご飯",
+			"tags": [],
+			"expected": [
+				"ハンバーグ"
+			]
+		},
+		{
+			"title": "選んだタグをすべて持つもの",
+			"query": "",
+			"tags": [
+				{
+					"kind": "public",
+					"tag": "main_dish"
+				},
+				{
+					"kind": "personal",
+					"tag": "晩ご飯"
+				}
+			],
+			"expected": [
+				"豚の生姜焼き",
+				"ハンバーグ"
+			]
+		},
+		{
+			"title": "タグと検索語の両方",
+			"query": "豚",
+			"tags": [
+				{
+					"kind": "personal",
+					"tag": "晩ご飯"
+				}
+			],
+			"expected": [
+				"豚の生姜焼き"
+			]
+		},
+		{
+			"title": "公開用と個人用は、同じ文字でも別のタグ",
+			"query": "",
+			"tags": [
+				{
+					"kind": "personal",
+					"tag": "main_dish"
+				}
+			],
+			"expected": []
+		}
+	]
+}

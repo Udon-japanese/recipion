@@ -17,6 +17,7 @@ import app.recipion.shared.inventory.InventoryPurchaseSender
 import app.recipion.shared.inventory.RenameInventoryItem
 import app.recipion.shared.inventory.SetInventoryItemCategory
 import app.recipion.shared.inventory.UpdateInventoryLot
+import app.recipion.shared.recipe.RecipeRemote
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingPushRecord
 import app.recipion.shared.shopping.ShoppingPushResult
@@ -89,6 +90,7 @@ private const val INVENTORY_PATH = "/api/v1/inventory"
 private const val INVENTORY_ADJUSTMENTS_PATH = "$INVENTORY_PATH/adjustments"
 private const val INVENTORY_ITEMS_PATH = "$INVENTORY_PATH/items"
 private const val INVENTORY_PURCHASES_PATH = "$INVENTORY_PATH/purchases"
+private const val RECIPES_PATH = "/api/v1/recipes"
 private const val SHOPPING_SYNC_PATH = "/api/v1/shopping/sync/"
 
 class RecipionApi(
@@ -243,6 +245,22 @@ class RecipionApi(
                 }
             }
         }
+    }
+
+    val recipes: RecipeRemote = object : RecipeRemote {
+        override suspend fun fetchList(ownerScope: OwnerScope.User): String = get(RECIPES_PATH, ownerScope)
+
+        override suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String): String =
+            get("$RECIPES_PATH/view", ownerScope, "publicId" to publicId)
+
+        private suspend fun get(path: String, ownerScope: OwnerScope.User, vararg query: Pair<String, String>): String =
+            send(path) {
+                client.get(it) {
+                    withToken()
+                    parameter("expectedUserId", ownerScope.userId)
+                    query.forEach { (name, value) -> parameter(name, value) }
+                }
+            }.bodyAsText()
     }
 
     suspend fun signOut() {

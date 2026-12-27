@@ -18,6 +18,7 @@ import {
 import { inventoryTrackingModeSchema } from "#/features/inventory/domain/inventory-tracking-mode";
 import { itemCategoryIdSchema } from "#/features/item-category/domain/item-category";
 import { profileSchema } from "#/features/profile/domain/profile";
+import { recipeSummarySchema } from "#/features/recipes/application/recipe-response-schema";
 import { inventoryConversionSchema } from "#/features/shopping/domain/shopping-item";
 import {
 	shoppingBranchSchema,
@@ -49,6 +50,7 @@ const openApiDefinitions = {
 	InventoryListItem: inventoryListItemSchema,
 	InventoryAdjustmentResult: inventoryAdjustmentResultSchema,
 	DishPlacement: dishPlacementSchema,
+	RecipeSummary: recipeSummarySchema,
 	ShoppingItem: shoppingItemSchema,
 	ShoppingStore: shoppingStoreSchema,
 	ShoppingBranch: shoppingBranchSchema,
