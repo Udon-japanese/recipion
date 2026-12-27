@@ -4,6 +4,7 @@ import {
 	findIngredientCatalogEntry,
 	getDefaultStockUnitLabel,
 	type IngredientCatalogEntry,
+	isStockUnitFixed,
 } from "#/features/ingredients/domain/ingredient-catalog";
 import {
 	formatIngredientName,
@@ -77,7 +78,7 @@ function createFromCatalogEntry(
 		}
 	}
 
-	const isUnitFixed = (entry.presets?.length ?? 0) > 0;
+	const isUnitFixed = isStockUnitFixed(entry);
 
 	return {
 		name: formatIngredientName(entry.name),
