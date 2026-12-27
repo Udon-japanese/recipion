@@ -1,13 +1,10 @@
+import { foldText } from "#/text/fold-text";
 import type { ParsedRecipeIngredientNode } from "./parse-recipe-ingredients";
 
 export type RecipeEditorSuggestion = {
 	type: "group" | "ingredient";
 	label: string;
 };
-
-function normalizeSuggestionText(value: string): string {
-	return value.normalize("NFKC").trim().toLocaleLowerCase("ja-JP");
-}
 
 export function getRecipeEditorSuggestions(
 	nodes: readonly ParsedRecipeIngredientNode[],
@@ -17,7 +14,7 @@ export function getRecipeEditorSuggestions(
 	const registeredLabels = new Set<string>();
 
 	function addSuggestion(suggestion: RecipeEditorSuggestion) {
-		const normalizedLabel = normalizeSuggestionText(suggestion.label);
+		const normalizedLabel = foldText(suggestion.label);
 
 		if (registeredLabels.has(normalizedLabel)) {
 			return;
@@ -50,13 +47,13 @@ export function getRecipeEditorSuggestions(
 		});
 	}
 
-	const normalizedQuery = normalizeSuggestionText(query);
+	const normalizedQuery = foldText(query);
 
 	if (normalizedQuery.length === 0) {
 		return suggestions;
 	}
 
 	return suggestions.filter((suggestion) =>
-		normalizeSuggestionText(suggestion.label).includes(normalizedQuery),
+		foldText(suggestion.label).includes(normalizedQuery),
 	);
 }

@@ -37,7 +37,7 @@ import {
 	toggleShoppingItem,
 } from "../domain/shopping-item";
 import { findShoppingItemMemory } from "../domain/shopping-item-memory";
-import { groupShoppingByStore } from "../domain/shopping-store";
+import { groupShoppingByStore, isForCurrentStore } from "../domain/shopping-store";
 import { useShoppingBranches } from "../hooks/use-shopping-branches";
 import { useShoppingConversionDefaults } from "../hooks/use-shopping-conversion-defaults";
 import { useShoppingItemMemories } from "../hooks/use-shopping-item-memories";
@@ -408,12 +408,12 @@ export function ShoppingList({
 			null,
 	}));
 	// 今いる店：その店と、店の決まっていない（「どこでも」）ものだけ。項目の順番は、一覧の並び順のまま。
-	const isForCurrentStore = (storeId: string | null) =>
-		!currentStoreId || !storeId || storeId === currentStoreId;
 	const storeGroups = groupShoppingByStore(
-		listedItems.filter((item) => isForCurrentStore(item.storeId)),
+		listedItems.filter((item) =>
+			isForCurrentStore(item.storeId, currentStoreId),
+		),
 		branchPlacements.filter((placement) =>
-			isForCurrentStore(placement.storeId),
+			isForCurrentStore(placement.storeId, currentStoreId),
 		),
 		stores,
 	);

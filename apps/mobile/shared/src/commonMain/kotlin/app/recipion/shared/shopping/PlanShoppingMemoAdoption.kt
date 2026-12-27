@@ -1,6 +1,6 @@
 package app.recipion.shared.shopping
 
-import app.recipion.shared.text.normalizeNfkc
+import app.recipion.shared.text.foldText
 
 // Web の plan-shopping-memo-adoption.ts と同じ（共通のテストデータで確かめる）。
 
@@ -13,20 +13,18 @@ data class ShoppingMemoAdoption(
 private fun nextSortOrder(sortOrders: List<Double>): Double =
     sortOrders.fold(0.0) { max, sortOrder -> maxOf(max, sortOrder + 1) }
 
-private fun storeNameKey(name: String): String = normalizeNfkc(name.trim())
-
 // ログインする前（ゲスト）の買い物メモを、アカウントのメモに移すときの、足す行。
 // - 店：同じ名前の店がアカウントにあれば、そちらにまとめる（項目・いつも買う店の店も付け替える）。なければ、後ろに足す。
 // - 項目・条件つきのメモ：アカウントのメモの後ろに、ゲストの並びのまま足す。
 // - いつも買う店・換算の記憶・いつもの買い方：同じ食材（×単位）がアカウントにあれば、アカウントの方を残す。
 fun planShoppingMemoAdoption(guest: ShoppingMemoData, account: ShoppingMemoData): ShoppingMemoAdoption {
-    val accountStoreIdByName = account.stores.associate { storeNameKey(it.name) to it.id }
+    val accountStoreIdByName = account.stores.associate { foldText(it.name) to it.id }
     val storeIdMap = mutableMapOf<String, String>()
     val stores = mutableListOf<ShoppingStore>()
     var storeSortOrder = nextSortOrder(account.stores.map { it.sortOrder.toDouble() }).toInt()
 
     for (store in guest.stores) {
-        val sameNameId = accountStoreIdByName[storeNameKey(store.name)]
+        val sameNameId = accountStoreIdByName[foldText(store.name)]
 
         if (sameNameId != null) {
             storeIdMap[store.id] = sameNameId

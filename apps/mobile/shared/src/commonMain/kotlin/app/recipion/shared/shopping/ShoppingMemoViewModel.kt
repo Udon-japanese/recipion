@@ -19,6 +19,10 @@ import kotlin.time.ExperimentalTime
 data class ShoppingMemoUiState(
     val isLoading: Boolean = true,
     val items: List<ShoppingItem> = emptyList(),
+    val stores: List<ShoppingStore> = emptyList(),
+    val isGroupedByStore: Boolean = false,
+    // 今いる店（店ごとの表示で選ぶ）。null は、すべての店。
+    val currentStoreId: String? = null,
     // 足す欄の入力。
     val addForm: ShoppingItemForm = ShoppingItemForm(),
     // 直しているシート（開いていなければ null）。
@@ -32,6 +36,7 @@ data class ShoppingMemoUiState(
 ) {
     val canAdd: Boolean get() = addForm.draft.name.isNotBlank()
     val canSort: Boolean get() = items.size >= 2
+    val storeGroups: List<ShoppingStoreGroup> get() = groupShoppingByStore(items, stores, currentStoreId)
 }
 
 data class ShoppingItemForm(
@@ -66,13 +71,20 @@ class ShoppingMemoViewModel(
         viewModelScope.launch {
             store.watch(ownerScope).collect { stored ->
                 memo = stored
-                mutableState.update { it.copy(isLoading = false, items = visibleShoppingItems(stored.items)) }
+                mutableState.update { 
+                    it.copy(
+                        isLoading = false,
+                        items = visibleShoppingItems(stored.items),
+                        stores = stored.stores.sortedBy { store -> store.sortOrder },
+                        currentStoreId = it.currentStoreId?.takeIf { id -> stored.stores.any { store -> store.id == id } },
+                    )
+                }
             }
         }
         // 開いたときに一度だけ、カテゴリのない項目を埋める。
         viewModelScope.launch {
             withContext(Dispatchers.Default) { preloadItemCategories() }
-            write { store.update(ownerScope) { categorizeUnassignedItems(it.items) } }
+            write { store.update(ownerScope) { ShoppingMemoChange(put = categorizeUnassignedItems(it.items)) } }
         }
 
         if (ownerScope is OwnerScope.User) {
@@ -95,7 +107,7 @@ class ShoppingMemoViewModel(
     }
 
     // 足す欄の名前を変える（前の買い方で、ほかの欄を埋める）。
-    fun renameAddDraft(name: String) = changeAddDraft { it.rename(name, memo.findItemMemory(name)) }
+    fun renameAddDraft(name: String) = changeAddDraft { it.rename(name, memo) }
 
     fun add() {
         val draft = state.value.addForm.draft
@@ -106,8 +118,8 @@ class ShoppingMemoViewModel(
             return
         }
 
-        mutableState.update { it.copy(addForm = ShoppingItemForm()) }
-        write { store.update(ownerScope) { withMemory(createShoppingItem(draft, it)) } }
+        mutableState.update { it.copy(addForm = ShoppingItemForm(draft.next())) }
+        write { store.update(ownerScope) { withMemory(createShoppingItem(draft, it), it) } }
     }
 
     fun startEdit(id: String) {
@@ -138,29 +150,66 @@ class ShoppingMemoViewModel(
             store.update(ownerScope) { current ->
                 // 直している間に、ほかの端末で消された項目は、戻さない。
                 current.items.find { it.id == edit.itemId }
-                    ?.let { withMemory(draft.applyTo(it, current, isoTimestampNow())) }
-                    ?: emptyList()
+                    ?.let { withMemory(draft.applyTo(it, current, isoTimestampNow()), current) }
+                    ?: ShoppingMemoChange()
             }
         }
     }
 
     fun toggle(id: String) {
-        write { store.update(ownerScope) { current -> current.items.filter { it.id == id }.map { toggleShoppingItem(it) } } }
+        write {
+            store.update(ownerScope) { current ->
+                ShoppingMemoChange(put = current.items.filter { it.id == id }.map { toggleShoppingItem(it) })
+            }
+        }
     }
 
     fun sortByCategory(reversed: Boolean) {
         write {
             store.update(ownerScope) { current ->
-                sortItemsByCategory(current.items.filter { it.branchId == null }, reversed)
+                ShoppingMemoChange(put = sortItemsByCategory(current.items.filter { it.branchId == null }, reversed))
             }
         }
     }
 
     private fun formOf(draft: ShoppingItemDraft) = ShoppingItemForm(draft, listShoppingUnitChips(draft.name, memo))
 
-    // 足した・直した項目を、その食材の前の買い方として覚える。
-    private fun withMemory(item: ShoppingItem): List<ShoppingRecordData> =
-        listOfNotNull(item, item.toMemory(usedAt = Clock.System.now().toEpochMilliseconds().toDouble()))
+    // 足した・直した項目を、その食材の前の買い方・いつも買う店として覚える。
+    private fun withMemory(item: ShoppingItem, current: ShoppingMemoData): ShoppingMemoChange =
+        ShoppingMemoChange(put = listOfNotNull(item, item.toMemory(usedAt = Clock.System.now().toEpochMilliseconds().toDouble()))) +
+            rememberStoreChange(current, item)
+
+    fun setGroupedByStore(grouped: Boolean) {
+        mutableState.update { it.copy(isGroupedByStore = grouped) }
+    }
+
+    fun selectCurrentStore(storeId: String?) {
+        mutableState.update { it.copy(currentStoreId = storeId) }
+    }
+
+    // 店を足す・名前を変える。できなければ、理由の文を返す（店を足せたら、onAdded に、その店の ID を渡す）。
+    fun saveStore(name: String, editingId: String? = null, onAdded: (String) -> Unit = {}): String? {
+        storeNameError(name, memo.stores, editingId)?.let { return it }
+
+        val added = if (editingId == null) createShoppingStore(name, memo.stores) else null
+
+        write {
+            store.update(ownerScope) { current ->
+                ShoppingMemoChange(
+                    put = added?.let(::listOf)
+                        ?: current.stores.filter { it.id == editingId }.map { it.copy(name = name.trim()) },
+                )
+            }
+        }
+        added?.let { onAdded(it.id) }
+
+        return null
+    }
+
+    fun removeStore(storeId: String) {
+        write { store.update(ownerScope) { removeStoreChange(it, storeId) } }
+        changeAddDraft { if (it.storeId == storeId) it.withStore(null) else it }
+    }
 
     fun delete(id: String) {
         write { store.delete(ownerScope, ShoppingRecordKind.Item, id) }

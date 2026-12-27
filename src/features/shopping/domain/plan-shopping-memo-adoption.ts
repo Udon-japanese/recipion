@@ -2,6 +2,7 @@ import type {
 	ShoppingConversionMemoryRecord,
 	ShoppingStoreDefault,
 } from "#/local-db/database";
+import { foldText } from "#/text/fold-text";
 import type { ShoppingBranch } from "./shopping-branch";
 import type { ShoppingItem } from "./shopping-item";
 import type { ShoppingItemMemory } from "./shopping-item-memory";
@@ -26,10 +27,6 @@ function nextSortOrder(rows: readonly { sortOrder: number }[]): number {
 	return rows.reduce((max, row) => Math.max(max, row.sortOrder + 1), 0);
 }
 
-function storeNameKey(name: string): string {
-	return name.trim().normalize("NFKC");
-}
-
 // ログインする前（ゲスト）の買い物メモを、アカウントのメモに移すときの、足す行。
 // - 店：同じ名前の店がアカウントにあれば、そちらにまとめる（項目・いつも買う店の店も付け替える）。なければ、後ろに足す。
 // - 項目・条件つきのメモ：アカウントのメモの後ろに、ゲストの並びのまま足す。
@@ -39,14 +36,14 @@ export function planShoppingMemoAdoption(
 	account: ShoppingMemoData,
 ): ShoppingMemoAdoption {
 	const accountStoreIdByName = new Map(
-		account.stores.map((store) => [storeNameKey(store.name), store.id]),
+		account.stores.map((store) => [foldText(store.name), store.id]),
 	);
 	const storeIdMap = new Map<string, string>();
 	const stores: ShoppingStore[] = [];
 	let storeSortOrder = nextSortOrder(account.stores);
 
 	for (const store of guest.stores) {
-		const sameNameId = accountStoreIdByName.get(storeNameKey(store.name));
+		const sameNameId = accountStoreIdByName.get(foldText(store.name));
 
 		if (sameNameId !== undefined) {
 			storeIdMap.set(store.id, sameNameId);

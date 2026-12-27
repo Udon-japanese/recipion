@@ -44,6 +44,7 @@ internal data class ShoppingData(
     val maxNameLength: Int,
     val sync: Sync,
     val unitChips: UnitChips,
+    val stores: Stores,
     val errorMessages: ErrorMessages,
 ) {
     @Serializable
@@ -51,6 +52,17 @@ internal data class ShoppingData(
 
     @Serializable
     data class UnitChips(val max: Int, val fallbackUnits: List<String>)
+
+    @Serializable
+    data class Stores(val max: Int, val maxNameLength: Int, val errorMessages: StoreErrorMessages)
+
+    @Serializable
+    data class StoreErrorMessages(
+        val nameRequired: String,
+        val nameTooLong: String,
+        val duplicate: String,
+        val tooMany: String,
+    )
 
     @Serializable
     data class ErrorMessages(val nameRequired: String)

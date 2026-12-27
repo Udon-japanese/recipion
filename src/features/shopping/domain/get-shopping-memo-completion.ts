@@ -1,5 +1,6 @@
 import type { IngredientDictionary } from "#/features/ingredients/domain/ingredient-dictionary";
 import { searchIngredientNames } from "#/features/ingredients/domain/search-ingredient-names";
+import { foldText } from "#/text/fold-text";
 import type { ShoppingMemoStore } from "./parse-shopping-memo";
 
 // 「まとめて追加」の入力欄の補完（純粋な関数）。カーソルがある行の、書きかけの部分の候補を返す。
@@ -20,10 +21,6 @@ export type ShoppingMemoCompletion = {
 };
 
 const maxItems = 6;
-
-function fold(text: string): string {
-	return text.normalize("NFKC").trim().toLowerCase();
-}
 
 export type ShoppingMemoCompletionOptions = {
 	// 入力と完全に一致する候補も出す。変換中（IME で未確定）は出し、確定したあとは出さない（確定済みとみなす）。
@@ -60,12 +57,12 @@ export function getShoppingMemoCompletion(
 
 	if (atIndex !== -1) {
 		const fragment = typedLine.slice(atIndex + 1);
-		const folded = fold(fragment);
+		const folded = foldText(fragment);
 		const items = stores
 			.filter(
 				(store) =>
-					(includeExact || fold(store.name) !== folded) &&
-					fold(store.name).startsWith(folded),
+					(includeExact || foldText(store.name) !== folded) &&
+					foldText(store.name).startsWith(folded),
 			)
 			.slice(0, maxItems)
 			.map(
@@ -85,10 +82,10 @@ export function getShoppingMemoCompletion(
 		return null;
 	}
 
-	const folded = fold(typedLine);
+	const folded = foldText(typedLine);
 	const ingredients = searchIngredientNames(typedLine, dictionary, maxItems + 1)
 		.map((suggestion) => suggestion.name)
-		.filter((name) => includeExact || fold(name) !== folded)
+		.filter((name) => includeExact || foldText(name) !== folded)
 		.slice(0, maxItems)
 		.map(
 			(name): ShoppingMemoCompletionItem => ({
@@ -100,8 +97,8 @@ export function getShoppingMemoCompletion(
 	const storeHeadings = stores
 		.filter(
 			(store) =>
-				(includeExact || fold(store.name) !== folded) &&
-				fold(store.name).startsWith(folded),
+				(includeExact || foldText(store.name) !== folded) &&
+				foldText(store.name).startsWith(folded),
 		)
 		.map(
 			(store): ShoppingMemoCompletionItem => ({

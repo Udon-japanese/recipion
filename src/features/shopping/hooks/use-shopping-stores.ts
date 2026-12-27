@@ -3,10 +3,12 @@ import type { ShoppingStoreRepository } from "../application/shopping-store-repo
 import { getShoppingErrorMessage } from "../components/shopping-error-message";
 import {
 	createShoppingStore,
+	duplicateShoppingStoreMessage,
 	hasShoppingStoreNamed,
 	maxShoppingStoreCount,
 	renameShoppingStore,
 	type ShoppingStore,
+	tooManyShoppingStoresMessage,
 	toStoreDefaultKey,
 } from "../domain/shopping-store";
 import { upsertById } from "../domain/upsert-by-id";
@@ -74,7 +76,7 @@ export function useShoppingStores({
 			}
 
 			if (hasShoppingStoreNamed(stores, name)) {
-				onError("同じ名前の店がすでにあります");
+				onError(duplicateShoppingStoreMessage);
 
 				return null;
 			}
@@ -93,7 +95,7 @@ export function useShoppingStores({
 		} catch (error) {
 			onError(
 				stores.length >= maxShoppingStoreCount
-					? `店は${maxShoppingStoreCount}件までです`
+					? tooManyShoppingStoresMessage
 					: getShoppingErrorMessage(error),
 			);
 
@@ -109,7 +111,7 @@ export function useShoppingStores({
 
 		try {
 			if (hasShoppingStoreNamed(stores, name, store.id)) {
-				onError("同じ名前の店がすでにあります");
+				onError(duplicateShoppingStoreMessage);
 
 				return false;
 			}

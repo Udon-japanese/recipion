@@ -64,15 +64,40 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
 
         SyncStatus(pendingCount = state.pendingCount, syncFailed = state.syncFailed)
 
+        StoreViewBar(state, viewModel)
+
         LazyColumn(modifier = Modifier.weight(1f)) {
-            items(state.items, key = { it.id }) { item ->
-                ShoppingItemRow(
-                    item,
-                    onToggle = { viewModel.toggle(item.id) },
-                    onEdit = { viewModel.startEdit(item.id) },
-                    onDelete = { viewModel.delete(item.id) },
-                )
-                HorizontalDivider()
+            val storeNames = state.stores.associate { it.id to it.name }
+
+            // storeName は、店ごとの表示では見出しに出すので、行には出さない。
+            fun rows(items: List<ShoppingItem>, storeName: (ShoppingItem) -> String?) {
+                items(items, key = { it.id }) { item ->
+                    ShoppingItemRow(
+                        item,
+                        storeName = storeName(item),
+                        onToggle = { viewModel.toggle(item.id) },
+                        onEdit = { viewModel.startEdit(item.id) },
+                        onDelete = { viewModel.delete(item.id) },
+                    )
+                    HorizontalDivider()
+                }
+            }
+
+            if (state.isGroupedByStore) {
+                state.storeGroups.forEach { group ->
+                    item(key = "store-${group.store?.id}") {
+                        val remaining = group.items.count { it.status == ShoppingItemStatus.Pending }
+
+                        Text(
+                            "${storeLabel(group.store)}（残り $remaining）",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+                        )
+                    }
+                    rows(group.items, storeName = { null })
+                }
+            } else {
+                rows(state.items, storeName = { storeNames[it.storeId] })
             }
         }
 
@@ -87,7 +112,7 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // 名前を打ち始めたら、数量・単位・カテゴリの欄を開く。
             if (state.canAdd) {
-                ShoppingItemDetailFields(state.addForm, onChange = viewModel::changeAddDraft)
+                ShoppingItemDetailFields(state.addForm, viewModel::changeAddDraft, state.stores, viewModel::saveStore)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -109,6 +134,8 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
         ShoppingItemEditSheet(
             edit,
             onChange = viewModel::changeEditDraft,
+            stores = state.stores,
+            saveStore = viewModel::saveStore,
             onSave = viewModel::saveEdit,
             onDismiss = viewModel::cancelEdit,
         )
@@ -165,7 +192,13 @@ private fun SortMenu(enabled: Boolean, onSort: (reversed: Boolean) -> Unit) {
 }
 
 @Composable
-private fun ShoppingItemRow(item: ShoppingItem, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun ShoppingItemRow(
+    item: ShoppingItem,
+    storeName: String?,
+    onToggle: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val checked = item.status == ShoppingItemStatus.Checked
 
     Row(
@@ -176,7 +209,7 @@ private fun ShoppingItemRow(item: ShoppingItem, onToggle: () -> Unit, onEdit: ()
         Column(modifier = Modifier.weight(1f)) {
             Text(item.name, textDecoration = if (checked) TextDecoration.LineThrough else null)
             Text(
-                formatAmountForUnit(item.quantity, item.unitLabel),
+                listOfNotNull(formatAmountForUnit(item.quantity, item.unitLabel), storeName).joinToString("・"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

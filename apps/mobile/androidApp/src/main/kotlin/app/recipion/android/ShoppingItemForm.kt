@@ -35,18 +35,25 @@ import app.recipion.shared.itemcategory.itemCategories
 import app.recipion.shared.shopping.ShoppingItemDraft
 import app.recipion.shared.shopping.ShoppingItemEdit
 import app.recipion.shared.shopping.ShoppingItemForm
+import app.recipion.shared.shopping.ShoppingStore
 import app.recipion.shared.shopping.isSameUnitChip
 import app.recipion.shared.shopping.rename
 import app.recipion.shared.shopping.unitAfterChip
 import app.recipion.shared.shopping.withCategory
 import app.recipion.shared.shopping.withQuantity
+import app.recipion.shared.shopping.withStore
 import app.recipion.shared.shopping.withUnit
 
 private typealias DraftChange = (ShoppingItemDraft) -> ShoppingItemDraft
 
-// 数量・単位・よく使う単位・カテゴリの欄（足す・直すで共通）。
+// 数量・単位・よく使う単位・買う店・カテゴリの欄（足す・直すで共通）。
 @Composable
-fun ShoppingItemDetailFields(form: ShoppingItemForm, onChange: (DraftChange) -> Unit) {
+fun ShoppingItemDetailFields(
+    form: ShoppingItemForm,
+    onChange: (DraftChange) -> Unit,
+    stores: List<ShoppingStore>,
+    saveStore: SaveStore,
+) {
     val draft = form.draft
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -85,6 +92,8 @@ fun ShoppingItemDetailFields(form: ShoppingItemForm, onChange: (DraftChange) -> 
             }
         }
 
+        StoreChips(stores, draft.storeId, onSelect = { id -> onChange { it.withStore(id) } }, saveStore = saveStore)
+
         CategoryPicker(
             categoryId = draft.categoryId,
             isAutomatic = draft.categoryId != null && !draft.isCategoryManual,
@@ -119,6 +128,8 @@ private fun CategoryPicker(categoryId: String?, isAutomatic: Boolean, onSelect: 
 fun ShoppingItemEditSheet(
     edit: ShoppingItemEdit,
     onChange: (DraftChange) -> Unit,
+    stores: List<ShoppingStore>,
+    saveStore: SaveStore,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -139,7 +150,7 @@ fun ShoppingItemEditSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            ShoppingItemDetailFields(edit.form, onChange)
+            ShoppingItemDetailFields(edit.form, onChange, stores, saveStore)
 
             edit.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 

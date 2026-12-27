@@ -13,6 +13,11 @@ data class ShoppingItemDraft(
     val unitLabel: String = "",
     val categoryId: String? = null,
     val isCategoryManual: Boolean = false,
+    // 買う店。null は「どこでも」。
+    val storeId: String? = null,
+    // 続けて足すときの、前回の店（「いつも買う店」がない食材に使う）。
+    val carriedStoreId: String? = null,
+    val isStoreChosen: Boolean = false,
     // 自分で決めた欄は、名前を打ち直しても、前の買い方で埋め直さない。
     val isAmountChosen: Boolean = false,
 )
@@ -24,12 +29,18 @@ fun draftOf(item: ShoppingItem): ShoppingItemDraft =
         unitLabel = item.unitLabel.orEmpty(),
         categoryId = item.categoryId,
         isCategoryManual = item.categoryAssignment == CategoryAssignment.Manual,
+        storeId = item.storeId,
+        isStoreChosen = true,
         isAmountChosen = true,
     )
 
+// 足したあとの、次の入力（店は、前回のまま続ける）。
+fun ShoppingItemDraft.next(): ShoppingItemDraft = ShoppingItemDraft(storeId = storeId, carriedStoreId = storeId)
+
 // 名前を変える。自分で決めていない欄は、前の買い方（なければ、初期値とカタログからの推定）で埋める。
-// memory は、足すときだけ渡す（直すときは、カテゴリの推定だけをやり直す）。
-fun ShoppingItemDraft.rename(name: String, memory: ShoppingItemMemory? = null): ShoppingItemDraft {
+// memo は、足すときだけ渡す（直すときは、カテゴリの推定だけをやり直す）。
+fun ShoppingItemDraft.rename(name: String, memo: ShoppingMemoData = ShoppingMemoData()): ShoppingItemDraft {
+    val memory = memo.findItemMemory(name)
     val amountFilled = if (isAmountChosen) {
         copy(name = name)
     } else {
@@ -40,9 +51,14 @@ fun ShoppingItemDraft.rename(name: String, memory: ShoppingItemMemory? = null): 
         )
     }
 
-    if (isCategoryManual) return amountFilled
-
-    return amountFilled.copy(categoryId = if (memory != null) memory.categoryId else inferItemCategory(name))
+    return amountFilled.copy(
+        categoryId = when {
+            isCategoryManual -> categoryId
+            memory != null -> memory.categoryId
+            else -> inferItemCategory(name)
+        },
+        storeId = if (isStoreChosen) storeId else memo.defaultStoreId(name) ?: carriedStoreId,
+    )
 }
 
 fun ShoppingItemDraft.withQuantity(text: String): ShoppingItemDraft = copy(quantityText = text, isAmountChosen = true)
@@ -51,6 +67,9 @@ fun ShoppingItemDraft.withUnit(unit: String): ShoppingItemDraft = copy(unitLabel
 
 fun ShoppingItemDraft.withCategory(categoryId: String?): ShoppingItemDraft =
     copy(categoryId = categoryId, isCategoryManual = true)
+
+fun ShoppingItemDraft.withStore(storeId: String?): ShoppingItemDraft =
+    copy(storeId = storeId, carriedStoreId = storeId, isStoreChosen = true)
 
 // 保存できない理由（画面に出す文）。保存できるなら null。
 fun ShoppingItemDraft.errorMessage(): String? {
@@ -84,6 +103,7 @@ internal fun ShoppingItemDraft.applyTo(item: ShoppingItem, memo: ShoppingMemoDat
             isCategoryManual -> CategoryAssignment.Manual
             else -> CategoryAssignment.Automatic
         },
+        storeId = storeId,
         updatedAt = now,
     )
 }

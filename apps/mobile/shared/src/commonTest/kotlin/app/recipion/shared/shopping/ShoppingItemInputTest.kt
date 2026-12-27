@@ -100,11 +100,11 @@ class ShoppingItemInputTest {
     // 自分で決めていない欄だけを、前の買い方で埋める。名前を打ち直したら、埋めた値は残さない。
     @Test
     fun renameFillsOnlyUnchosenFields() {
-        val milk = itemMemory("牛乳", "本", quantity = 2.0, categoryId = "other")
+        val milk = ShoppingMemoData(itemMemories = listOf(itemMemory("牛乳", "本", quantity = 2.0, categoryId = "other")))
         val filled = ShoppingItemDraft().rename("牛乳", milk)
 
         assertEquals(ShoppingItemDraft("牛乳", "2", "本", "other"), filled)
-        assertEquals(ShoppingItemDraft("卵", "1", "", "eggs"), filled.rename("卵"))
+        assertEquals(ShoppingItemDraft("卵", "1", "", "eggs"), filled.rename("卵", milk))
 
         val chosen = ShoppingItemDraft().withQuantity("3").withCategory("deli").rename("牛乳", milk)
 

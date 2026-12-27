@@ -5,11 +5,11 @@ import app.recipion.shared.config.shoppingData
 import app.recipion.shared.ingredient.findIngredientCatalogEntry
 import app.recipion.shared.ingredient.normalizeIngredientName
 import app.recipion.shared.quantity.findMeasureUnit
-import app.recipion.shared.quantity.normalizeUnit
 import app.recipion.shared.quantity.toggleMeasureUnit
+import app.recipion.shared.text.foldText
 
 // 単位を見分けるキー。重さ・体積は、大きさによらず1つ（g と kg は同じチップ）。
-private fun unitKey(unit: String): String = findMeasureUnit(unit)?.kind?.name ?: normalizeUnit(unit)
+private fun unitKey(unit: String): String = findMeasureUnit(unit)?.kind?.name ?: foldText(unit)
 
 fun isSameUnitChip(left: String, right: String): Boolean = unitKey(left) == unitKey(right)
 

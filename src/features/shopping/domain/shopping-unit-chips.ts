@@ -4,6 +4,7 @@ import {
 	findMeasureUnit,
 	measureUnitLabel,
 } from "#/features/quantity/domain/measure-units";
+import { foldText } from "#/text/fold-text";
 import shoppingData from "../../../../shared-data/shopping.json";
 import {
 	type ShoppingConversionDefaults,
@@ -22,10 +23,7 @@ const { fallbackUnits } = shoppingData.unitChips;
  * ほかの単位は、全角半角・大文字小文字の違いを無視する。
  */
 export function toUnitChipKey(unit: string): string {
-	return (
-		findMeasureUnit(unit)?.kind ??
-		unit.normalize("NFKC").trim().toLocaleLowerCase("ja-JP")
-	);
+	return findMeasureUnit(unit)?.kind ?? foldText(unit);
 }
 
 // チップに出す文字（cc は、選ぶ単位に出さないので ml にする。kg・L は、そのまま）。

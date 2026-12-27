@@ -1,10 +1,21 @@
 import * as v from "valibot";
 import { normalizeIngredientName } from "#/features/ingredients/domain/normalize-ingredient-name";
+import { foldText } from "#/text/fold-text";
+import shoppingData from "../../../../shared-data/shopping.json";
 import type { ShoppingBranch } from "./shopping-branch";
 import type { ShoppingItem } from "./shopping-item";
 
-export const maxShoppingStoreCount = 20;
-export const maxShoppingStoreNameLength = 30;
+export const maxShoppingStoreCount = shoppingData.stores.max;
+export const maxShoppingStoreNameLength = shoppingData.stores.maxNameLength;
+
+const storeMessages = shoppingData.stores.errorMessages;
+
+// 店を足せない・名前を変えられない理由の文。
+export const duplicateShoppingStoreMessage = storeMessages.duplicate;
+export const tooManyShoppingStoresMessage = storeMessages.tooMany.replace(
+	"{max}",
+	String(maxShoppingStoreCount),
+);
 
 export type ShoppingStore = {
 	id: string;
@@ -16,10 +27,13 @@ export type ShoppingStore = {
 const shoppingStoreNameSchema = v.pipe(
 	v.string(),
 	v.trim(),
-	v.minLength(1, "店の名前を入力してください"),
+	v.minLength(1, storeMessages.nameRequired),
 	v.maxLength(
 		maxShoppingStoreNameLength,
-		`店の名前は${maxShoppingStoreNameLength}文字までにしてください`,
+		storeMessages.nameTooLong.replace(
+			"{max}",
+			String(maxShoppingStoreNameLength),
+		),
 	),
 );
 
@@ -50,20 +64,24 @@ export function hasShoppingStoreNamed(
 	name: string,
 	exceptStoreId?: string,
 ): boolean {
-	const key = toStoreNameKey(name);
+	const key = foldText(name);
 
 	return stores.some(
-		(store) => store.id !== exceptStoreId && toStoreNameKey(store.name) === key,
+		(store) => store.id !== exceptStoreId && foldText(store.name) === key,
 	);
-}
-
-function toStoreNameKey(name: string): string {
-	return name.normalize("NFKC").trim().toLocaleLowerCase("ja-JP");
 }
 
 // 「いつも買う店」を覚えるときの、食材名のキー。空の名前は、覚えない。
 export function toStoreDefaultKey(itemName: string): string | null {
 	return itemName.trim() === "" ? null : normalizeIngredientName(itemName);
+}
+
+// 今いる店で買うものか（その店と、「どこでも」のもの。今いる店を選んでいなければ、すべて）。
+export function isForCurrentStore(
+	storeId: string | null,
+	currentStoreId: string | null,
+): boolean {
+	return !currentStoreId || !storeId || storeId === currentStoreId;
 }
 
 export type ShoppingStoreGroup = {

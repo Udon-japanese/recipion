@@ -3,6 +3,7 @@ import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingred
 import { toInputUnitCode } from "#/features/ingredients/domain/input-unit-code";
 import { normalizeIngredientName } from "#/features/ingredients/domain/normalize-ingredient-name";
 import { formatAmountForUnit } from "#/features/quantity/domain/format-quantity";
+import { foldText } from "#/text/fold-text";
 import type { ParsedShoppingMemoLine } from "./parse-shopping-memo";
 import {
 	isSameUnitConversion,
@@ -44,9 +45,7 @@ export function toConversionDefaultKey(itemName: string): string | null {
 }
 
 function normalizeUnit(unit: string | null): string | null {
-	const normalized = unit?.normalize("NFKC").trim().toLocaleLowerCase("ja-JP");
-
-	return normalized ? normalized : null;
+	return foldText(unit ?? "") || null;
 }
 
 // 食材ごとに残す記憶の数（「前の買い方」のチップと同じ数）。

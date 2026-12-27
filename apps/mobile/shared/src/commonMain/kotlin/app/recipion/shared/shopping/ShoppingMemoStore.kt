@@ -44,6 +44,14 @@ private fun ShoppingRecordRow.decode(): ShoppingRecordData =
 private fun VersionedShoppingRecord.versionRow(ownerScope: OwnerScope) =
     ShoppingVersionRow(ownerScope.key, kind.name, id, version, "[]")
 
+// 1回の操作で書く行と、消す行。
+data class ShoppingMemoChange(
+    val put: List<ShoppingRecordData> = emptyList(),
+    val delete: List<ShoppingRecordData> = emptyList(),
+) {
+    operator fun plus(other: ShoppingMemoChange) = ShoppingMemoChange(put + other.put, delete + other.delete)
+}
+
 // 送る印の付いた行と、その印。
 data class PendingShoppingRecords(
     val entries: List<ShoppingOutboxRow>,
@@ -66,15 +74,16 @@ class ShoppingMemoStore(
     suspend fun read(ownerScope: OwnerScope): ShoppingMemoData =
         shoppingMemoDataOf(dao.records(ownerScope.key).map { it.decode() })
 
-    suspend fun put(ownerScope: OwnerScope, records: List<ShoppingRecordData>) = update(ownerScope) { records }
+    suspend fun put(ownerScope: OwnerScope, records: List<ShoppingRecordData>) = update(ownerScope) { ShoppingMemoChange(put = records) }
 
-    // いまの中身を読み、change が返した行（変えた行だけ）を書く。読んでから書くまでに、同期などの変更は入らない。
-    suspend fun update(ownerScope: OwnerScope, change: (ShoppingMemoData) -> List<ShoppingRecordData>) {
+    // いまの中身を読み、change が返した行を書く・消す。読んでから書くまでに、同期などの変更は入らない。
+    suspend fun update(ownerScope: OwnerScope, change: (ShoppingMemoData) -> ShoppingMemoChange) {
         write {
-            val records = change(read(ownerScope))
+            val (put, delete) = change(read(ownerScope))
 
-            dao.putRecords(records.map { it.toRow(ownerScope) })
-            track(ownerScope, records.map { it.kind to it.recordId })
+            dao.putRecords(put.map { it.toRow(ownerScope) })
+            delete.forEach { dao.deleteRecord(ownerScope.key, it.kind.name, it.recordId) }
+            track(ownerScope, (put + delete).map { it.kind to it.recordId })
         }
     }
 

@@ -9,6 +9,16 @@
 		"max": 5,
 		"fallbackUnits": ["個", "本", "パック", "袋", "g"]
 	},
+	"stores": {
+		"max": 20,
+		"maxNameLength": 30,
+		"errorMessages": {
+			"nameRequired": "店の名前を入力してください",
+			"nameTooLong": "店の名前は{max}文字までにしてください",
+			"duplicate": "同じ名前の店がすでにあります",
+			"tooMany": "店は{max}件までです"
+		}
+	},
 	"errorMessages": {
 		"nameRequired": "商品名を入力してください"
 	}

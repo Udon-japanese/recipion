@@ -1,6 +1,7 @@
 // 重さ・体積の、対になる単位（基本の単位と、その 1000 倍の単位）。
 // 表示の切り替え（1,000g 以上は kg）と、量の欄の切り替え（g ⇄ kg）で、同じ表を使う。
 
+import { foldText } from "#/text/fold-text";
 import quantityData from "../../../../shared-data/quantity.json";
 
 export type MeasureKind = "weight" | "volume";
@@ -22,10 +23,6 @@ const measures: Record<MeasureKind, Measure> = quantityData.measures;
 
 const measureKinds = Object.keys(measures) as MeasureKind[];
 
-function normalizeUnit(unit: string): string {
-	return unit.normalize("NFKC").trim().toLocaleLowerCase("ja-JP");
-}
-
 type MeasureUnit = { kind: MeasureKind; isLarger: boolean };
 
 /** 単位が、重さ・体積のどちらの、基本か 1000 倍か。ほかの単位なら null。 */
@@ -36,7 +33,7 @@ export function findMeasureUnit(
 		return null;
 	}
 
-	const normalized = normalizeUnit(unit);
+	const normalized = foldText(unit);
 
 	for (const kind of measureKinds) {
 		const measure = measures[kind];

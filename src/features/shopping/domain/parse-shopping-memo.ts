@@ -1,4 +1,5 @@
 import { parseIngredientLine } from "#/features/ingredients/domain/parse-ingredient-line";
+import { foldText } from "#/text/fold-text";
 
 // 買い物のメモ（1行に1つ）を、買い物メモの項目の元に読む（純粋な関数）。
 // 文章が正ではなく、確認のあと一覧に追加するための、一方向の入力。
@@ -45,10 +46,6 @@ const defaultUnit = "個";
 // 見出しの飾り（＜＞・【】・■・☆・@ など）と、末尾の「:」。
 const headingDecoration =
 	/^[＜<【[［■□◆◇▼▽●○◎＃#《〈☆★@]+|[＞>】\]］》〉:]+$/gu;
-
-function normalizeStoreName(name: string): string {
-	return name.normalize("NFKC").trim().toLowerCase();
-}
 
 function toNumber(text: string): number {
 	const fraction = text.match(/^(\d+)\/(\d+)$/u);
@@ -144,14 +141,14 @@ export function parseShoppingMemo(
 	stores: readonly ShoppingMemoStore[],
 ): ParsedShoppingMemoLine[] {
 	const storesByName = new Map(
-		stores.map((store) => [normalizeStoreName(store.name), store]),
+		stores.map((store) => [foldText(store.name), store]),
 	);
 	const lines: ParsedShoppingMemoLine[] = [];
 	// 見出しで切り替わる、いまの店。
 	let current: StoreTarget = { storeId: null, unknownName: null };
 
 	function resolve(name: string): StoreTarget {
-		const store = storesByName.get(normalizeStoreName(name));
+		const store = storesByName.get(foldText(name));
 
 		return store
 			? { storeId: store.id, unknownName: null }
@@ -171,8 +168,7 @@ export function parseShoppingMemo(
 		// 見出しの行：登録済みの店の名前だけの行、または「@店名」だけの行。
 		if (
 			headingText !== "" &&
-			(storesByName.has(normalizeStoreName(headingText)) ||
-				normalized.startsWith("@"))
+			(storesByName.has(foldText(headingText)) || normalized.startsWith("@"))
 		) {
 			current = resolve(headingText);
 			continue;
