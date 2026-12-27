@@ -29,6 +29,15 @@
 			"tooMany": "店は{max}件までです"
 		}
 	},
+	"bulkAdd": {
+		"label": "買うもの（1行に1つ）",
+		"hint": "「卵 10個」「牛乳 2」のように書けます。数字だけなら「個」、数量を書かなければ1つになります。店の名前だけの行から下は、その店になり、「卵 @イオン」のように行ごとにも店を指定できます。",
+		"placeholder": "イオン\n卵 10個\n牛乳 2\n\n豚こま 300g @業務スーパー",
+		"unknownStoresHint": "登録のない店があります。店に追加すると、その店の項目になります。",
+		"emptyPreview": "書いた内容を読み取った結果が、ここに出ます。",
+		"maxSuggestions": 6,
+		"minStoreSuggestions": 2
+	},
 	"branches": {
 		"max": 10,
 		"maxConditionLength": 60,

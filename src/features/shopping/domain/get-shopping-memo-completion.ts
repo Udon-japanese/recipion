@@ -1,6 +1,7 @@
 import type { IngredientDictionary } from "#/features/ingredients/domain/ingredient-dictionary";
 import { searchIngredientNames } from "#/features/ingredients/domain/search-ingredient-names";
 import { foldText } from "#/text/fold-text";
+import shoppingData from "../../../../shared-data/shopping.json";
 import type { ShoppingMemoStore } from "./parse-shopping-memo";
 
 // 「まとめて追加」の入力欄の補完（純粋な関数）。カーソルがある行の、書きかけの部分の候補を返す。
@@ -20,7 +21,7 @@ export type ShoppingMemoCompletion = {
 	to: number;
 };
 
-const maxItems = 6;
+const { maxSuggestions: maxItems, minStoreSuggestions } = shoppingData.bulkAdd;
 
 export type ShoppingMemoCompletionOptions = {
 	// 入力と完全に一致する候補も出す。変換中（IME で未確定）は出し、確定したあとは出さない（確定済みとみなす）。
@@ -106,8 +107,8 @@ export function getShoppingMemoCompletion(
 				kind: "store",
 			}),
 		);
-	// 食材が多くても、店の名前（見出し）の候補を、2つまでは残す。
-	const storeSlots = Math.min(storeHeadings.length, 2);
+	// 食材が多くても、店の名前（見出し）の候補を、minStoreSuggestions 個までは残す。
+	const storeSlots = Math.min(storeHeadings.length, minStoreSuggestions);
 	const items = [
 		...ingredients.slice(0, maxItems - storeSlots),
 		...storeHeadings.slice(0, storeSlots),

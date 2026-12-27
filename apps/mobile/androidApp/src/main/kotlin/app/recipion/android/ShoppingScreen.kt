@@ -165,6 +165,10 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
 
     state.sheet?.let { ShoppingFormSheet(it, state.stores, viewModel) }
 
+    state.bulkAdd?.let { bulk ->
+        ShoppingBulkAddSheet(bulk, state.branches.find { it.branch.id == bulk.branch?.branchId }?.branch, state.stores, viewModel)
+    }
+
     state.purchaseStep?.let { PurchaseStepDialog(it, isGuest = state.isGuest, viewModel = viewModel) }
 
     state.guestAdoption?.let { adoption ->

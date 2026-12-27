@@ -1,0 +1,235 @@
+{
+	"stores": [{"id":"aeon","name":"イオン"},{"id":"seven","name":"セブン"}],
+	"parse": [
+		{
+			"title": "数量と単位",
+			"text": "卵 10個\n牛乳 1本\n豚こま 300g\nにんにくチューブ",
+			"expected": [
+				{"name":"卵","quantity":10,"unitLabel":"個","storeId":null,"unknownStoreName":null},
+				{"name":"牛乳","quantity":1,"unitLabel":"本","storeId":null,"unknownStoreName":null},
+				{"name":"豚こま","quantity":300,"unitLabel":"g","storeId":null,"unknownStoreName":null},
+				{"name":"にんにくチューブ","quantity":1,"unitLabel":null,"storeId":null,"unknownStoreName":null}
+			]
+		},
+		{
+			"title": "cc は ml と同じ体積の単位として読む",
+			"text": "水 2000cc",
+			"expected": [
+				{"name":"水","quantity":2000,"unitLabel":"cc","storeId":null,"unknownStoreName":null}
+			]
+		},
+		{
+			"title": "単位がない数字は「個」",
+			"text": "牛乳 2\n牛乳2\nレタス 1/2\n卵 ×3\n卵x3",
+			"expected": [
+				{"name":"牛乳","quantity":2,"unitLabel":"個","storeId":null,"unknownStoreName":null},
+				{"name":"牛乳","quantity":2,"unitLabel":"個","storeId":null,"unknownStoreName":null},
+				{"name":"レタス","quantity":0.5,"unitLabel":"個","storeId":null,"unknownStoreName":null},
+				{"name":"卵","quantity":3,"unitLabel":"個","storeId":null,"unknownStoreName":null},
+				{"name":"卵","quantity":3,"unitLabel":"個","storeId":null,"unknownStoreName":null}
+			]
+		},
+		{
+			"title": "計量の単位・数量にならない分量は、名前だけ",
+			"text": "塩 少々\n醤油 大さじ2",
+			"expected": [
+				{"name":"塩","quantity":1,"unitLabel":null,"storeId":null,"unknownStoreName":null},
+				{"name":"醤油","quantity":1,"unitLabel":null,"storeId":null,"unknownStoreName":null}
+			]
+		},
+		{
+			"title": "全角",
+			"text": "卵　１０個",
+			"expected": [
+				{"name":"卵","quantity":10,"unitLabel":"個","storeId":null,"unknownStoreName":null}
+			]
+		},
+		{
+			"title": "漢数字",
+			"text": "鮭 一切れ\n卵 二個\nキャベツ 半玉",
+			"expected": [
+				{"name":"鮭","quantity":1,"unitLabel":"切れ","storeId":null,"unknownStoreName":null},
+				{"name":"卵","quantity":2,"unitLabel":"個","storeId":null,"unknownStoreName":null},
+				{"name":"キャベツ","quantity":0.5,"unitLabel":"玉","storeId":null,"unknownStoreName":null}
+			]
+		},
+		{
+			"title": "空の行は読まない",
+			"text": "\n卵 2\n\n牛乳 1本\n",
+			"expected": [
+				{"name":"卵","quantity":2,"unitLabel":"個","storeId":null,"unknownStoreName":null},
+				{"name":"牛乳","quantity":1,"unitLabel":"本","storeId":null,"unknownStoreName":null}
+			]
+		},
+		{
+			"title": "数量のない行は、名前だけの項目",
+			"text": "豚肉\nごま油\nひき肉@イオン",
+			"expected": [
+				{"name":"豚肉","quantity":1,"unitLabel":null,"storeId":null,"unknownStoreName":null},
+				{"name":"ごま油","quantity":1,"unitLabel":null,"storeId":null,"unknownStoreName":null},
+				{"name":"ひき肉","quantity":1,"unitLabel":null,"storeId":"aeon","unknownStoreName":null}
+			]
+		},
+		{
+			"title": "店の名前だけの行で、下の行の店が切り替わる",
+			"text": "イオン\n卵 10個\n牛乳\n\n＜セブン＞\nおにぎり 2\n[イオン]\nパン",
+			"expected": [
+				{"name":"卵","quantity":10,"unitLabel":"個","storeId":"aeon","unknownStoreName":null},
+				{"name":"牛乳","quantity":1,"unitLabel":null,"storeId":"aeon","unknownStoreName":null},
+				{"name":"おにぎり","quantity":2,"unitLabel":"個","storeId":"seven","unknownStoreName":null},
+				{"name":"パン","quantity":1,"unitLabel":null,"storeId":"aeon","unknownStoreName":null}
+			]
+		},
+		{
+			"title": "行の終わりの @店名 は、その項目だけの店",
+			"text": "卵 10個 @イオン\n牛乳\nセブン\nパン @イオン\n水",
+			"expected": [
+				{"name":"卵","quantity":10,"unitLabel":"個","storeId":"aeon","unknownStoreName":null},
+				{"name":"牛乳","quantity":1,"unitLabel":null,"storeId":null,"unknownStoreName":null},
+				{"name":"パン","quantity":1,"unitLabel":null,"storeId":"aeon","unknownStoreName":null},
+				{"name":"水","quantity":1,"unitLabel":null,"storeId":"seven","unknownStoreName":null}
+			]
+		},
+		{
+			"title": "登録のない店は、店を付けずに名前を覚える",
+			"text": "卵 @ドンキ",
+			"expected": [
+				{"name":"卵","quantity":1,"unitLabel":null,"storeId":null,"unknownStoreName":"ドンキ"}
+			]
+		},
+		{
+			"title": "登録のない名前だけの行は、@ がなければ項目",
+			"text": "ドンキ",
+			"expected": [
+				{"name":"ドンキ","quantity":1,"unitLabel":null,"storeId":null,"unknownStoreName":null}
+			]
+		},
+		{
+			"title": "@店名 だけの行は、登録がなくても見出し",
+			"text": "@ドンキ\n卵",
+			"expected": [
+				{"name":"卵","quantity":1,"unitLabel":null,"storeId":null,"unknownStoreName":"ドンキ"}
+			]
+		},
+		{
+			"title": "店の名前の全角半角の違いは、同じ店",
+			"text": "卵 @ｲｵﾝ",
+			"expected": [
+				{"name":"卵","quantity":1,"unitLabel":null,"storeId":"aeon","unknownStoreName":null}
+			]
+		}
+	],
+	"defaults": [
+		{
+			"title": "いつもの単位の記憶があれば、その単位で1つ（カタログより優先）",
+			"text": "牛乳",
+			"conversionMemories": [{"name": "牛乳", "unitLabel": "本", "perUnit": 900, "usedAt": 1}],
+			"itemMemory": null,
+			"expected": [{"name": "牛乳", "quantity": 1, "unitLabel": "本", "perUnit": 900}]
+		},
+		{
+			"title": "単位のない数字も、いつもの単位にする",
+			"text": "牛乳 2",
+			"conversionMemories": [{"name": "牛乳", "unitLabel": "本", "perUnit": 900, "usedAt": 1}],
+			"itemMemory": null,
+			"expected": [{"name": "牛乳", "quantity": 2, "unitLabel": "本", "perUnit": 900}]
+		},
+		{
+			"title": "いつもの単位は、最後に使った単位",
+			"text": "そうめん",
+			"conversionMemories": [{"name": "そうめん", "unitLabel": "個", "perUnit": 400, "usedAt": 1}, {"name": "そうめん", "unitLabel": "袋", "perUnit": 500, "usedAt": 2}],
+			"itemMemory": null,
+			"expected": [{"name": "そうめん", "quantity": 1, "unitLabel": "袋", "perUnit": 500}]
+		},
+		{
+			"title": "記憶がなければ、カタログの一般的な売られ方",
+			"text": "卵\n牛乳",
+			"conversionMemories": [],
+			"itemMemory": null,
+			"expected": [{"name": "卵", "quantity": 1, "unitLabel": "パック", "perUnit": 10}, {"name": "牛乳", "quantity": 1, "unitLabel": "本", "perUnit": 1000}]
+		},
+		{
+			"title": "量を追わない食材は、その食材の既定の単位で1つ",
+			"text": "オリーブオイル",
+			"conversionMemories": [],
+			"itemMemory": null,
+			"expected": [{"name": "オリーブオイル", "quantity": 1, "unitLabel": "本", "perUnit": 1}]
+		},
+		{
+			"title": "カタログにも記憶にもない食材は、そのまま",
+			"text": "ティッシュ",
+			"conversionMemories": [],
+			"itemMemory": null,
+			"expected": [{"name": "ティッシュ", "quantity": 1, "unitLabel": null, "perUnit": null}]
+		},
+		{
+			"title": "数量も単位も書いていない行は、前回の数量・単位と、その単位の換算",
+			"text": "牛乳",
+			"conversionMemories": [{"name": "牛乳", "unitLabel": "本", "perUnit": 900, "usedAt": 1}],
+			"itemMemory": {"name": "牛乳", "quantity": 2, "unitLabel": "本"},
+			"expected": [{"name": "牛乳", "quantity": 2, "unitLabel": "本", "perUnit": 900}]
+		},
+		{
+			"title": "単位のない数字は、書いた数量のまま、前回の単位",
+			"text": "牛乳 3",
+			"conversionMemories": [{"name": "牛乳", "unitLabel": "本", "perUnit": 900, "usedAt": 1}],
+			"itemMemory": {"name": "牛乳", "quantity": 2, "unitLabel": "本"},
+			"expected": [{"name": "牛乳", "quantity": 3, "unitLabel": "本", "perUnit": 900}]
+		},
+		{
+			"title": "単位を書いた行は、前回の買い方を使わない",
+			"text": "牛乳 1パック",
+			"conversionMemories": [{"name": "牛乳", "unitLabel": "本", "perUnit": 900, "usedAt": 1}],
+			"itemMemory": {"name": "牛乳", "quantity": 2, "unitLabel": "本"},
+			"expected": [{"name": "牛乳", "quantity": 1, "unitLabel": "パック", "perUnit": null}]
+		},
+		{
+			"title": "書いた単位の記憶があれば、その換算（数量はそのまま）",
+			"text": "牛乳 2本",
+			"conversionMemories": [{"name": "牛乳", "unitLabel": "本", "perUnit": 900, "usedAt": 1}],
+			"itemMemory": null,
+			"expected": [{"name": "牛乳", "quantity": 2, "unitLabel": "本", "perUnit": 900}]
+		},
+		{
+			"title": "違う単位を書いた行は、記憶の換算を付けない",
+			"text": "牛乳 2L",
+			"conversionMemories": [{"name": "牛乳", "unitLabel": "本", "perUnit": 900, "usedAt": 1}],
+			"itemMemory": null,
+			"expected": [{"name": "牛乳", "quantity": 2, "unitLabel": "l", "perUnit": null}]
+		},
+		{
+			"title": "「個」と書いた行は、いつもの単位に置き換えない",
+			"text": "卵 2個",
+			"conversionMemories": [{"name": "卵", "unitLabel": "パック", "perUnit": 900, "usedAt": 1}],
+			"itemMemory": null,
+			"expected": [{"name": "卵", "quantity": 2, "unitLabel": "個", "perUnit": null}]
+		},
+		{
+			"title": "食材ごと・単位ごとに別の記憶",
+			"text": "そうめん 1個\nそうめん 1袋",
+			"conversionMemories": [{"name": "そうめん", "unitLabel": "個", "perUnit": 400, "usedAt": 1}, {"name": "そうめん", "unitLabel": "袋", "perUnit": 500, "usedAt": 1}],
+			"itemMemory": null,
+			"expected": [{"name": "そうめん", "quantity": 1, "unitLabel": "個", "perUnit": 400}, {"name": "そうめん", "quantity": 1, "unitLabel": "袋", "perUnit": 500}]
+		}
+	],
+	"complete": [
+		{"title": "書きかけの食材名（ひらがなでも）", "before": "卵\n玉ね", "after": "", "isComposing": false, "contains": ["玉ねぎ"], "excludes": [], "exact": null},
+		{"title": "読みがなからも", "before": "たまね", "after": "", "isComposing": false, "contains": ["玉ねぎ"], "excludes": [], "exact": null},
+		{"title": "店の名前も、見出しの候補に出す", "before": "イ", "after": "", "isComposing": false, "contains": ["イオン"], "excludes": [], "exact": null},
+		{"title": "@ のあとは、店だけ", "before": "卵 @", "after": "", "isComposing": false, "contains": [], "excludes": [], "exact": ["イオン", "セブン"]},
+		{"title": "@ のあとは、店の名前の前方一致", "before": "卵 @セ", "after": "", "isComposing": false, "contains": [], "excludes": [], "exact": ["セブン"]},
+		{"title": "登録のない店は、候補がない", "before": "卵 @ドンキ", "after": "", "isComposing": false, "contains": [], "excludes": [], "exact": []},
+		{"title": "数量を書き始めたあとは、出さない", "before": "玉ねぎ 2", "after": "", "isComposing": false, "contains": [], "excludes": [], "exact": []},
+		{"title": "空の行では、出さない", "before": "", "after": "", "isComposing": false, "contains": [], "excludes": [], "exact": []},
+		{"title": "行の途中では、出さない", "before": "玉ね", "after": " 1個", "isComposing": false, "contains": [], "excludes": [], "exact": []},
+		{"title": "書き終えた店の名前は、出さない", "before": "イオン", "after": "", "isComposing": false, "contains": [], "excludes": ["イオン"], "exact": null},
+		{"title": "書き終えた食材の名前は、出さない", "before": "にんにく", "after": "", "isComposing": false, "contains": [], "excludes": ["にんにく"], "exact": null},
+		{"title": "変換中は、同じ名前の食材も出す", "before": "にんにく", "after": "", "isComposing": true, "contains": ["にんにく"], "excludes": [], "exact": null},
+		{"title": "変換中は、同じ名前の店も出す", "before": "イオン", "after": "", "isComposing": true, "contains": ["イオン"], "excludes": [], "exact": null},
+		{"title": "変換中は、@ のあとの同じ名前の店も出す", "before": "@イオン", "after": "", "isComposing": true, "contains": ["イオン"], "excludes": [], "exact": null}
+	],
+	"applyCompletion": [
+		{"text": "卵 10個\n玉ね", "label": "玉ねぎ", "expected": "卵 10個\n玉ねぎ"},
+		{"text": "卵 @セ", "label": "セブン", "expected": "卵 @セブン"}
+	]
+}

@@ -71,6 +71,7 @@ internal data class ShoppingData(
     val maxConversionMemoriesPerItem: Int,
     val purchaseAmount: PurchaseAmount,
     val stores: Stores,
+    val bulkAdd: BulkAdd,
     val branches: Branches,
     val errorMessages: ErrorMessages,
 ) {
@@ -89,6 +90,18 @@ internal data class ShoppingData(
 
     @Serializable
     data class Stores(val max: Int, val maxNameLength: Int, val errorMessages: StoreErrorMessages)
+
+    // 「まとめて追加」の文と、候補の数。
+    @Serializable
+    data class BulkAdd(
+        val label: String,
+        val hint: String,
+        val placeholder: String,
+        val unknownStoresHint: String,
+        val emptyPreview: String,
+        val maxSuggestions: Int,
+        val minStoreSuggestions: Int,
+    )
 
     @Serializable
     data class Branches(
@@ -222,6 +235,45 @@ internal data class InventoryListData(
 }
 
 internal val inventoryListData: InventoryListData by lazy { Json.decodeFromString(INVENTORY_LIST_JSON) }
+
+// 材料の行・買い物のメモの読み方（正規表現と単位の表）。正本は Web の TS。
+@Serializable
+internal data class IngredientLineData(val kanjiNumber: KanjiNumber, val ingredientLine: IngredientLine, val shoppingMemo: ShoppingMemo) {
+    @Serializable
+    data class Pattern(val source: String, val ignoreCase: Boolean) {
+        val regex: Regex by lazy { if (ignoreCase) Regex(source, RegexOption.IGNORE_CASE) else Regex(source) }
+    }
+
+    @Serializable
+    data class KanjiNumber(val digitValues: Map<String, Int>, val patterns: Patterns) {
+        @Serializable
+        data class Patterns(val number: Pattern, val mixed: Pattern, val fraction: Pattern)
+    }
+
+    @Serializable
+    data class IngredientLine(val unitAliases: Map<String, String>, val ratioWords: Map<String, Double>, val patterns: Patterns) {
+        @Serializable
+        data class Patterns(
+            val kanjiAmounts: List<Pattern>,
+            val measuredAmounts: List<Pattern>,
+            val ratioWord: Pattern,
+            val bareFraction: Pattern,
+            val descriptiveAmount: Pattern,
+            val trailingSupplement: Pattern,
+            val unit: Pattern,
+            val quantity: Pattern,
+            val range: Pattern,
+        )
+    }
+
+    @Serializable
+    data class ShoppingMemo(val recipeOnlyUnits: Set<String>, val defaultUnit: String, val patterns: Patterns) {
+        @Serializable
+        data class Patterns(val headingDecoration: Pattern, val times: Pattern, val unitless: Pattern, val inlineStore: Pattern)
+    }
+}
+
+internal val ingredientLineData: IngredientLineData by lazy { Json.decodeFromString(INGREDIENT_LINE_JSON) }
 
 // アイコンの線（24×24 の SVG の path）。名前は Web と同じ。
 val iconPaths: Map<String, String> by lazy { Json.decodeFromString(ICONS_JSON) }

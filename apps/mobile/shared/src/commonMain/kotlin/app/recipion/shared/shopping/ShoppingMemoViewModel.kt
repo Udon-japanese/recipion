@@ -34,6 +34,8 @@ data class ShoppingMemoUiState(
     val branches: List<ShoppingBranchView> = emptyList(),
     // 開いているシート（なければ null）。
     val sheet: ShoppingSheet? = null,
+    // 開いている「まとめて追加」（なければ null）。
+    val bulkAdd: ShoppingBulkAdd? = null,
     // 決めた条件つきのメモ（「元に戻す」を出している間だけ）。
     val decidedBranchId: String? = null,
     // 購入の確定の途中（していなければ null）。
@@ -111,6 +113,8 @@ class ShoppingMemoViewModel(
                         purchasedItems = purchasedShoppingItems(stored.items),
                         branches = listBranchViews(stored),
                         stores = stored.stores.sortedBy { store -> store.sortOrder },
+                        // 店を足したら、書いた行をその店で読み直す。
+                        bulkAdd = it.bulkAdd?.copy(lines = readShoppingMemo(it.bulkAdd.text, stored)),
                         currentStoreId = it.currentStoreId?.takeIf { id -> stored.stores.any { store -> store.id == id } },
                     )
                 }
@@ -248,6 +252,47 @@ class ShoppingMemoViewModel(
                             ShoppingMemoChange(
                                 put = current.branches.filter { it.id == target.branchId }.map { checkNotNull(fields).applyTo(it) },
                             )
+                }
+            }
+        }
+    }
+
+    fun startBulkAdd(branch: ShoppingSheetTarget.AddToBranch? = null) {
+        mutableState.update { it.copy(bulkAdd = ShoppingBulkAdd(branch), errorMessage = null) }
+    }
+
+    fun closeBulkAdd() {
+        mutableState.update { it.copy(bulkAdd = null) }
+    }
+
+    private fun changeBulkAdd(change: (ShoppingBulkAdd) -> ShoppingBulkAdd) {
+        mutableState.update { state -> state.copy(bulkAdd = state.bulkAdd?.let(change)) }
+    }
+
+    fun changeBulkText(text: String) =
+        changeBulkAdd { it.copy(text = text, lines = readShoppingMemo(text, memo), errorMessage = null) }
+
+    // 書いた店が登録にないとき、その店を足す。
+    fun addBulkStore(name: String) {
+        val error = saveStore(name)
+
+        changeBulkAdd { it.copy(errorMessage = error) }
+    }
+
+    fun saveBulkAdd() {
+        val bulk = state.value.bulkAdd?.takeIf { it.lines.isNotEmpty() } ?: return
+        val error = bulkAddError(bulk.lines)
+
+        if (error != null) return changeBulkAdd { it.copy(errorMessage = error) }
+
+        closeBulkAdd()
+        write {
+            store.update(ownerScope) { current ->
+                // 書いている間に、ほかの端末で消された条件つきのメモには、足さない。
+                if (bulk.branch != null && current.branches.none { it.id == bulk.branch.branchId }) {
+                    ShoppingMemoChange()
+                } else {
+                    bulkAddChange(bulk.lines, current, bulk.branch)
                 }
             }
         }

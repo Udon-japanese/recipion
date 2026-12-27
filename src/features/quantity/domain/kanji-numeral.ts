@@ -17,6 +17,24 @@ const integerSource = "[〇一二三四五六七八九十]+";
 export const kanjiNumberSource = `(?:${integerSource}と${integerSource}分の${integerSource}|${integerSource}分の${integerSource}|半|${integerSource})`;
 
 const kanjiNumberPattern = new RegExp(kanjiNumberSource, "gu");
+const mixedPattern = new RegExp(
+	`^(${integerSource})と(${integerSource})分の(${integerSource})$`,
+	"u",
+);
+const fractionPattern = new RegExp(
+	`^(${integerSource})分の(${integerSource})$`,
+	"u",
+);
+
+// アプリ（Kotlin）と共有する決まり（shared-data/generated/ingredient-line.json に書き出す）。
+export const kanjiNumberRules = {
+	digitValues,
+	patterns: {
+		number: kanjiNumberPattern,
+		mixed: mixedPattern,
+		fraction: fractionPattern,
+	},
+};
 
 // 100 未満の整数。「十二」「二十」「二十三」「二〇」。ほかの形は読まない。
 function parseKanjiInteger(text: string): number | null {
@@ -49,12 +67,7 @@ export function kanjiNumberToDigits(text: string): string | null {
 		return "0.5";
 	}
 
-	const mixed = text.match(
-		new RegExp(
-			`^(${integerSource})と(${integerSource})分の(${integerSource})$`,
-			"u",
-		),
-	);
+	const mixed = text.match(mixedPattern);
 
 	if (mixed) {
 		const whole = parseKanjiInteger(mixed[1]);
@@ -66,9 +79,7 @@ export function kanjiNumberToDigits(text: string): string | null {
 			: null;
 	}
 
-	const fraction = text.match(
-		new RegExp(`^(${integerSource})分の(${integerSource})$`, "u"),
-	);
+	const fraction = text.match(fractionPattern);
 
 	if (fraction) {
 		const denominator = parseKanjiInteger(fraction[1]);

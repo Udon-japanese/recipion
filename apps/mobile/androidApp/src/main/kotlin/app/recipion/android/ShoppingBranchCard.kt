@@ -22,9 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.recipion.shared.shopping.BranchSide
+import app.recipion.shared.shopping.ShoppingBranch
 import app.recipion.shared.shopping.ShoppingBranchView
 import app.recipion.shared.shopping.ShoppingItem
 import app.recipion.shared.shopping.ShoppingMemoViewModel
+import app.recipion.shared.shopping.ShoppingSheetTarget
 
 // 条件つきのメモの1枚。ふだんは、条件と「どちらにするか」だけ。「中身を見る」で、両方の側の材料を見て直せる。
 @Composable
@@ -53,12 +55,8 @@ fun ShoppingBranchCard(view: ShoppingBranchView, storeNames: Map<String, String>
             TextButton(onClick = { isOpen = !isOpen }) { Text(if (isOpen) "たたむ" else "中身を見る") }
 
             if (isOpen) {
-                BranchSideItems(branch.thenLabel ?: "そうなら", view.thenItems, storeNames, viewModel) {
-                    viewModel.startAddToBranch(branch.id, BranchSide.Then)
-                }
-                BranchSideItems(branch.elseLabel ?: "そうでなければ", view.elseItems, storeNames, viewModel) {
-                    viewModel.startAddToBranch(branch.id, BranchSide.Else)
-                }
+                BranchSideItems(branch, BranchSide.Then, view.thenItems, storeNames, viewModel)
+                BranchSideItems(branch, BranchSide.Else, view.elseItems, storeNames, viewModel)
             }
         }
     }
@@ -84,14 +82,19 @@ fun ShoppingBranchCard(view: ShoppingBranchView, storeNames: Map<String, String>
 private fun decideLabel(label: String?, fallback: String, items: List<ShoppingItem>): String =
     "${label?.let { "${it}にする" } ?: fallback}（${items.size}件）"
 
+fun sideTitle(branch: ShoppingBranch, side: BranchSide): String =
+    if (side == BranchSide.Then) branch.thenLabel ?: "そうなら" else branch.elseLabel ?: "そうでなければ"
+
 @Composable
 private fun BranchSideItems(
-    title: String,
+    branch: ShoppingBranch,
+    side: BranchSide,
     items: List<ShoppingItem>,
     storeNames: Map<String, String>,
     viewModel: ShoppingMemoViewModel,
-    onAdd: () -> Unit,
 ) {
+    val title = sideTitle(branch, side)
+
     Column {
         Text(title, style = MaterialTheme.typography.titleSmall)
         items.forEach { item ->
@@ -100,6 +103,11 @@ private fun BranchSideItems(
                 ItemMenu(item, viewModel)
             }
         }
-        TextButton(onClick = onAdd) { Text("＋ ${title}に足す") }
+        Row {
+            TextButton(onClick = { viewModel.startAddToBranch(branch.id, side) }) { Text("＋ ${title}に足す") }
+            TextButton(onClick = { viewModel.startBulkAdd(ShoppingSheetTarget.AddToBranch(branch.id, side)) }) {
+                Text("まとめて追加")
+            }
+        }
     }
 }

@@ -281,6 +281,23 @@ export function parseAlternateAmount(
 		: { ...amount, range };
 }
 
+// アプリ（Kotlin）と共有する決まり（shared-data/generated/ingredient-line.json に書き出す）。
+export const ingredientLineRules = {
+	unitAliases,
+	ratioWords,
+	patterns: {
+		kanjiAmounts: kanjiAmountPatterns,
+		measuredAmounts: measuredAmountPatterns,
+		ratioWord: ratioWordPattern,
+		bareFraction: bareFractionPattern,
+		descriptiveAmount: descriptiveAmountPattern,
+		trailingSupplement: trailingSupplementPattern,
+		unit: unitPattern,
+		quantity: quantityPattern,
+		range: rangePattern,
+	},
+};
+
 export function parseIngredientLine(
 	input: string,
 ): ParsedIngredientLine | null {

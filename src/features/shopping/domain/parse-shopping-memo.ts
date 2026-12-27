@@ -44,8 +44,31 @@ const recipeOnlyUnits = new Set([
 const defaultUnit = "個";
 
 // 見出しの飾り（＜＞・【】・■・☆・@ など）と、末尾の「:」。
+// アプリの正規表現（Java）では、[ ] の中の「[」が入れ子の始まりになるので、\u005b と書く。
 const headingDecoration =
-	/^[＜<【[［■□◆◇▼▽●○◎＃#《〈☆★@]+|[＞>】\]］》〉:]+$/gu;
+	/^[＜<【\u005b［■□◆◇▼▽●○◎＃#《〈☆★@]+|[＞>】\]］》〉:]+$/gu;
+
+// 「卵 ×3」「卵x3」：個数。
+const timesPattern = /^(?<name>.+?)\s*[×xX]\s*(?<count>\d+)$/u;
+
+// 「牛乳 2」「レタス 1/2」：単位がない数字。
+const unitlessPattern =
+	/^(?<name>.*[^\d\s/.])\s*(?<number>\d+\/\d+|\d+(?:\.\d+)?)$/u;
+
+// 行の終わりの「@店名」：その項目だけの店。
+const inlineStorePattern = /^(?<body>.*?)\s*@(?<store>[^\s@]+)$/u;
+
+// アプリ（Kotlin）と共有する決まり（shared-data/generated/ingredient-line.json に書き出す）。
+export const shoppingMemoLineRules = {
+	recipeOnlyUnits: [...recipeOnlyUnits],
+	defaultUnit,
+	patterns: {
+		headingDecoration,
+		times: timesPattern,
+		unitless: unitlessPattern,
+		inlineStore: inlineStorePattern,
+	},
+};
 
 function toNumber(text: string): number {
 	const fraction = text.match(/^(\d+)\/(\d+)$/u);
@@ -66,8 +89,7 @@ type Quantity = {
 
 // 1行から、名前と数量・単位を読む。
 function parseItemText(text: string): Quantity | null {
-	// 「卵 ×3」「卵x3」：個数。
-	const times = text.match(/^(?<name>.+?)\s*[×xX]\s*(?<count>\d+)$/u);
+	const times = text.match(timesPattern);
 
 	if (times?.groups?.name && times.groups.count) {
 		return {
@@ -108,10 +130,8 @@ function parseItemText(text: string): Quantity | null {
 		};
 	}
 
-	// 「牛乳 2」「レタス 1/2」：単位がない数字は、いちばん一般的な「個」にする（既定の単位があれば、あとで置き換える）。
-	const unitless = text.match(
-		/^(?<name>.*[^\d\s/.])\s*(?<number>\d+\/\d+|\d+(?:\.\d+)?)$/u,
-	);
+	// 単位がない数字は、いちばん一般的な「個」にする（既定の単位があれば、あとで置き換える）。
+	const unitless = text.match(unitlessPattern);
 
 	if (unitless?.groups?.name && unitless.groups.number) {
 		const quantity = toNumber(unitless.groups.number);
@@ -174,10 +194,7 @@ export function parseShoppingMemo(
 			continue;
 		}
 
-		// 行の終わりの「@店名」：その項目だけの店。
-		const inlineStore = normalized.match(
-			/^(?<body>.*?)\s*@(?<store>[^\s@]+)$/u,
-		);
+		const inlineStore = normalized.match(inlineStorePattern);
 		const body = inlineStore?.groups?.body?.trim() ?? normalized;
 		const target = inlineStore?.groups?.store
 			? resolve(inlineStore.groups.store)

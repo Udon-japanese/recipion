@@ -42,6 +42,7 @@ val generateSharedData = registerJsonConstants(
         "AUTH_JSON" to "auth.json",
         "ICONS_JSON" to "generated/icons.json",
         "INGREDIENT_CATALOG_JSON" to "generated/ingredient-catalog.json",
+        "INGREDIENT_LINE_JSON" to "generated/ingredient-line.json",
         "INVENTORY_JSON" to "inventory.json",
         "INVENTORY_LIST_JSON" to "generated/inventory-list.json",
         "ITEM_CATEGORY_JSON" to "generated/item-category.json",
@@ -56,6 +57,7 @@ val generateSharedTestData = registerJsonConstants(
     sharedDataDir,
     mapOf(
         "EMAIL_ADDRESS_CASES_JSON" to "test-cases/email-address.json",
+        "INGREDIENT_LINE_CASES_JSON" to "test-cases/ingredient-line.json",
         "INGREDIENT_SEARCH_CASES_JSON" to "test-cases/ingredient-search.json",
         "INVENTORY_CONVERSION_CASES_JSON" to "test-cases/inventory-conversion.json",
         "INVENTORY_LIST_CASES_JSON" to "test-cases/inventory-list.json",
@@ -66,6 +68,7 @@ val generateSharedTestData = registerJsonConstants(
         "QUANTITY_CASES_JSON" to "test-cases/quantity.json",
         "SEND_CODE_REQUEST_HASH_CASES_JSON" to "test-cases/send-code-request-hash.json",
         "SHOPPING_BRANCH_CASES_JSON" to "test-cases/shopping-branch.json",
+        "SHOPPING_BULK_ADD_CASES_JSON" to "test-cases/shopping-bulk-add.json",
         "SHOPPING_ITEM_INPUT_CASES_JSON" to "test-cases/shopping-item-input.json",
         "SHOPPING_MEMO_ADOPTION_CASES_JSON" to "test-cases/shopping-memo-adoption.json",
         "SHOPPING_STORE_CASES_JSON" to "test-cases/shopping-store.json",

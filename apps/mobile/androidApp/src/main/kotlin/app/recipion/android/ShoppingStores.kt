@@ -82,6 +82,7 @@ fun StoreViewBar(state: ShoppingMemoUiState, viewModel: ShoppingMemoViewModel) {
             }
             TextButton(onClick = { isManaging = true }) { Text("店の管理") }
         }
+        TextButton(onClick = { viewModel.startBulkAdd() }) { Text("＋ まとめて追加") }
         TextButton(onClick = viewModel::startCreateBranch) { Text("＋ 条件つきのメモ") }
     }
 

@@ -41,7 +41,7 @@ data class IngredientCatalogEntry(
     data class UnitWeight(val unit: String, val grams: Double, val size: String? = null)
 
     @Serializable
-    data class UsualRetailUnit(val unitLabel: String)
+    data class UsualRetailUnit(val unitLabel: String, val quantity: Double, val approximate: Boolean = false)
 }
 
 // 期限の目安の元になるデータ。

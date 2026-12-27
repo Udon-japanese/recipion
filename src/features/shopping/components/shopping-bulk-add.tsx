@@ -27,6 +27,7 @@ import {
 	useCompositionCompletion,
 } from "#/ime/use-composition-completion";
 import { useTextHistory } from "#/ime/use-text-history";
+import shoppingData from "../../../../shared-data/shopping.json";
 import {
 	applyShoppingMemoCompletion,
 	getShoppingMemoCompletion,
@@ -43,6 +44,8 @@ import {
 import type { ShoppingItemMemories } from "../domain/shopping-item-memory";
 import type { ShoppingStore } from "../domain/shopping-store";
 import * as styles from "./shopping-page.css";
+
+const texts = shoppingData.bulkAdd;
 
 type ShoppingBulkAddProps = {
 	// false のあいだは、閉じる動きを見せている途中（呼び出し側が useExitPresence で描いたままにする）。
@@ -297,16 +300,13 @@ export function ShoppingBulkAdd({
 
 	const inputPane = (
 		<div className={styles.bulkPane}>
-			<Field
-				label="買うもの（1行に1つ）"
-				hint="「卵 10個」「牛乳 2」のように書けます。数字だけなら「個」、数量を書かなければ1つになります。店の名前だけの行から下は、その店になり、「卵 @イオン」のように行ごとにも店を指定できます。"
-			>
+			<Field label={texts.label} hint={texts.hint}>
 				{(control) => (
 					<TextArea
 						{...control}
 						data-autofocus=""
 						rows={isWide ? 14 : 8}
-						placeholder={"イオン\n卵 10個\n牛乳 2\n\n豚こま 300g @業務スーパー"}
+						placeholder={texts.placeholder}
 						ref={textareaRef}
 						value={text}
 						onChange={(event) => {
@@ -378,9 +378,7 @@ export function ShoppingBulkAdd({
 
 			{unknownStoreNames.length > 0 ? (
 				<div className={styles.bulkNewStores}>
-					<p className={styles.bulkNewStoresText}>
-						登録のない店があります。店に追加すると、その店の項目になります。
-					</p>
+					<p className={styles.bulkNewStoresText}>{texts.unknownStoresHint}</p>
 					<div className={styles.bulkNewStoreButtons}>
 						{unknownStoreNames.map((name) => (
 							<Button
@@ -428,9 +426,7 @@ export function ShoppingBulkAdd({
 					))}
 				</ul>
 			) : (
-				<p className={styles.bulkEmpty}>
-					書いた内容を読み取った結果が、ここに出ます。
-				</p>
+				<p className={styles.bulkEmpty}>{texts.emptyPreview}</p>
 			)}
 		</div>
 	);
