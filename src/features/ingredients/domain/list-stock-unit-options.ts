@@ -1,6 +1,7 @@
 import {
 	findIngredientCatalogEntry,
 	getDefaultStockUnitLabel,
+	isStockUnitFixed,
 } from "./ingredient-catalog";
 
 // マスタにない食材の、在庫の単位に選べる数え方（よく使う順）。
@@ -68,6 +69,25 @@ export function listStockUnitOptions(
 	}
 
 	return options;
+}
+
+/**
+ * 在庫に追加するときに選べる単位。単位が決まっている食材（鶏もも肉は g）は、その単位だけ
+ * （ほかの単位は、サーバーに断られる。変えるのは、追加したあとの「単位を変える」から）。
+ */
+export function listRegistrationUnitOptions(
+	ingredientName: string,
+): StockUnitOption[] {
+	const entry = findIngredientCatalogEntry(ingredientName);
+
+	return entry && isStockUnitFixed(entry)
+		? [
+				{
+					stockUnitCode: entry.stockUnitCode,
+					stockUnitLabel: getDefaultStockUnitLabel(entry.stockUnitCode),
+				},
+			]
+		: listStockUnitOptions(ingredientName);
 }
 
 // 選択の欄で、自分で入力した呼び名（個数）を選んだときの値。

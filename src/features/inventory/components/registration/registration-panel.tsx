@@ -13,7 +13,6 @@ import {
 } from "#/features/ingredients/domain/list-stock-unit-options";
 import { ItemCategoryField } from "#/features/item-category/components/item-category-field";
 import { QuantityInput } from "#/features/quantity/components/quantity-input";
-import { formatQuantity } from "#/features/quantity/domain/format-quantity";
 import { ExpiryFields } from "../expiry-fields";
 import { PurchaseUnitField } from "../purchase-unit-field";
 import {
@@ -159,27 +158,18 @@ function RegistrationForm({
 				/>
 			) : null}
 
-			{!isPresence && registration.presets.length > 0 ? (
+			{!isPresence && registration.presetQuantities.length > 0 ? (
 				<div className={styles.group}>
 					<span className={styles.groupLabel} aria-hidden="true">
 						よく使う数量
 					</span>
 					<ChipGroup label="よく使う数量">
-						{registration.presets.map((preset) => (
+						{registration.presetQuantities.map(({ label, quantityText }) => (
 							<Chip
-								key={preset.label}
-								onClick={() =>
-									// 買った単位の数量を、在庫の単位に換算して、数量の欄に入れる。
-									registration.setInitialQuantity(
-										formatQuantity(
-											preset.quantity *
-												preset.inventoryConversion.stockQuantityPerInputUnit,
-											{ grouping: false },
-										),
-									)
-								}
+								key={label}
+								onClick={() => registration.setInitialQuantity(quantityText)}
 							>
-								{preset.label}
+								{label}
 							</Chip>
 						))}
 					</ChipGroup>

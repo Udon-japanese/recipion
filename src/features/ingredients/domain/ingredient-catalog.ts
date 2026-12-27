@@ -297,3 +297,11 @@ export function searchIngredientCatalog(
 }
 
 export { ingredientCatalogEntries };
+
+/**
+ * 在庫の単位が、カタログの単位に決まっている食材か（在庫の登録が、その単位に固定する）。
+ * よく使う数量のある食材。数量の換算と在庫の単位がずれると、量が狂うため。
+ */
+export function isStockUnitFixed(entry: IngredientCatalogEntry): boolean {
+	return (entry.presets?.length ?? 0) > 0;
+}

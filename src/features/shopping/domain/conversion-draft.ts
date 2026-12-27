@@ -1,4 +1,7 @@
-import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingredient-catalog";
+import {
+	findIngredientCatalogEntry,
+	isStockUnitFixed,
+} from "#/features/ingredients/domain/ingredient-catalog";
 import type {
 	ShoppingItem,
 	ShoppingItemInventoryConversion,
@@ -19,5 +22,5 @@ export function getLockedStockUnitCode(
 ): "count" | "g" | "ml" | null {
 	const entry = findIngredientCatalogEntry(item.name);
 
-	return entry && (entry.presets?.length ?? 0) > 0 ? entry.stockUnitCode : null;
+	return entry && isStockUnitFixed(entry) ? entry.stockUnitCode : null;
 }
