@@ -9,7 +9,7 @@ import app.recipion.shared.shopping.StockUnitCode
 
 private const val EPSILON = 1e-9
 
-internal data class StockUnit(val code: StockUnitCode, val label: String)
+data class StockUnit(val code: StockUnitCode, val label: String)
 
 internal val InventoryItem.stockUnit: StockUnit get() = StockUnit(stockUnitCode, stockUnitLabel)
 

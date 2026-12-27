@@ -4,6 +4,10 @@ import app.recipion.shared.config.quantityData
 import app.recipion.shared.config.shoppingData
 import app.recipion.shared.ingredient.findIngredientCatalogEntry
 import app.recipion.shared.ingredient.toMeasuredStockUnit
+import app.recipion.shared.inventory.InventoryItem
+import app.recipion.shared.inventory.StockUnit
+import app.recipion.shared.inventory.fitsStockUnit
+import app.recipion.shared.inventory.stockedUnitOf
 import app.recipion.shared.quantity.formatAmountForUnit
 import app.recipion.shared.quantity.formatQuantity
 import app.recipion.shared.quantity.parseQuantityInput
@@ -40,19 +44,25 @@ data class PurchaseAmountDraft(
 )
 
 // 選べる単位。g・ml の食材は、その単位だけ。個数の食材は、1個が何gかも選べる。
-fun listPurchaseAmountUnits(itemName: String): List<String> {
+// unitInUse は、始めの単位（在庫を「枚」で持っている g の食材など）。なければ足す。
+fun listPurchaseAmountUnits(itemName: String, unitInUse: String? = null): List<String> {
     val weight = quantityData.measures.weight.let { listOf(it.base, it.larger) }
     val volume = quantityData.measures.volume.let { listOf(it.base, it.larger) }
 
-    return when (lockedStockUnit(itemName)) {
+    val units = when (lockedStockUnit(itemName)) {
         StockUnitCode.Gram -> weight
         StockUnitCode.Milliliter -> volume
         else -> weight + volume + shoppingData.purchaseAmount.countUnits
     }
+
+    return if (unitInUse == null || unitInUse in units) units else units + unitInUse
 }
 
 // 個数の食材は「1」と買った単位から、g・ml の食材は、数を空にして始める（1つが何gかは、こちらでは決められない）。
-internal fun initialPurchaseAmount(item: ShoppingItem): PurchaseAmountDraft {
+// 在庫に残っている食材は、在庫の単位で聞く（ほかの単位では、在庫に入れられないことがある）。
+internal fun initialPurchaseAmount(item: ShoppingItem, stock: StockUnit? = null): PurchaseAmountDraft {
+    if (stock != null) return PurchaseAmountDraft(if (stock.label == item.unitLabel?.trim()) "1" else "", stock.label)
+
     val stockUnit = findIngredientCatalogEntry(item.name)?.stockUnitCode ?: StockUnitCode.Count
     val label = quantityData.defaultStockUnitLabels.getValue(stockUnit)
 
@@ -135,11 +145,37 @@ data class PurchaseQuestion(
     val item: ShoppingItem,
     val draft: PurchaseAmountDraft,
     val choices: List<ShoppingAmountChoice>,
+    // 残っている在庫の単位。
+    val stockUnit: StockUnit? = null,
     val errorMessage: String? = null,
-)
+) {
+    val units: List<String> get() = listPurchaseAmountUnits(item.name, stockUnit?.label)
 
-internal fun purchaseQuestionOf(item: ShoppingItem, memo: ShoppingMemoData) =
-    PurchaseQuestion(item, initialPurchaseAmount(item), listAmountChoices(item.name, memo).filter { it.inventoryConversion != null })
+    internal fun validated(): PurchaseQuestion {
+        val error = draft.errorMessage() ?: stockUnit?.takeIf { !draft.applyTo(item, item.updatedAt).fits(it) }
+            ?.let { shoppingData.purchaseAmount.errorMessages.stockUnitMismatch.replace("{unit}", it.label) }
+
+        return copy(errorMessage = error)
+    }
+}
+
+// 換算が決まらないものは、量を聞く方で扱う。
+private fun ShoppingItem.fits(stock: StockUnit): Boolean = resolvedConversion()?.let { fitsStockUnit(it, stock) } ?: true
+
+// 残っている在庫の単位に直せないとき、その単位（直せる・在庫がない・換算が決まらないときは null）。
+internal fun ShoppingItem.unconvertibleStockUnit(inventory: List<InventoryItem>): StockUnit? =
+    inventory.stockedUnitOf(name)?.takeIf { !fits(it) }
+
+internal fun purchaseQuestionOf(item: ShoppingItem, memo: ShoppingMemoData, inventory: List<InventoryItem>): PurchaseQuestion {
+    val stock = inventory.stockedUnitOf(item.name)
+
+    return PurchaseQuestion(
+        item,
+        initialPurchaseAmount(item, stock),
+        listAmountChoices(item.name, memo).filter { it.inventoryConversion != null },
+        stock,
+    )
+}
 
 // 購入の確定の途中。
 sealed interface PurchaseStep {

@@ -78,10 +78,10 @@ internal data class ShoppingData(
 
     // 購入の確定で、在庫に入れる量を聞く欄。
     @Serializable
-    data class PurchaseAmount(val countUnits: List<String>, val errorMessages: PurchaseAmountErrorMessages)
+    data class PurchaseAmount(val countUnits: List<String>, val stockUnitHint: String, val errorMessages: PurchaseAmountErrorMessages)
 
     @Serializable
-    data class PurchaseAmountErrorMessages(val unitRequired: String, val quantityRequired: String)
+    data class PurchaseAmountErrorMessages(val unitRequired: String, val quantityRequired: String, val stockUnitMismatch: String)
 
     @Serializable
     data class Stores(val max: Int, val maxNameLength: Int, val errorMessages: StoreErrorMessages)

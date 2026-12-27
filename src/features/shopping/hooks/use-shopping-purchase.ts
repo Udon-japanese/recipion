@@ -24,6 +24,7 @@ import { useExpiryEstimateLevel } from "#/features/inventory/hooks/use-expiry-es
 import { useIngredientExpiryDefaults } from "#/features/inventory/hooks/use-ingredient-expiry-defaults";
 import { getLearnedRemainingDays } from "#/features/inventory/infrastructure/expiry-hints-storage";
 import { preferMeasureUnit } from "#/features/quantity/infrastructure/measure-unit-preference-storage";
+import shoppingData from "../../../../shared-data/shopping.json";
 import {
 	type AmountDraft,
 	buildAmountConfiguration,
@@ -301,7 +302,10 @@ export function useShoppingPurchase({
 
 				if (stockUnit) {
 					errors[item.id] =
-						`在庫は${stockUnit.stockUnitLabel}で数えています。${stockUnit.stockUnitLabel}で入れてください`;
+						shoppingData.purchaseAmount.errorMessages.stockUnitMismatch.replaceAll(
+							"{unit}",
+							stockUnit.stockUnitLabel,
+						);
 					continue;
 				}
 

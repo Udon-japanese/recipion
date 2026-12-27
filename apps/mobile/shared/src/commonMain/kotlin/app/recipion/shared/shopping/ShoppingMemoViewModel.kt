@@ -2,7 +2,9 @@ package app.recipion.shared.shopping
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.recipion.shared.inventory.InventoryItem
 import app.recipion.shared.inventory.InventoryPurchaseSyncer
+import app.recipion.shared.inventory.InventoryRepository
 import app.recipion.shared.inventory.PurchaseSyncResult
 import app.recipion.shared.itemcategory.preloadItemCategories
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +90,7 @@ class ShoppingMemoViewModel(
     private val ownerScope: OwnerScope,
     private val syncer: ShoppingSyncer,
     private val purchases: InventoryPurchaseSyncer,
+    private val inventory: InventoryRepository,
 ) : ViewModel() {
     private val store = syncer.store
     private val mutableState = MutableStateFlow(ShoppingMemoUiState(isGuest = ownerScope is OwnerScope.Guest))
@@ -290,20 +293,32 @@ class ShoppingMemoViewModel(
         write { store.update(ownerScope) { removeBranchChange(it, branchId) } }
     }
 
-    // 「購入確定」。換算の決まらないものがあれば、先に、在庫に入れる量を聞く。在庫に入るものがなければ、確かめずに確定する。
+    // 「購入確定」。換算の決まらないものや、残っている在庫の単位に直せないものがあれば、先に、在庫に入れる量を聞く。在庫に入るものがなければ、確かめずに確定する。
     fun startPurchase() {
         val tracked = memo.checkedItems().filter { it.isInventoryTracked }
-        val unknown = tracked.filter { it.needsConversionQuestion() }
 
-        when {
-            tracked.isEmpty() -> confirmPurchase()
-            unknown.isEmpty() -> mutableState.update { it.copy(purchaseStep = PurchaseStep.Confirm(tracked.size)) }
-            else -> askAmounts(unknown)
+        if (tracked.isEmpty()) return confirmPurchase()
+
+        viewModelScope.launch {
+            val stocked = cachedInventory()
+            val unknown = tracked.filter { it.needsConversionQuestion() || it.unconvertibleStockUnit(stocked) != null }
+
+            if (unknown.isEmpty()) {
+                mutableState.update { it.copy(purchaseStep = PurchaseStep.Confirm(tracked.size)) }
+            } else {
+                askAmounts(unknown, stocked)
+            }
         }
     }
 
-    private fun askAmounts(items: List<ShoppingItem>) {
-        mutableState.update { it.copy(purchaseStep = PurchaseStep.AskAmounts(items.map { item -> purchaseQuestionOf(item, memo) })) }
+    // 端末の控え（通信できないときも確定できるように）。控えが古くて外れたときは、サーバーが断る。
+    private suspend fun cachedInventory(): List<InventoryItem> =
+        (ownerScope as? OwnerScope.User)?.let { inventory.cached(it) }?.items.orEmpty()
+
+    private fun askAmounts(items: List<ShoppingItem>, stocked: List<InventoryItem>) {
+        val questions = items.map { purchaseQuestionOf(it, memo, stocked) }
+
+        mutableState.update { it.copy(purchaseStep = PurchaseStep.AskAmounts(questions)) }
     }
 
     fun changePurchaseAmount(itemId: String, draft: PurchaseAmountDraft) = updateQuestions { question ->
@@ -325,10 +340,7 @@ class ShoppingMemoViewModel(
     fun confirmPurchase() {
         val questions = (state.value.purchaseStep as? PurchaseStep.AskAmounts)?.questions.orEmpty()
 
-        if (questions.any { it.draft.errorMessage() != null }) {
-            updateQuestions { it.copy(errorMessage = it.draft.errorMessage()) }
-            return
-        }
+        if (questions.any { it.validated().errorMessage != null }) return updateQuestions { it.validated() }
 
         // 前に送った結果は消す（今回の結果と見間違えないように）。
         mutableState.update { it.copy(purchaseStep = null, purchaseSync = PurchaseSyncResult()) }
@@ -344,7 +356,7 @@ class ShoppingMemoViewModel(
             }
 
             when (val result = store.confirmPurchase(ownerScope)) {
-                is ConfirmPurchaseResult.MissingConversion -> askAmounts(result.items)
+                is ConfirmPurchaseResult.MissingConversion -> askAmounts(result.items, cachedInventory())
                 ConfirmPurchaseResult.Confirmed -> syncPurchases()
             }
         }
@@ -358,6 +370,17 @@ class ShoppingMemoViewModel(
             val result = purchases.sync(user)
 
             mutableState.update { it.copy(purchaseSync = result) }
+            if (result.syncedCount > 0 || inventory.cached(user) == null) refreshInventoryCache(user)
+        }
+    }
+
+    // 次の確定のときに、いまの在庫の単位で確かめられるように、控えを新しくする。
+    private suspend fun refreshInventoryCache(user: OwnerScope.User) {
+        try {
+            inventory.load(user)
+        } catch (error: Throwable) {
+            // 読めなくても、買い物メモは使える。
+            if (error is CancellationException) throw error
         }
     }
 

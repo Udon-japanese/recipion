@@ -6,6 +6,7 @@ import app.recipion.shared.inventory.InventoryStorage
 import app.recipion.shared.shopping.InventoryConversion
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
+import app.recipion.shared.text.normalizeNfkc
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -68,6 +69,16 @@ private val entriesByName: Map<String, IngredientCatalogEntry> by lazy {
 
 fun findIngredientCatalogEntry(name: String): IngredientCatalogEntry? =
     normalizeIngredientName(name)?.let { entriesByName[it] }
+
+// 名前の終わりの、括弧つきの説明（「鶏もも肉(大きめ)」の「(大きめ)」）。
+private val trailingNote = Regex("^(.+?) *\\([^()]*\\)$")
+
+// 同じ食材か。カタログにない名前は、終わりの括弧つきの説明を除くとカタログにあれば、その食材とみなす。
+internal fun isSameIngredient(a: String, b: String): Boolean = matchingKey(a) == matchingKey(b)
+
+private fun matchingKey(name: String): String =
+    (findIngredientCatalogEntry(name) ?: trailingNote.find(normalizeNfkc(name))?.let { findIngredientCatalogEntry(it.groupValues[1]) })?.id
+        ?: normalizeIngredientName(name).orEmpty()
 
 // 食材ごとに覚えるときのキー。同じ食材の別名（「しょうゆ」「醤油」）は、同じキー。
 internal fun ingredientMemoryKey(name: String): String =

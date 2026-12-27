@@ -33,6 +33,8 @@ data class InventoryItem(
     val trackingMode: InventoryTrackingMode,
     // ユーザーが決めた、この食材の保存方法。
     val defaultStorage: InventoryStorage?,
+    // 「作った」で入れた、できあがり（作り置き）。同じ名前の材料とは別のもの。
+    val isDish: Boolean = false,
 )
 
 data class InventoryLot(
@@ -93,6 +95,7 @@ private fun WireInventoryListItem.toDomain() = InventoryItem(
         WireTrackingMode.PRESENCE -> InventoryTrackingMode.Presence
     },
     defaultStorage = defaultStorage?.toDomain(),
+    isDish = sourceRecipePublicId != null,
 )
 
 private fun WireInventoryLot.toDomain() = InventoryLot(

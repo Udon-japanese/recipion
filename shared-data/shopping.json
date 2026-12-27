@@ -12,9 +12,11 @@
 	"maxConversionMemoriesPerItem": 2,
 	"purchaseAmount": {
 		"countUnits": ["個", "枚", "本", "袋", "パック"],
+		"stockUnitHint": "在庫は{unit}で数えています",
 		"errorMessages": {
 			"unitRequired": "単位を入れてください",
-			"quantityRequired": "0より大きい数を入れてください（例：300）"
+			"quantityRequired": "0より大きい数を入れてください（例：300）",
+			"stockUnitMismatch": "在庫は{unit}で数えています。{unit}で入れてください"
 		}
 	},
 	"stores": {

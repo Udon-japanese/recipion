@@ -1,4 +1,6 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import { inventoryUnitCodeSchema } from "#/features/inventory/domain/inventory-unit";
 import { buildShoppingItem } from "#/test/builders/build-shopping-item";
 import shoppingData from "../../../../shared-data/shopping.json";
 import {
@@ -23,10 +25,18 @@ const chicken = buildShoppingItem({
 
 describe("initialAmountDraft", () => {
 	it.each(initialAmount)(
-		"$name（$unitLabel）は、「$text$unit」から始める",
-		({ name, unitLabel, text, unit }) => {
+		"$name（$unitLabel。在庫は $stockUnit.stockUnitLabel）は、「$text$unit」から始める",
+		({ name, unitLabel, stockUnit, text, unit }) => {
 			const draft = initialAmountDraft(
 				buildShoppingItem({ name, unitLabel, inventoryConversion: null }),
+				undefined,
+				stockUnit && {
+					...stockUnit,
+					stockUnitCode: v.parse(
+						inventoryUnitCodeSchema,
+						stockUnit.stockUnitCode,
+					),
+				},
 			);
 
 			expect(draft.quantityText).toBe(text);
@@ -40,27 +50,6 @@ describe("initialAmountDraft", () => {
 		expect(
 			initialAmountDraft(chicken, (unit) => (unit === "g" ? "kg" : unit)),
 		).toMatchObject({ unit: "kg" });
-	});
-
-	it("在庫に残っている食材は、在庫の単位で聞く（在庫は g で、1本で買った、など）", () => {
-		const chili = buildShoppingItem({
-			name: "普通の唐辛子",
-			unitLabel: "本",
-			inventoryConversion: null,
-		});
-
-		expect(
-			initialAmountDraft(chili, undefined, {
-				stockUnitCode: "g",
-				stockUnitLabel: "g",
-			}),
-		).toMatchObject({ quantityText: "", unit: "g" });
-		expect(
-			initialAmountDraft(chili, undefined, {
-				stockUnitCode: "count",
-				stockUnitLabel: "袋",
-			}),
-		).toMatchObject({ quantityText: "", unit: "袋" });
 	});
 });
 
@@ -112,11 +101,17 @@ describe("buildAmountConfiguration / describeAmountTotal", () => {
 });
 
 describe("listUnitOptions", () => {
-	it.each(amountUnits)("$name は $expected", ({ name, expected }) => {
-		expect(
-			listUnitOptions(buildShoppingItem({ name, inventoryConversion: null }))
-				.map((option) => option.value)
-				.filter((value) => value !== otherUnitValue),
-		).toEqual(expected);
-	});
+	it.each(amountUnits)(
+		"$name（入力は $unitInUse）は $expected",
+		({ name, unitInUse, expected }) => {
+			expect(
+				listUnitOptions(
+					buildShoppingItem({ name, inventoryConversion: null }),
+					unitInUse ? [unitInUse] : [],
+				)
+					.map((option) => option.value)
+					.filter((value) => value !== otherUnitValue),
+			).toEqual(expected);
+		},
+	);
 });

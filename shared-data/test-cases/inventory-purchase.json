@@ -7,16 +7,21 @@
 		{"name": "謎の食材", "unitLabel": "袋", "expected": true}
 	],
 	"initialAmount": [
-		{"name": "はなげ", "unitLabel": "袋", "text": "1", "unit": "袋"},
-		{"name": "はなげ", "unitLabel": "束", "text": "1", "unit": "束"},
-		{"name": "はなげ", "unitLabel": null, "text": "1", "unit": "個"},
-		{"name": "鶏もも肉", "unitLabel": "パック", "text": "", "unit": "g"},
-		{"name": "牛乳", "unitLabel": "本", "text": "", "unit": "ml"}
+		{"name": "はなげ", "unitLabel": "袋", "stockUnit": null, "text": "1", "unit": "袋"},
+		{"name": "はなげ", "unitLabel": "束", "stockUnit": null, "text": "1", "unit": "束"},
+		{"name": "はなげ", "unitLabel": null, "stockUnit": null, "text": "1", "unit": "個"},
+		{"name": "鶏もも肉", "unitLabel": "パック", "stockUnit": null, "text": "", "unit": "g"},
+		{"name": "牛乳", "unitLabel": "本", "stockUnit": null, "text": "", "unit": "ml"},
+		{"name": "普通の唐辛子", "unitLabel": "本", "stockUnit": {"stockUnitCode": "g", "stockUnitLabel": "g"}, "text": "", "unit": "g"},
+		{"name": "普通の唐辛子", "unitLabel": "本", "stockUnit": {"stockUnitCode": "count", "stockUnitLabel": "袋"}, "text": "", "unit": "袋"},
+		{"name": "普通の唐辛子", "unitLabel": "袋", "stockUnit": {"stockUnitCode": "count", "stockUnitLabel": "袋"}, "text": "1", "unit": "袋"},
+		{"name": "鶏もも肉", "unitLabel": "パック", "stockUnit": {"stockUnitCode": "count", "stockUnitLabel": "枚"}, "text": "", "unit": "枚"}
 	],
 	"amountUnits": [
-		{"name": "鶏もも肉", "expected": ["g", "kg"]},
-		{"name": "牛乳", "expected": ["ml", "L"]},
-		{"name": "冷凍うどん", "expected": ["g", "kg", "ml", "L", "個", "枚", "本", "袋", "パック"]}
+		{"name": "鶏もも肉", "unitInUse": null, "expected": ["g", "kg"]},
+		{"name": "牛乳", "unitInUse": null, "expected": ["ml", "L"]},
+		{"name": "冷凍うどん", "unitInUse": null, "expected": ["g", "kg", "ml", "L", "個", "枚", "本", "袋", "パック"]},
+		{"name": "鶏もも肉", "unitInUse": "枚", "expected": ["g", "kg", "枚"]}
 	],
 	"amount": [
 		{"name": "鶏もも肉", "quantity": 2, "unitLabel": "パック", "text": "300", "unit": "g", "isPresence": false, "total": "600g", "error": null, "expected": {"inputUnitCode": "パック", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 300, "trackingMode": "estimated"}},
@@ -42,5 +47,22 @@
 		{"title": "冷凍野菜は、冷凍の日数で目安を付ける", "name": "冷凍ブロッコリー", "quantity": 300, "unitLabel": "g", "categoryId": "frozen", "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "冷凍ブロッコリー", "inputQuantity": 300, "inputUnitCode": "g", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated", "categoryId": "frozen", "lot": {"acquiredOn": "2026-12-27", "expiresOn": "2027-03-27", "expirySource": "estimated", "expiryKind": "best-before", "storage": "freezer"}}},
 		{"title": "冷凍食品に入れた野菜は、保存方法だけ冷凍にする（冷凍の日数がカタログにない）", "name": "ブロッコリー", "quantity": 300, "unitLabel": "g", "categoryId": "frozen", "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "ブロッコリー", "inputQuantity": 300, "inputUnitCode": "g", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated", "categoryId": "frozen", "lot": {"acquiredOn": "2026-12-27", "expiryKind": "none", "storage": "freezer"}}},
 		{"title": "カタログにない食材は、期限なし", "name": "謎の食材", "quantity": 300, "unitLabel": "g", "categoryId": null, "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "謎の食材", "inputQuantity": 300, "inputUnitCode": "g", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated", "categoryId": null, "lot": {"acquiredOn": "2026-12-27"}}}
+	],
+	"stockUnitMismatch": [
+		{"title": "在庫が g で残っていて、カタログにない食材を本で買う", "name": "普通の唐辛子", "quantity": 1, "unitLabel": "本", "conversion": {"inputUnitCode": "本", "stockUnitCode": "count", "stockUnitLabel": "本", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "普通の唐辛子", "stockUnitCode": "g", "stockUnitLabel": "g", "quantity": 30, "trackingMode": "estimated", "isDish": false}, "expected": "g"},
+		{"title": "在庫が空なら聞かない（サーバーが、在庫の単位を買った単位に変える）", "name": "普通の唐辛子", "quantity": 1, "unitLabel": "本", "conversion": {"inputUnitCode": "本", "stockUnitCode": "count", "stockUnitLabel": "本", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "普通の唐辛子", "stockUnitCode": "g", "stockUnitLabel": "g", "quantity": 0, "trackingMode": "estimated", "isDish": false}, "expected": null},
+		{"title": "カタログの重さで直せるなら聞かない", "name": "大根", "quantity": 1, "unitLabel": "本", "conversion": {"inputUnitCode": "本", "stockUnitCode": "count", "stockUnitLabel": "本", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "大根", "stockUnitCode": "g", "stockUnitLabel": "g", "quantity": 500, "trackingMode": "estimated", "isDish": false}, "expected": null},
+		{"title": "同じ単位なら聞かない", "name": "普通の唐辛子", "quantity": 1, "unitLabel": "本", "conversion": {"inputUnitCode": "本", "stockUnitCode": "count", "stockUnitLabel": "本", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "普通の唐辛子", "stockUnitCode": "count", "stockUnitLabel": "本", "quantity": 3, "trackingMode": "estimated", "isDish": false}, "expected": null},
+		{"title": "有無だけの在庫は聞かない（量を使わない）", "name": "普通の唐辛子", "quantity": 1, "unitLabel": "本", "conversion": {"inputUnitCode": "本", "stockUnitCode": "count", "stockUnitLabel": "本", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "普通の唐辛子", "stockUnitCode": "g", "stockUnitLabel": "g", "quantity": 1, "trackingMode": "presence", "isDish": false}, "expected": null},
+		{"title": "在庫にない食材は聞かない", "name": "普通の唐辛子", "quantity": 1, "unitLabel": "本", "conversion": {"inputUnitCode": "本", "stockUnitCode": "count", "stockUnitLabel": "本", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "鷹の爪", "stockUnitCode": "g", "stockUnitLabel": "g", "quantity": 30, "trackingMode": "estimated", "isDish": false}, "expected": null},
+		{"title": "同じ名前の作り置きは、別のもの", "name": "普通の唐辛子", "quantity": 1, "unitLabel": "本", "conversion": {"inputUnitCode": "本", "stockUnitCode": "count", "stockUnitLabel": "本", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "普通の唐辛子", "stockUnitCode": "g", "stockUnitLabel": "g", "quantity": 30, "trackingMode": "estimated", "isDish": true}, "expected": null},
+		{"title": "在庫の単位で買ったら、1つあたりが g でもそのまま足せる", "name": "普通の唐辛子", "quantity": 2, "unitLabel": "袋", "conversion": {"inputUnitCode": "袋", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 50, "trackingMode": "estimated"}, "stock": {"name": "普通の唐辛子", "stockUnitCode": "count", "stockUnitLabel": "袋", "quantity": 1, "trackingMode": "estimated", "isDish": false}, "expected": null},
+		{"title": "在庫の単位で買ったら、1つあたりが別の数え方でもそのまま足せる", "name": "普通の唐辛子", "quantity": 2, "unitLabel": "袋", "conversion": {"inputUnitCode": "袋", "stockUnitCode": "count", "stockUnitLabel": "枚", "stockQuantityPerInputUnit": 6, "trackingMode": "estimated"}, "stock": {"name": "普通の唐辛子", "stockUnitCode": "count", "stockUnitLabel": "袋", "quantity": 1, "trackingMode": "estimated", "isDish": false}, "expected": null},
+		{"title": "数え方が違い、重さも分からない", "name": "普通の唐辛子", "quantity": 1, "unitLabel": "束", "conversion": {"inputUnitCode": "束", "stockUnitCode": "count", "stockUnitLabel": "束", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "普通の唐辛子", "stockUnitCode": "count", "stockUnitLabel": "袋", "quantity": 1, "trackingMode": "estimated", "isDish": false}, "expected": "袋"},
+		{"title": "g で買い、在庫は袋で、1袋の重さが分からない", "name": "普通の唐辛子", "quantity": 100, "unitLabel": "g", "conversion": null, "stock": {"name": "普通の唐辛子", "stockUnitCode": "count", "stockUnitLabel": "袋", "quantity": 1, "trackingMode": "estimated", "isDish": false}, "expected": "袋"},
+		{"title": "在庫の「個」は総称なので、本でもそのまま足せる", "name": "普通の唐辛子", "quantity": 1, "unitLabel": "本", "conversion": {"inputUnitCode": "本", "stockUnitCode": "count", "stockUnitLabel": "本", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "普通の唐辛子", "stockUnitCode": "count", "stockUnitLabel": "個", "quantity": 1, "trackingMode": "estimated", "isDish": false}, "expected": null},
+		{"title": "別名でも、同じ食材の在庫と比べる", "name": "たまご", "quantity": 1, "unitLabel": "束", "conversion": {"inputUnitCode": "束", "stockUnitCode": "count", "stockUnitLabel": "束", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "卵", "stockUnitCode": "g", "stockUnitLabel": "g", "quantity": 200, "trackingMode": "estimated", "isDish": false}, "expected": "g"},
+		{"title": "名前の終わりの括弧の説明は、除いて比べる", "name": "鶏もも肉（大きめ）", "quantity": 1, "unitLabel": "束", "conversion": {"inputUnitCode": "束", "stockUnitCode": "count", "stockUnitLabel": "束", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated"}, "stock": {"name": "鶏もも肉", "stockUnitCode": "g", "stockUnitLabel": "g", "quantity": 300, "trackingMode": "estimated", "isDish": false}, "expected": "g"},
+		{"title": "換算が決まらないものは、量を聞く方で扱う", "name": "普通の唐辛子", "quantity": 1, "unitLabel": "袋", "conversion": null, "stock": {"name": "普通の唐辛子", "stockUnitCode": "g", "stockUnitLabel": "g", "quantity": 30, "trackingMode": "estimated", "isDish": false}, "expected": null}
 	]
 }

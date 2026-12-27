@@ -3,6 +3,7 @@ import { Button } from "#/components/button/button";
 import { Modal } from "#/components/dialog/modal";
 import { Sheet } from "#/components/sheet/sheet";
 import { useMediaQuery } from "#/components/use-media-query";
+import shoppingData from "../../../../shared-data/shopping.json";
 import type { AmountDraft } from "../domain/amount-draft";
 import type { ShoppingItem } from "../domain/shopping-item";
 import * as styles from "./purchase-conversion-sheet.css";
@@ -97,7 +98,10 @@ export function PurchaseConversionSheet({
 
 							{stockUnitLabels[item.id] ? (
 								<p className={styles.hint}>
-									在庫は{stockUnitLabels[item.id]}で数えています
+									{shoppingData.purchaseAmount.stockUnitHint.replace(
+										"{unit}",
+										stockUnitLabels[item.id] ?? "",
+									)}
 								</p>
 							) : null}
 

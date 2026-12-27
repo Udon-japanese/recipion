@@ -2,6 +2,9 @@ package app.recipion.shared.shopping
 
 import app.recipion.shared.config.INVENTORY_PURCHASE_CASES_JSON
 import app.recipion.shared.config.shoppingData
+import app.recipion.shared.inventory.InventoryItem
+import app.recipion.shared.inventory.InventoryLot
+import app.recipion.shared.inventory.StockUnit
 import app.recipion.shared.inventory.createInventoryPurchase
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -19,10 +22,34 @@ import kotlin.test.assertNotNull
 private data class NeedsCase(val name: String, val unitLabel: String?, val expected: Boolean)
 
 @Serializable
-private data class InitialCase(val name: String, val unitLabel: String?, val text: String, val unit: String)
+private data class InitialCase(val name: String, val unitLabel: String?, val stockUnit: StockUnitCase?, val text: String, val unit: String)
 
 @Serializable
-private data class UnitsCase(val name: String, val expected: List<String>)
+private data class StockUnitCase(val stockUnitCode: StockUnitCode, val stockUnitLabel: String)
+
+@Serializable
+private data class MismatchCase(
+    val title: String,
+    val name: String,
+    val quantity: Double,
+    val unitLabel: String?,
+    val conversion: InventoryConversion?,
+    val stock: Stock,
+    val expected: String?,
+) {
+    @Serializable
+    data class Stock(
+        val name: String,
+        val stockUnitCode: StockUnitCode,
+        val stockUnitLabel: String,
+        val quantity: Double,
+        val trackingMode: InventoryTrackingMode,
+        val isDish: Boolean,
+    )
+}
+
+@Serializable
+private data class UnitsCase(val name: String, val unitInUse: String?, val expected: List<String>)
 
 @Serializable
 private data class AmountCase(
@@ -55,6 +82,7 @@ private data class PurchaseCases(
     val amountUnits: List<UnitsCase>,
     val amount: List<AmountCase>,
     val payload: List<PayloadCase>,
+    val stockUnitMismatch: List<MismatchCase>,
 )
 
 private const val T = "2026-12-27T00:00:00.000Z"
@@ -78,9 +106,9 @@ class ShoppingPurchaseTest {
     fun questionsMatchWeb() {
         cases.needsQuestion.forEach { assertEquals(it.expected, itemOf(it.name, it.unitLabel).needsConversionQuestion(), "$it") }
         cases.initialAmount.forEach {
-            assertEquals(PurchaseAmountDraft(it.text, it.unit), initialPurchaseAmount(itemOf(it.name, it.unitLabel)), "$it")
+            assertEquals(PurchaseAmountDraft(it.text, it.unit), initialPurchaseAmount(itemOf(it.name, it.unitLabel), it.stockUnit?.run { StockUnit(stockUnitCode, stockUnitLabel) }), "$it")
         }
-        cases.amountUnits.forEach { assertEquals(it.expected, listPurchaseAmountUnits(it.name), "$it") }
+        cases.amountUnits.forEach { assertEquals(it.expected, listPurchaseAmountUnits(it.name, it.unitInUse), "$it") }
     }
 
     @Test
@@ -110,5 +138,42 @@ class ShoppingPurchaseTest {
 
             assertEquals(case.expected.normalized(), Json.encodeToJsonElement(purchase).normalized(), case.title)
         }
+    }
+
+    private fun MismatchCase.Stock.toItem() = InventoryItem(
+        id = "i",
+        name = name,
+        displayName = null,
+        categoryId = null,
+        lots = listOf(InventoryLot("l", quantity, null, null, null, false, T)),
+        stockUnitCode = stockUnitCode,
+        stockUnitLabel = stockUnitLabel,
+        trackingMode = trackingMode,
+        defaultStorage = null,
+        isDish = isDish,
+    )
+
+    // 残っている在庫の単位に直せるかの判定が、Web と同じ。
+    @Test
+    fun stockUnitMismatchesMatchWeb() {
+        for (case in cases.stockUnitMismatch) {
+            val item = itemOf(case.name, case.unitLabel, case.quantity).copy(inventoryConversion = case.conversion)
+
+            assertEquals(case.expected, item.unconvertibleStockUnit(listOf(case.stock.toItem()))?.label, case.title)
+        }
+    }
+
+    // 在庫が g なら、g で答えるまで確定しない。
+    @Test
+    fun questionAsksInStockUnit() {
+        val stock = MismatchCase.Stock("普通の唐辛子", StockUnitCode.Gram, "g", 30.0, InventoryTrackingMode.Estimated, isDish = false).toItem()
+        val question = purchaseQuestionOf(itemOf("普通の唐辛子", "本"), ShoppingMemoData(), listOf(stock))
+
+        assertEquals("g", question.draft.unitLabel)
+        assertEquals(
+            "在庫はgで数えています。gで入れてください",
+            question.copy(draft = PurchaseAmountDraft("1", "本")).validated().errorMessage,
+        )
+        assertEquals(null, question.copy(draft = PurchaseAmountDraft("5", "g")).validated().errorMessage)
     }
 }

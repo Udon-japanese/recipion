@@ -114,7 +114,7 @@ private fun TabsFor(
             when (tab) {
                 Tab.Shopping -> ShoppingScreen(
                     viewModel(key = "shopping:${ownerScope.key}") {
-                        ShoppingMemoViewModel(ownerScope, dependencies.shoppingSyncer, dependencies.purchaseSyncer)
+                        ShoppingMemoViewModel(ownerScope, dependencies.shoppingSyncer, dependencies.purchaseSyncer, dependencies.inventoryRepository)
                     },
                     account = account,
                 )

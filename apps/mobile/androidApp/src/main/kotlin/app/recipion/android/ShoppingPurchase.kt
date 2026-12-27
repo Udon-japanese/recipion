@@ -33,12 +33,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.recipion.shared.inventory.PurchaseSyncResult
 import app.recipion.shared.inventory.RejectedPurchase
+import app.recipion.shared.inventory.hint
 import app.recipion.shared.quantity.formatAmountForUnit
 import app.recipion.shared.shopping.PurchaseAmountDraft
 import app.recipion.shared.shopping.PurchaseQuestion
 import app.recipion.shared.shopping.PurchaseStep
 import app.recipion.shared.shopping.ShoppingMemoViewModel
-import app.recipion.shared.shopping.listPurchaseAmountUnits
 import app.recipion.shared.shopping.toPurchaseAmount
 import app.recipion.shared.shopping.totalLabel
 
@@ -99,13 +99,15 @@ private fun PurchaseAmountSheet(questions: List<PurchaseQuestion>, viewModel: Sh
 
 @Composable
 private fun PurchaseAmountFields(question: PurchaseQuestion, onChange: (PurchaseAmountDraft) -> Unit) {
-    val (item, draft) = question
+    val item = question.item
+    val draft = question.draft
     // 欄を直したら、選んだチップを外す。
     val edited = draft.copy(choice = null)
     val bought = draft.choice?.let { formatAmountForUnit(it.quantity, it.unitLabel) } ?: formatAmountForUnit(item.quantity, item.unitLabel)
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("${item.name}（買った数 $bought）", style = MaterialTheme.typography.titleSmall)
+        question.stockUnit?.let { Text(it.hint(), style = MaterialTheme.typography.bodySmall) }
 
         ChipRow(question.choices, label = { it.label }, isSelected = { it == draft.choice }) { choice ->
             choice.toPurchaseAmount()?.let(onChange)
@@ -129,7 +131,7 @@ private fun PurchaseAmountFields(question: PurchaseQuestion, onChange: (Purchase
                     modifier = Modifier.weight(1f),
                 )
             }
-            ChipRow(listPurchaseAmountUnits(item.name), label = { it }, isSelected = { it == draft.unitLabel }) {
+            ChipRow(question.units, label = { it }, isSelected = { it == draft.unitLabel }) {
                 onChange(edited.copy(unitLabel = it))
             }
         }
