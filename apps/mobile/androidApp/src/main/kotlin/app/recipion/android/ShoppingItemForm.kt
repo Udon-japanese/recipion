@@ -123,7 +123,7 @@ fun ShoppingItemDetailFields(
 }
 
 @Composable
-private fun CategoryPicker(categoryId: String?, isAutomatic: Boolean, onSelect: (String?) -> Unit) {
+fun CategoryPicker(categoryId: String?, isAutomatic: Boolean, onSelect: (String?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val label = itemCategories.find { it.id == categoryId }?.label ?: "なし"
 

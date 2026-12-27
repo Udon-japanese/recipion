@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import { UserFacingError } from "#/errors/user-facing-error";
 import { itemCategoryIdSchema } from "#/features/item-category/domain/item-category";
+import inventoryData from "../../../../shared-data/inventory.json";
 import { inventoryTrackingModeSchema } from "../domain/inventory-tracking-mode";
 import {
 	inventoryUnitCodeSchema,
@@ -28,7 +29,7 @@ export const registerInventoryItemInputSchema = v.object({
 	ingredientName: v.pipe(
 		v.string(),
 		v.trim(),
-		v.minLength(1, "食材名を入力してください"),
+		v.minLength(1, inventoryData.registration.errorMessages.nameRequired),
 	),
 	stockUnitCode: inventoryUnitCodeSchema,
 	stockUnitLabel: requiredTextSchema,

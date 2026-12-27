@@ -53,7 +53,7 @@
 		{ "label": "1/4", "divisor": 4 }
 	],
 	"errorMessages": {
-		"unreadable": "数量を確認してください（例：2、1/2）",
+		"unreadable": "数量を確認してください（例：2、0.5、1/2）",
 		"notPositive": "数量は0より大きい数にしてください"
 	}
 }

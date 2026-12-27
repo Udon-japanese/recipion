@@ -36,9 +36,13 @@ data class InventoryUiState(
     val errorMessage: String? = null,
     // 開いている食材のパネル。
     val panel: InventoryPanel? = null,
+    val registration: InventoryRegistrationSheet = InventoryRegistrationSheet(),
 ) {
     // 控えを出している間は、増減できない（通信できるときだけ書く）。
     val isReadOnly: Boolean get() = cachedAt != null
+
+    // 在庫にある食材の単位に合わせるため、一覧を読めてから追加する。
+    val canRegister: Boolean get() = itemCount != null && !isReadOnly
 }
 
 class InventoryViewModel(
@@ -63,6 +67,10 @@ class InventoryViewModel(
     // 食材ごとの、届いたか分からない増減。同じ内容で押し直したら、同じ取引 ID で送る（二重に減らさない）。
     private val unconfirmed = mutableMapOf<String, InventoryAdjustment>()
 
+    // 届いたか分からない追加。同じ内容で押し直したら、同じ取引 ID で送る（二重に足さない）。
+    private var unconfirmedRegistration: InventoryRegistration? = null
+    private var preferring: Job? = null
+
     // 画面を開いたとき・アプリに戻ったとき・「更新」。
     fun refresh() {
         if (loading?.isActive == true) return
@@ -78,7 +86,10 @@ class InventoryViewModel(
                 val loaded = repository.load(ownerScope)
 
                 // 読み直した量を見て押すのは、新しい操作。
-                if (loaded.cachedAt == null) unconfirmed.clear()
+                if (loaded.cachedAt == null) {
+                    unconfirmed.clear()
+                    if (!state.value.registration.isOpen) unconfirmedRegistration = null
+                }
                 show(loaded.items)
                 mutableState.update { it.copy(cachedAt = loaded.cachedAt, isOffline = loaded.isOffline) }
             } catch (error: Throwable) {
@@ -94,9 +105,12 @@ class InventoryViewModel(
     private fun show(loaded: List<InventoryItem>) {
         items = loaded
         mutableState.update { current ->
-            val panel = current.panel ?: return@update current
+            val registration = current.registration
 
-            current.copy(panel = loaded.find { it.id == panel.item.id }?.let(panel::withItem))
+            current.copy(
+                panel = current.panel?.let { panel -> loaded.find { it.id == panel.item.id }?.let(panel::withItem) },
+                registration = registration.copy(draft = registration.draft.withExisting(loaded)),
+            )
         }
         arrange()
     }
@@ -192,6 +206,67 @@ class InventoryViewModel(
             }
         }
     }
+
+    fun openRegistration() = changeRegistration { it.copy(isOpen = true) }
+
+    fun closeRegistration() = changeRegistration { it.copy(isOpen = false, added = emptyList(), errorMessage = null) }
+
+    fun changeRegistrationDraft(transform: (InventoryRegistrationDraft) -> InventoryRegistrationDraft) =
+        changeRegistration { it.copy(draft = transform(it.draft), errorMessage = null) }
+
+    fun renameRegistration(name: String) {
+        changeRegistrationDraft { it.rename(name, items.orEmpty()) }
+        preferring?.cancel()
+        preferring = viewModelScope.launch {
+            val memory = repository.amountMemory(ownerScope, name)
+
+            changeRegistration { it.copy(draft = it.draft.withPreferredUnit(memory)) }
+        }
+    }
+
+    // 選んだ g・kg などは、次に追加するときのために覚える。
+    fun chooseRegistrationUnit(unit: RegistrationUnit) {
+        preferring?.cancel()
+        changeRegistrationDraft { it.withUnit(unit) }
+        viewModelScope.launch { repository.rememberUnit(ownerScope, state.value.registration.draft.name, unit.inputLabel) }
+    }
+
+    fun register() {
+        val sheet = state.value.registration
+
+        if (sheet.isSubmitting || !state.value.canRegister) return
+        sheet.draft.errorMessage()?.let { message -> return changeRegistration { it.copy(errorMessage = message) } }
+
+        val created = sheet.draft.toRegistration(createId(), now = isoTimestampNow())
+        val registration = unconfirmedRegistration?.takeIf { created.copy(transactionId = it.transactionId) == it } ?: created
+
+        changeRegistration { it.copy(isSubmitting = true, errorMessage = null) }
+        viewModelScope.launch {
+            try {
+                repository.register(ownerScope, registration)
+                unconfirmedRegistration = null
+                changeRegistration {
+                    // 送っている間に打ち直した入力は、消さない。
+                    val isEdited = it.draft.name != sheet.draft.name || it.draft.quantityText != sheet.draft.quantityText
+
+                    it.copy(draft = if (isEdited) it.draft else it.draft.next(), added = it.added + registration.addedLabel())
+                }
+                refresh()
+            } catch (error: Throwable) {
+                if (error is CancellationException) throw error
+
+                val kind = failureKindOf(error)
+
+                unconfirmedRegistration = registration.takeIf { kind == FailureKind.Offline || kind == FailureKind.Server }
+                changeRegistration { it.copy(errorMessage = "在庫に追加できませんでした。${userMessageOf(error)}") }
+            } finally {
+                changeRegistration { it.copy(isSubmitting = false) }
+            }
+        }
+    }
+
+    private fun changeRegistration(transform: (InventoryRegistrationSheet) -> InventoryRegistrationSheet) =
+        mutableState.update { it.copy(registration = transform(it.registration)) }
 
     private fun change(transform: (InventoryUiState) -> InventoryUiState) {
         mutableState.update(transform)

@@ -1,5 +1,6 @@
 package app.recipion.shared.config
 
+import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
 import app.recipion.shared.inventory.ExpiryKind
 import app.recipion.shared.inventory.ExpiryLevel
@@ -128,8 +129,20 @@ internal data class InventoryData(
     // 「使った」「買い足した」で打った量を、食材と単位ごとに覚える数。
     val maxRememberedAmounts: Int,
     val unconvertibleAmountMessage: String,
+    // 数え方の呼び方（並びは、選ぶ欄の順）。
+    val trackingModeLabels: Map<InventoryTrackingMode, String>,
+    // 自分で決める、在庫の単位の呼び名の長さ。
+    val maxStockUnitLabelLength: Int,
+    val registration: Registration,
     val purchaseSyncMessages: PurchaseSyncMessages,
 ) {
+    // commonCountLabels は、カタログにない食材で選べる数え方。
+    @Serializable
+    data class Registration(val commonCountLabels: List<String>, val errorMessages: RegistrationErrorMessages)
+
+    @Serializable
+    data class RegistrationErrorMessages(val nameRequired: String)
+
     @Serializable
     data class PurchaseSyncMessages(val offline: String, val account: String, val server: String, val rejected: String)
 }

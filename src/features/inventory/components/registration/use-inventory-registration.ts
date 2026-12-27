@@ -32,6 +32,8 @@ import {
 	preferMeasureUnit,
 	rememberMeasureUnit,
 } from "#/features/quantity/infrastructure/measure-unit-preference-storage";
+import inventoryData from "../../../../../shared-data/inventory.json";
+import quantityData from "../../../../../shared-data/quantity.json";
 import {
 	parseRegisterInventoryItemInput,
 	type RegisterInventoryItemInput,
@@ -378,7 +380,7 @@ export function useInventoryRegistration({
 		setErrorMessage(null);
 
 		if (ingredientName.trim() === "") {
-			setErrorMessage("食材名を入力してください");
+			setErrorMessage(inventoryData.registration.errorMessages.nameRequired);
 
 			return false;
 		}
@@ -389,7 +391,7 @@ export function useInventoryRegistration({
 			initialQuantity.trim() !== "" &&
 			parseQuantityInput(initialQuantity) === null
 		) {
-			setErrorMessage("数量を確認してください（例：2、0.5、1/2）");
+			setErrorMessage(quantityData.errorMessages.unreadable);
 
 			return false;
 		}

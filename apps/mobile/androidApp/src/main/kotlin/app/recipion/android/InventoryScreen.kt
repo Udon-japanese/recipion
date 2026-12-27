@@ -62,6 +62,7 @@ fun InventoryScreen(viewModel: InventoryViewModel, account: @Composable () -> Un
     Column(modifier = Modifier.fillMaxSize()) {
         InventoryHeader {
             TextButton(onClick = viewModel::refresh, enabled = !state.isLoading) { Text("更新") }
+            TextButton(onClick = viewModel::openRegistration, enabled = state.canRegister) { Text("追加") }
             account()
         }
 
@@ -98,6 +99,7 @@ fun InventoryScreen(viewModel: InventoryViewModel, account: @Composable () -> Un
     }
 
     state.panel?.let { InventoryPanelSheet(it, state.isReadOnly, viewModel) }
+    if (state.registration.isOpen) InventoryRegistrationSheet(state.registration, state.canRegister, viewModel)
 }
 
 // ログインしていないとき。
@@ -189,7 +191,7 @@ private fun InventoryRows(state: InventoryUiState, onOpen: (itemId: String) -> U
             item(key = "empty") {
                 Text(
                     when {
-                        itemCount == 0 -> "在庫はまだありません。買い物メモで購入を確定すると、ここに入ります。"
+                        itemCount == 0 -> "在庫はまだありません。買い物メモで購入を確定するか、「追加」から入れると、ここに並びます。"
                         state.hideOutOfStock && state.query.isBlank() -> "ある在庫はありません（ない在庫は、かくしています）。"
                         else -> "見つかりませんでした。"
                     },

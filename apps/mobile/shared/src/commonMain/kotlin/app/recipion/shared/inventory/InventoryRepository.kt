@@ -23,6 +23,9 @@ interface InventoryRemote {
 
     // 応答の JSON（POST /api/v1/inventory/adjustments）。
     suspend fun adjust(adjustment: InventoryAdjustment): String
+
+    // 在庫に追加する（POST /api/v1/inventory/items）。応答の中身は使わない。
+    suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration)
 }
 
 data class LoadedInventory(
@@ -85,6 +88,11 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
         dao.putCache(row.copy(payload = payload))
         typed?.let { remember(ownerScope, it) }
         decodeInventoryItems(payload)
+    }
+
+    // 在庫に追加する。足したあとの一覧は、呼んだ側が読み直す。
+    internal suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) = mutex.withLock {
+        remote.register(ownerScope, registration)
     }
 
     private suspend fun remember(ownerScope: OwnerScope.User, typed: TypedAmount) {

@@ -37,12 +37,19 @@ class InventoryRepositoryTest {
     private var respond: () -> String = { body }
     private var respondToAdjust: (InventoryAdjustment) -> String = { error("増減しない") }
     private val sentIds = mutableListOf<String>()
+    private var respondToRegister: () -> Unit = {}
+    private val registered = mutableListOf<InventoryRegistration>()
     private val remote = object : InventoryRemote {
         override suspend fun fetch(ownerScope: OwnerScope.User) = respond()
 
         override suspend fun adjust(adjustment: InventoryAdjustment): String {
             sentIds += adjustment.transactionId
             return respondToAdjust(adjustment)
+        }
+
+        override suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) {
+            registered += registration
+            respondToRegister()
         }
     }
     private val repository = InventoryRepository(database, remote)
@@ -149,6 +156,57 @@ class InventoryRepositoryTest {
             assertEquals(emptyList(), viewModel.state.value.panel?.rememberedPresets)
         } finally {
             // 残った処理が、Main を戻したあとに動かないように、終わるまで待つ。
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
+            Dispatchers.resetMain()
+        }
+    }
+
+    // 追加できたら、入力を空に戻し、一覧を読み直す。届いたか分からない失敗のあとは、入力を残し、同じ取引 ID で送り直す。
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun registersAndRetries() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+
+        var nextId = 0
+        val viewModel = InventoryViewModel(
+            user,
+            repository,
+            InventoryPurchaseSyncer(database) { _, _ -> },
+            computation = dispatcher,
+            createId = { "t${++nextId}" },
+        )
+
+        try {
+            suspend fun press(quantity: String) {
+                viewModel.changeRegistrationDraft { it.copy(quantityText = quantity) }
+                viewModel.register()
+                viewModel.state.first { !it.registration.isSubmitting }
+            }
+
+            viewModel.refresh()
+            viewModel.state.first { !it.isLoading && it.itemCount != null }
+            viewModel.openRegistration()
+            viewModel.renameRegistration("鶏もも肉")
+
+            respondToRegister = { throw IOException() }
+            press("300")
+            press("300")
+            press("400")
+            assertEquals("400", viewModel.state.value.registration.draft.quantityText)
+
+            respondToRegister = {}
+            respond = { "[]" }
+            press("400")
+
+            assertEquals(listOf("t1", "t1", "t3", "t3"), registered.map { it.transactionId })
+            assertEquals(listOf("鶏もも肉 400g"), viewModel.state.value.registration.added)
+            assertEquals("", viewModel.state.value.registration.draft.name)
+            viewModel.state.first { it.itemCount == 0 }
+
+            viewModel.closeRegistration()
+            assertEquals(InventoryRegistrationSheet(), viewModel.state.value.registration)
+        } finally {
             viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
             Dispatchers.resetMain()
         }

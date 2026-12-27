@@ -8,6 +8,7 @@ import app.recipion.shared.attestation.SendCodeAttestation
 import app.recipion.shared.attestation.sendCodeRequestHash
 import app.recipion.shared.auth.authErrorMessage
 import app.recipion.shared.inventory.InventoryAdjustment
+import app.recipion.shared.inventory.InventoryRegistration
 import app.recipion.shared.inventory.InventoryRemote
 import app.recipion.shared.inventory.InventoryPurchaseSender
 import app.recipion.shared.shopping.OwnerScope
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
@@ -183,8 +185,7 @@ class RecipionApi(
         send(INVENTORY_PURCHASES_PATH) { path ->
             client.post(path) {
                 withToken()
-                // サーバーは、購入の欄と同じ段に expectedUserId を受け取る。
-                jsonBody(JsonObject(json.encodeToJsonElement(purchase).jsonObject + ("expectedUserId" to JsonPrimitive(ownerScope.userId))))
+                jsonBody(withExpectedUserId(json.encodeToJsonElement(purchase), ownerScope))
             }
         }
     }
@@ -205,6 +206,15 @@ class RecipionApi(
                     jsonBody(adjustment)
                 }
             }.bodyAsText()
+
+        override suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) {
+            send(INVENTORY_ITEMS_PATH) { path ->
+                client.post(path) {
+                    withToken()
+                    jsonBody(withExpectedUserId(json.encodeToJsonElement(registration), ownerScope))
+                }
+            }
+        }
     }
 
     suspend fun signOut() {
@@ -219,6 +229,10 @@ class RecipionApi(
         json.decodeFromString(
             send("/api/v1/me/profile") { path -> client.get(path) { withToken() } }.bodyAsText(),
         )
+
+    // サーバーは、送る欄と同じ段に expectedUserId を受け取る。
+    private fun withExpectedUserId(body: JsonElement, ownerScope: OwnerScope.User) =
+        JsonObject(body.jsonObject + ("expectedUserId" to JsonPrimitive(ownerScope.userId)))
 
     private suspend fun HttpRequestBuilder.withToken() {
         tokenStore.read()?.let { bearerAuth(it) }

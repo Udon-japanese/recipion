@@ -126,6 +126,16 @@ export function createInventoryRoutes(
 			// 食材は名前で決まる（別の人の在庫にも、同じ名前で入ってしまう）ので、画面が思っているユーザーと違えば断る。
 			.post(
 				"/items",
+				describeRoute({
+					responses: {
+						// 応答の中身は、アプリでは使わない（一覧を読み直す）。
+						200: {
+							description:
+								"在庫に追加した（同じ取引 ID なら、2回目は足さない）",
+						},
+						...errorResponses(...sessionErrorStatuses, 409),
+					},
+				}),
 				validate(
 					"json",
 					withExpectedUserId(registerInventoryItemInputSchema.entries),

@@ -1,0 +1,550 @@
+{
+	"cases": [
+		{
+			"name": "カタログの食材は、単位・数え方・カテゴリが決まる",
+			"steps": [
+				[
+					"name",
+					"卵"
+				],
+				[
+					"quantity",
+					"6"
+				]
+			],
+			"expected": {
+				"units": [
+					"個"
+				],
+				"allowsCustomUnit": false,
+				"presets": {
+					"6個": "6",
+					"10個": "10"
+				},
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": "eggs",
+					"initialQuantity": 6,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "kg で打った量は g で送り、よく使う数量は kg の数を入れる",
+			"steps": [
+				[
+					"name",
+					"鶏もも肉"
+				],
+				[
+					"unit",
+					"kg"
+				],
+				[
+					"quantity",
+					"0.3"
+				]
+			],
+			"expected": {
+				"units": [
+					"g",
+					"kg"
+				],
+				"presets": {
+					"300gパック": "0.3"
+				},
+				"input": {
+					"ingredientName": "鶏もも肉",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "estimated",
+					"categoryId": "meat",
+					"initialQuantity": 300,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "最後に選んだ単位（kg）から始める",
+			"steps": [
+				[
+					"name",
+					"米"
+				],
+				[
+					"quantity",
+					"5"
+				]
+			],
+			"preferredUnits": {
+				"米": "kg"
+			},
+			"expected": {
+				"units": [
+					"g",
+					"kg"
+				],
+				"input": {
+					"ingredientName": "米",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "estimated",
+					"categoryId": "staples",
+					"initialQuantity": 5000,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "単位が決まっていない食材は、カタログの単位から選ぶ",
+			"steps": [
+				[
+					"name",
+					"にんにく"
+				],
+				[
+					"unit",
+					"片"
+				],
+				[
+					"quantity",
+					"3"
+				]
+			],
+			"expected": {
+				"units": [
+					"g",
+					"kg",
+					"片",
+					"かけ"
+				],
+				"allowsCustomUnit": false,
+				"input": {
+					"ingredientName": "にんにく",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "片",
+					"trackingMode": "estimated",
+					"categoryId": "produce",
+					"initialQuantity": 3,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "カタログにない食材は、よく使う数え方から選ぶ",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"unit",
+					"袋"
+				],
+				[
+					"quantity",
+					"2"
+				]
+			],
+			"expected": {
+				"units": [
+					"g",
+					"kg",
+					"ml",
+					"L",
+					"個",
+					"本",
+					"枚",
+					"袋",
+					"パック",
+					"束",
+					"玉",
+					"缶",
+					"瓶"
+				],
+				"allowsCustomUnit": true,
+				"presets": {},
+				"input": {
+					"ingredientName": "謎の食材",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "袋",
+					"trackingMode": "estimated",
+					"categoryId": null,
+					"initialQuantity": 2,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "自分で決めた呼び名は、前後の空白を除く",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"customUnit",
+					" 箱 "
+				],
+				[
+					"quantity",
+					"1/2"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "謎の食材",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "箱",
+					"trackingMode": "estimated",
+					"categoryId": null,
+					"initialQuantity": 0.5,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "呼び名が空なら、個",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"customUnit",
+					" "
+				],
+				[
+					"quantity",
+					"1"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "謎の食材",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "estimated",
+					"categoryId": null,
+					"initialQuantity": 1,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "選んでいない単位・数え方は、カタログにない名前にしたら、初期値に戻す",
+			"steps": [
+				[
+					"name",
+					"塩"
+				],
+				[
+					"name",
+					"謎の塩"
+				],
+				[
+					"quantity",
+					"100"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "謎の塩",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "estimated",
+					"categoryId": null,
+					"initialQuantity": 100,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "選んだ単位・数え方は、カタログにない名前に直しても残す",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"unit",
+					"袋"
+				],
+				[
+					"trackingMode",
+					"exact"
+				],
+				[
+					"name",
+					"謎の食材2"
+				],
+				[
+					"quantity",
+					"1"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "謎の食材2",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "袋",
+					"trackingMode": "exact",
+					"categoryId": null,
+					"initialQuantity": 1,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "カタログの食材を通ると、単位はその食材のものになる",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"unit",
+					"袋"
+				],
+				[
+					"name",
+					"卵"
+				],
+				[
+					"quantity",
+					"2"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": "eggs",
+					"initialQuantity": 2,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "数えない食材は、量を送らず「ある」にする",
+			"steps": [
+				[
+					"name",
+					"塩"
+				],
+				[
+					"quantity",
+					"5"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "塩",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "presence",
+					"categoryId": "pantry",
+					"initialQuantity": 0,
+					"markAsAvailable": true
+				}
+			}
+		},
+		{
+			"name": "数量が空なら、食材だけを追加する",
+			"steps": [
+				[
+					"name",
+					"卵"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": "eggs",
+					"initialQuantity": 0,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "選んだカテゴリは、名前を直しても残す",
+			"steps": [
+				[
+					"name",
+					"トイレットペーパー"
+				],
+				[
+					"category",
+					"other"
+				],
+				[
+					"name",
+					"ラップ"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "ラップ",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "estimated",
+					"categoryId": "other",
+					"initialQuantity": 0,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "カテゴリを「なし」にもできる",
+			"steps": [
+				[
+					"name",
+					"卵"
+				],
+				[
+					"category",
+					null
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": null,
+					"initialQuantity": 0,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "在庫にある食材は、在庫の単位とカテゴリに合わせる",
+			"steps": [
+				[
+					"name",
+					"米粉パン"
+				],
+				[
+					"unit",
+					"袋"
+				],
+				[
+					"category",
+					"other"
+				],
+				[
+					"quantity",
+					"1"
+				]
+			],
+			"existing": {
+				"name": "米粉パン",
+				"stockUnitCode": "count",
+				"stockUnitLabel": "袋",
+				"categoryId": "bakery"
+			},
+			"expected": {
+				"units": [
+					"袋"
+				],
+				"allowsCustomUnit": false,
+				"input": {
+					"ingredientName": "米粉パン",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "袋",
+					"trackingMode": "estimated",
+					"categoryId": "bakery",
+					"initialQuantity": 1,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "在庫の単位と違う「よく使う数量」は出さない",
+			"steps": [
+				[
+					"name",
+					"鶏もも肉"
+				],
+				[
+					"quantity",
+					"2"
+				]
+			],
+			"existing": {
+				"name": "鶏もも肉",
+				"stockUnitCode": "count",
+				"stockUnitLabel": "枚",
+				"categoryId": "meat"
+			},
+			"expected": {
+				"units": [
+					"枚"
+				],
+				"presets": {},
+				"input": {
+					"ingredientName": "鶏もも肉",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "枚",
+					"trackingMode": "estimated",
+					"categoryId": "meat",
+					"initialQuantity": 2,
+					"markAsAvailable": false
+				}
+			}
+		},
+		{
+			"name": "名前がない",
+			"steps": [
+				[
+					"quantity",
+					"1"
+				]
+			],
+			"expected": {
+				"error": "食材名を入力してください"
+			}
+		},
+		{
+			"name": "読めない数量",
+			"steps": [
+				[
+					"name",
+					"卵"
+				],
+				[
+					"quantity",
+					"たくさん"
+				]
+			],
+			"expected": {
+				"error": "数量を確認してください（例：2、0.5、1/2）"
+			}
+		},
+		{
+			"name": "負の数量",
+			"steps": [
+				[
+					"name",
+					"卵"
+				],
+				[
+					"quantity",
+					"-1"
+				]
+			],
+			"expected": {
+				"error": "数量を確認してください（例：2、0.5、1/2）"
+			}
+		}
+	]
+}

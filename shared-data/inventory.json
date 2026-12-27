@@ -2,6 +2,12 @@
 	"longLifePantryDays": 90,
 	"maxRememberedAmounts": 3,
 	"unconvertibleAmountMessage": "{from}から{to}に直せませんでした。{to}で打ってください",
+	"trackingModeLabels": { "estimated": "だいたい", "exact": "正確", "presence": "数えない" },
+	"maxStockUnitLabelLength": 10,
+	"registration": {
+		"commonCountLabels": ["個", "本", "枚", "袋", "パック", "束", "玉", "缶", "瓶"],
+		"errorMessages": { "nameRequired": "食材名を入力してください" }
+	},
 	"purchaseSyncMessages": {
 		"offline": "通信できないため、買ったものを在庫に入れていません。通信が戻ったら、もう一度送ります",
 		"account": "ログインの状態を確かめられないため、買ったものを在庫に入れていません。開き直すか、ログインし直してください",

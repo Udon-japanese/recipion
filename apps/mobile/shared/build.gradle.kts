@@ -60,6 +60,7 @@ val generateSharedTestData = registerJsonConstants(
         "INVENTORY_CONVERSION_CASES_JSON" to "test-cases/inventory-conversion.json",
         "INVENTORY_LIST_CASES_JSON" to "test-cases/inventory-list.json",
         "INVENTORY_PURCHASE_CASES_JSON" to "test-cases/inventory-purchase.json",
+        "INVENTORY_REGISTRATION_CASES_JSON" to "test-cases/inventory-registration.json",
         "LOT_UNIT_CASES_JSON" to "test-cases/lot-units.json",
         "OTP_DIGITS_CASES_JSON" to "test-cases/otp-digits.json",
         "QUANTITY_CASES_JSON" to "test-cases/quantity.json",

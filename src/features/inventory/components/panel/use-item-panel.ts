@@ -19,6 +19,7 @@ import { toBaseMeasureAmount } from "#/features/quantity/domain/measure-units";
 import { parseQuantityInput } from "#/features/quantity/domain/parse-quantity-input";
 import { initialQuantityInput } from "#/features/quantity/domain/quantity-buttons";
 import inventoryData from "../../../../../shared-data/inventory.json";
+import quantityData from "../../../../../shared-data/quantity.json";
 import { createManualInventoryAdjustment } from "../../application/create-manual-inventory-adjustment";
 import type { InventoryListItem } from "../../application/inventory-query-repository";
 import type { ChangeInventoryTrackingModeCommand } from "../../application/inventory-tracking-mode-repository";
@@ -48,7 +49,7 @@ export type ItemPanelView =
 // 「使った」「買い足した」の打ち方：打った単位（省略は在庫の単位）と、打った量を覚えるか（省略は覚える）。
 export type AdjustOptions = { unitLabel?: string; remember?: boolean };
 
-const quantityError = "数量を確認してください（例：2、0.5、1/2）";
+const quantityError = quantityData.errorMessages.unreadable;
 
 export function isCurrentUnit(
 	item: InventoryListItem,
