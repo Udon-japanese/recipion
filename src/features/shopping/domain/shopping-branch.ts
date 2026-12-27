@@ -1,9 +1,20 @@
 import * as v from "valibot";
+import { formatAmountForUnit } from "#/features/quantity/domain/format-quantity";
+import shoppingData from "../../../../shared-data/shopping.json";
 import type { ShoppingItem } from "./shopping-item";
 
-export const maxShoppingBranchCount = 10;
-export const maxShoppingBranchConditionLength = 60;
-export const maxShoppingBranchLabelLength = 30;
+const { errorMessages } = shoppingData.branches;
+
+export const maxShoppingBranchCount = shoppingData.branches.max;
+export const maxShoppingBranchConditionLength =
+	shoppingData.branches.maxConditionLength;
+export const maxShoppingBranchLabelLength =
+	shoppingData.branches.maxLabelLength;
+
+export const tooManyShoppingBranchesMessage = errorMessages.tooMany.replace(
+	"{max}",
+	String(maxShoppingBranchCount),
+);
 
 export type ShoppingBranchSide = "then" | "else";
 
@@ -13,7 +24,8 @@ export const shoppingBranchSides = ["then", "else"] as const;
 // then / else は、条件が当てはまるとき・当てはまらないときに買うもの。
 export type ShoppingBranchRole = "condition" | ShoppingBranchSide;
 
-export const defaultShoppingBranchCondition = "売っていたら";
+export const defaultShoppingBranchCondition =
+	shoppingData.branches.defaultCondition;
 
 // 分岐型のメモ：条件になっている材料（role が condition の項目）が「どんな時に」当てはまるかが決まるまで、
 // 2つの買うもののまとまり（then / else）のどちらを買うかが決まらない。
@@ -34,7 +46,10 @@ const optionalLabelSchema = v.pipe(
 	v.trim(),
 	v.maxLength(
 		maxShoppingBranchLabelLength,
-		`呼び名は${maxShoppingBranchLabelLength}文字までにしてください`,
+		errorMessages.labelTooLong.replace(
+			"{max}",
+			String(maxShoppingBranchLabelLength),
+		),
 	),
 );
 
@@ -42,10 +57,13 @@ const createShoppingBranchInputSchema = v.object({
 	condition: v.pipe(
 		v.string(),
 		v.trim(),
-		v.minLength(1, "条件を入力してください"),
+		v.minLength(1, errorMessages.conditionRequired),
 		v.maxLength(
 			maxShoppingBranchConditionLength,
-			`条件は${maxShoppingBranchConditionLength}文字までにしてください`,
+			errorMessages.conditionTooLong.replace(
+				"{max}",
+				String(maxShoppingBranchConditionLength),
+			),
 		),
 	),
 	thenLabel: optionalLabelSchema,
@@ -118,6 +136,25 @@ export function getShoppingBranchSideItems(
 	return items
 		.filter((item) => item.branchId === branchId && item.branchSide === side)
 		.sort((left, right) => left.sortOrder - right.sortOrder);
+}
+
+// 条件の見出し：「{店}に{材料 数量}が{どんな時に}」（例：イオンに合い挽き 200gが売っていたら）。
+// 数量が1で、単位もないときは、数量を書かない。店が決まっていなければ、「{店}に」は付けない。
+export function describeShoppingBranchCondition(
+	item: Pick<ShoppingItem, "name" | "quantity" | "unitLabel"> | undefined,
+	storeName: string | undefined,
+	condition: string,
+): string {
+	if (!item) {
+		return condition;
+	}
+
+	const quantity =
+		item.unitLabel === null && item.quantity === 1
+			? ""
+			: ` ${formatAmountForUnit(item.quantity, item.unitLabel)}`;
+
+	return `${storeName ? `${storeName}に` : ""}${item.name}${quantity}が${condition}`;
 }
 
 export type ShoppingBranchDecision = {

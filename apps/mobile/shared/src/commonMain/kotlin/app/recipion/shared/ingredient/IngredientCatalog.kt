@@ -13,6 +13,7 @@ data class IngredientCatalogEntry(
     val id: String,
     val name: String,
     val aliases: List<String>,
+    val reading: String? = null,
     val stockUnitCode: StockUnitCode,
     val defaultTrackingMode: InventoryTrackingMode,
     val density: Density? = null,
@@ -41,9 +42,11 @@ data class IngredientCatalogEntry(
 
 internal val catalogJson = Json { ignoreUnknownKeys = true }
 
+private val catalogEntries: List<IngredientCatalogEntry> by lazy { catalogJson.decodeFromString(INGREDIENT_CATALOG_JSON) }
+
 private val entriesByName: Map<String, IngredientCatalogEntry> by lazy {
     buildMap {
-        for (entry in catalogJson.decodeFromString<List<IngredientCatalogEntry>>(INGREDIENT_CATALOG_JSON)) {
+        for (entry in catalogEntries) {
             // 別名が重複したときは、先に書いた食材を優先する。
             (entry.aliases + entry.name).mapNotNull(::normalizeIngredientName).forEach { if (it !in this) put(it, entry) }
         }
@@ -52,3 +55,37 @@ private val entriesByName: Map<String, IngredientCatalogEntry> by lazy {
 
 fun findIngredientCatalogEntry(name: String): IngredientCatalogEntry? =
     normalizeIngredientName(name)?.let { entriesByName[it] }
+
+// 検索の対象：名前・別名・読み仮名。
+private val searchIndex: List<Pair<IngredientCatalogEntry, List<String>>> by lazy {
+    catalogEntries.map { entry ->
+        entry to (listOf(entry.name) + entry.aliases + listOfNotNull(entry.reading)).map(::foldIngredientSearchText)
+    }
+}
+
+// 入力に合う食材を、近い順（完全一致 → 前方一致 → 部分一致。同じ近さは、カタログの順）に返す。Web の searchIngredientCatalog と同じ決まり。
+fun searchIngredientCatalog(query: String, limit: Int): List<IngredientCatalogEntry> {
+    val folded = foldIngredientSearchText(query).ifEmpty { return emptyList() }
+
+    return searchIndex
+        .mapNotNull { (entry, names) ->
+            when {
+                folded in names -> entry to 0
+                names.any { it.startsWith(folded) } -> entry to 1
+                names.any { folded in it } -> entry to 2
+                else -> null
+            }
+        }
+        .sortedBy { (_, rank) -> rank }
+        .take(limit)
+        .map { (entry, _) -> entry }
+}
+
+// 名前の欄に出す候補。カタログの名前になったら、決まったとみなして出さない。
+// ただし、変換中（isComposing）は出す（「たまご」を変換し終える前に、「卵」を選べるように）。
+fun suggestIngredientNames(text: String, isComposing: Boolean, limit: Int = 8): List<String> =
+    if (!isComposing && findIngredientCatalogEntry(text) != null) {
+        emptyList()
+    } else {
+        searchIngredientCatalog(text, limit).map { it.name }
+    }

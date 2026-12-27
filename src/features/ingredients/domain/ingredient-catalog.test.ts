@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inventoryUnitCodes } from "#/features/inventory/domain/inventory-unit";
+import { search } from "../../../../shared-data/test-cases/ingredient-search.json";
 import {
 	findIngredientCatalogEntry,
 	getFixedShapeStandInCatalogEntryIds,
@@ -152,32 +153,18 @@ describe("買うときの数量プリセット", () => {
 	);
 });
 
+// アプリ（Kotlin）も、同じデータで確かめる。
 describe("searchIngredientCatalog", () => {
-	it("前方一致、部分一致の順で返し、完全一致を先頭にする", () => {
-		const names = searchIngredientCatalog("塩").map((entry) => entry.name);
+	it.each(search)("「$query」→ $first", ({ query, first, contains }) => {
+		const names = searchIngredientCatalog(query, 50).map((entry) => entry.name);
 
-		expect(names[0]).toBe("塩");
-		expect(names).toContain("塩胡椒");
+		expect(names[0] ?? null).toBe(first);
+		expect(names).toEqual(expect.arrayContaining(contains));
+		expect(new Set(names).size).toBe(names.length);
 	});
 
-	it("ひらがな・カタカナの違いと、全角半角を吸収する", () => {
-		expect(searchIngredientCatalog("しょうゆ")[0]?.id).toBe("soy-sauce");
-		expect(searchIngredientCatalog("ショウユ")[0]?.id).toBe("soy-sauce");
-		expect(searchIngredientCatalog("たまご")[0]?.id).toBe("egg");
-		expect(searchIngredientCatalog("ＭＩＬＫ")[0]?.id).toBe("milk");
-	});
-
-	it("別名で見つけても、食材は1回だけ返す", () => {
-		const ids = searchIngredientCatalog("ねぎ").map((entry) => entry.id);
-
-		expect(new Set(ids).size).toBe(ids.length);
-		expect(ids).toContain("long-onion");
-	});
-
-	it("件数を制限し、空文字・合わない文字は空にする", () => {
-		expect(searchIngredientCatalog("ー", 3).length).toBeLessThanOrEqual(3);
-		expect(searchIngredientCatalog("   ")).toEqual([]);
-		expect(searchIngredientCatalog("ドラゴンフルーツ")).toEqual([]);
+	it("件数を制限する", () => {
+		expect(searchIngredientCatalog("ん", 3)).toHaveLength(3);
 	});
 });
 
@@ -295,10 +282,6 @@ describe("読み仮名", () => {
 		expect(
 			searchIngredientCatalog(query, 20).map((entry) => entry.id),
 		).toContain(expectedId);
-	});
-
-	it("ひらがなの完全一致を、先頭にする（「しお」は塩）", () => {
-		expect(searchIngredientCatalog("しお")[0]?.id).toBe("salt");
 	});
 
 	describe("冷凍野菜が代わりになる食材", () => {

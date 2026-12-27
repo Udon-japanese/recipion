@@ -56,7 +56,7 @@ fun StoreChips(stores: List<ShoppingStore>, selectedId: String?, onSelect: (Stri
     }
 }
 
-// 一覧と店ごとの切り替え。店ごとのときは、今いる店と、店の管理も出す。
+// 一覧と店ごとの切り替えと、条件つきのメモを作るボタン。店ごとのときは、今いる店と、店の管理も出す。
 @Composable
 fun StoreViewBar(state: ShoppingMemoUiState, viewModel: ShoppingMemoViewModel) {
     var isManaging by remember { mutableStateOf(false) }
@@ -82,6 +82,7 @@ fun StoreViewBar(state: ShoppingMemoUiState, viewModel: ShoppingMemoViewModel) {
             }
             TextButton(onClick = { isManaging = true }) { Text("店の管理") }
         }
+        TextButton(onClick = viewModel::startCreateBranch) { Text("＋ 条件つきのメモ") }
     }
 
     if (isManaging) {

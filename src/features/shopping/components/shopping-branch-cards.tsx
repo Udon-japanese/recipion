@@ -9,6 +9,7 @@ import type { ShoppingRepository } from "../application/shopping-repository";
 import type { ParsedShoppingMemoLine } from "../domain/parse-shopping-memo";
 import type { CreateShoppingBranchInput } from "../domain/shopping-branch";
 import {
+	describeShoppingBranchCondition,
 	getShoppingBranchConditionItem,
 	getShoppingBranchSideItems,
 	type ShoppingBranch,
@@ -105,25 +106,6 @@ function sideTitle(label: string | null, fallback: string): string {
 	return label ? `${fallback}（${label}）` : fallback;
 }
 
-// 条件の見出し：「{店}に{材料 数量}が{どんな時に}」（例：イオンに合い挽き 200gが売っていたら）。
-// 数量が1で、単位もないときは、数量を書かない。店が決まっていなければ、「{店}に」は付けない。
-function describeCondition(
-	item: ShoppingItem | undefined,
-	storeName: string | undefined,
-	condition: string,
-): string {
-	if (!item) {
-		return condition;
-	}
-
-	const quantity =
-		item.unitLabel === null && item.quantity === 1
-			? ""
-			: ` ${formatAmountForUnit(item.quantity, item.unitLabel)}`;
-
-	return `${storeName ? `${storeName}に` : ""}${item.name}${quantity}が${condition}`;
-}
-
 function sideAddTitle(branch: ShoppingBranch, side: BranchCardSide): string {
 	return `${
 		side === "then"
@@ -196,7 +178,7 @@ export function ShoppingBranchCards({
 			: undefined;
 
 		return {
-			condition: describeCondition(
+			condition: describeShoppingBranchCondition(
 				conditionItem,
 				conditionStore,
 				branch.condition,

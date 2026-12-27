@@ -32,13 +32,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.recipion.shared.itemcategory.itemCategories
+import app.recipion.shared.shopping.ShoppingBranchFields
 import app.recipion.shared.shopping.ShoppingItemDraft
-import app.recipion.shared.shopping.ShoppingItemEdit
 import app.recipion.shared.shopping.ShoppingItemForm
+import app.recipion.shared.shopping.ShoppingMemoViewModel
+import app.recipion.shared.shopping.ShoppingSheet
+import app.recipion.shared.shopping.ShoppingSheetTarget
 import app.recipion.shared.shopping.ShoppingStore
 import app.recipion.shared.shopping.isChosen
 import app.recipion.shared.shopping.isSameUnitChip
-import app.recipion.shared.shopping.rename
 import app.recipion.shared.shopping.unitAfterChip
 import app.recipion.shared.shopping.withCategory
 import app.recipion.shared.shopping.withChoice
@@ -141,44 +143,78 @@ private fun CategoryPicker(categoryId: String?, isAutomatic: Boolean, onSelect: 
     }
 }
 
+// 項目を直す・条件つきのメモに足す・条件つきのメモを作る（直す）シート。
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ShoppingItemEditSheet(
-    edit: ShoppingItemEdit,
-    onChange: (DraftChange) -> Unit,
-    stores: List<ShoppingStore>,
-    saveStore: SaveStore,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun ShoppingFormSheet(sheet: ShoppingSheet, stores: List<ShoppingStore>, viewModel: ShoppingMemoViewModel) {
+    val isAdding = sheet.target is ShoppingSheetTarget.AddToBranch
+
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = viewModel::closeSheet,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
             modifier = Modifier.imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedTextField(
-                value = edit.form.draft.name,
-                onValueChange = { name -> onChange { it.rename(name) } },
-                label = { Text("商品名") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            Text(
+                when (sheet.target) {
+                    is ShoppingSheetTarget.EditItem -> "編集"
+                    is ShoppingSheetTarget.AddToBranch -> "条件つきのメモに足す"
+                    ShoppingSheetTarget.CreateBranch -> "条件つきのメモを作る"
+                    is ShoppingSheetTarget.EditBranch -> "条件を直す"
+                },
+                style = MaterialTheme.typography.titleMedium,
+            )
+
+            IngredientNameField(
+                name = sheet.form.draft.name,
+                onNameChange = viewModel::renameSheetDraft,
+                label = if (sheet.branchFields == null) "商品名" else "条件の材料",
+                imeAction = ImeAction.Next,
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            ShoppingItemDetailFields(edit.form, onChange, stores, saveStore)
+            ShoppingItemDetailFields(sheet.form, viewModel::changeSheetDraft, stores, viewModel::saveStore)
 
-            edit.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            sheet.branchFields?.let { BranchFields(it, viewModel::changeBranchFields) }
+
+            sheet.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                TextButton(onClick = onDismiss) { Text("やめる") }
-                Button(onClick = onSave) { Text("保存") }
+                TextButton(onClick = viewModel::closeSheet) { Text(if (isAdding) "閉じる" else "やめる") }
+                Button(onClick = viewModel::saveSheet) {
+                    Text(
+                        when (sheet.target) {
+                            is ShoppingSheetTarget.AddToBranch -> "足す"
+                            ShoppingSheetTarget.CreateBranch -> "作る"
+                            else -> "保存"
+                        },
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun BranchFields(fields: ShoppingBranchFields, onChange: (ShoppingBranchFields) -> Unit) {
+    @Composable
+    fun Field(label: String, value: String, change: (String) -> ShoppingBranchFields) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { onChange(change(it)) },
+            label = { Text(label) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    Field("どんな時に（例：売っていたら、安ければ）", fields.condition) { fields.copy(condition = it) }
+    Field("そうなら（呼び名。省略できます）", fields.thenLabel) { fields.copy(thenLabel = it) }
+    Field("そうでなければ（呼び名。省略できます）", fields.elseLabel) { fields.copy(elseLabel = it) }
 }

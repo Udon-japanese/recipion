@@ -16,7 +16,7 @@ private data class SameNameCase(val left: String, val right: String, val expecte
 private data class StoreItem(val name: String, val store: String?)
 
 @Serializable
-private data class Group(val store: String?, val items: List<String>)
+private data class Group(val store: String?, val items: List<String>, val branches: List<String>)
 
 @Serializable
 private data class GroupCase(
@@ -24,6 +24,7 @@ private data class GroupCase(
     val stores: List<String>,
     val currentStore: String?,
     val items: List<StoreItem>,
+    val branches: List<StoreItem>,
     val expected: List<Group>,
 )
 
@@ -37,6 +38,14 @@ private fun store(name: String, sortOrder: Int = 0) = ShoppingStore(name, name, 
 private fun create(draft: ShoppingItemDraft) =
     createShoppingItem(draft, ShoppingMemoData(), now = T, createId = { "id-${draft.name}" })
 
+private fun branchIn(title: String, storeId: String?) = ShoppingBranchView(
+    ShoppingBranch(title, "売っていたら", null, null, 0, T),
+    title,
+    conditionItem = create(ShoppingItemDraft("材料", storeId = storeId)),
+    thenItems = emptyList(),
+    elseItems = emptyList(),
+)
+
 class ShoppingStoresTest {
     private val cases = Json.decodeFromString<StoreCases>(SHOPPING_STORE_CASES_JSON)
 
@@ -47,12 +56,13 @@ class ShoppingStoresTest {
         for (case in cases.groupByStore) {
             val groups = groupShoppingByStore(
                 case.items.map { create(ShoppingItemDraft(it.name, storeId = it.store)) },
+                case.branches.map { branchIn(it.name, it.store) },
                 // 店の順番は、渡す順ではなく sortOrder で決まる。
                 case.stores.mapIndexed { index, name -> store(name, index) }.reversed(),
                 case.currentStore,
             )
 
-            assertEquals(case.expected, groups.map { Group(it.store?.name, it.items.map(ShoppingItem::name)) }, case.title)
+            assertEquals(case.expected, groups.map { Group(it.store?.name, it.items.map(ShoppingItem::name), it.branches.map { view -> view.title }) }, case.title)
         }
     }
 

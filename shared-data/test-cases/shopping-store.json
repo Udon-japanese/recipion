@@ -1,45 +1,186 @@
 {
 	"sameName": [
-		{ "left": "スーパーA", "right": " スーパーＡ ", "expected": true },
-		{ "left": "AEON", "right": "aeon", "expected": true },
-		{ "left": "スーパーA", "right": "スーパーB", "expected": false }
+		{
+			"left": "スーパーA",
+			"right": " スーパーＡ ",
+			"expected": true
+		},
+		{
+			"left": "AEON",
+			"right": "aeon",
+			"expected": true
+		},
+		{
+			"left": "スーパーA",
+			"right": "スーパーB",
+			"expected": false
+		}
 	],
 	"groupByStore": [
 		{
 			"title": "店の並び順でまとめ、「どこでも」を最後に置き、項目の順番は保つ",
-			"stores": ["スーパーA", "ドラッグB"],
+			"stores": [
+				"スーパーA",
+				"ドラッグB"
+			],
 			"currentStore": null,
 			"items": [
-				{ "name": "洗剤", "store": "ドラッグB" },
-				{ "name": "卵", "store": null },
-				{ "name": "牛乳", "store": "スーパーA" },
-				{ "name": "豆腐", "store": "スーパーA" }
+				{
+					"name": "洗剤",
+					"store": "ドラッグB"
+				},
+				{
+					"name": "卵",
+					"store": null
+				},
+				{
+					"name": "牛乳",
+					"store": "スーパーA"
+				},
+				{
+					"name": "豆腐",
+					"store": "スーパーA"
+				}
 			],
 			"expected": [
-				{ "store": "スーパーA", "items": ["牛乳", "豆腐"] },
-				{ "store": "ドラッグB", "items": ["洗剤"] },
-				{ "store": null, "items": ["卵"] }
-			]
+				{
+					"store": "スーパーA",
+					"items": [
+						"牛乳",
+						"豆腐"
+					],
+					"branches": []
+				},
+				{
+					"store": "ドラッグB",
+					"items": [
+						"洗剤"
+					],
+					"branches": []
+				},
+				{
+					"store": null,
+					"items": [
+						"卵"
+					],
+					"branches": []
+				}
+			],
+			"branches": []
 		},
 		{
 			"title": "項目のない店は出さず、削除された店の項目は「どこでも」に入れる",
-			"stores": ["スーパーA"],
+			"stores": [
+				"スーパーA"
+			],
 			"currentStore": null,
-			"items": [{ "name": "卵", "store": "消した店" }],
-			"expected": [{ "store": null, "items": ["卵"] }]
+			"items": [
+				{
+					"name": "卵",
+					"store": "消した店"
+				}
+			],
+			"expected": [
+				{
+					"store": null,
+					"items": [
+						"卵"
+					],
+					"branches": []
+				}
+			],
+			"branches": []
 		},
 		{
 			"title": "今いる店を選ぶと、その店と「どこでも」だけにする",
-			"stores": ["スーパーA", "ドラッグB"],
+			"stores": [
+				"スーパーA",
+				"ドラッグB"
+			],
 			"currentStore": "ドラッグB",
 			"items": [
-				{ "name": "洗剤", "store": "ドラッグB" },
-				{ "name": "卵", "store": null },
-				{ "name": "牛乳", "store": "スーパーA" }
+				{
+					"name": "洗剤",
+					"store": "ドラッグB"
+				},
+				{
+					"name": "卵",
+					"store": null
+				},
+				{
+					"name": "牛乳",
+					"store": "スーパーA"
+				}
 			],
 			"expected": [
-				{ "store": "ドラッグB", "items": ["洗剤"] },
-				{ "store": null, "items": ["卵"] }
+				{
+					"store": "ドラッグB",
+					"items": [
+						"洗剤"
+					],
+					"branches": []
+				},
+				{
+					"store": null,
+					"items": [
+						"卵"
+					],
+					"branches": []
+				}
+			],
+			"branches": []
+		},
+		{
+			"title": "条件つきのメモは、条件の材料の店に入る。項目のない店でも、条件つきのメモがあれば出す",
+			"stores": [
+				"スーパーA",
+				"ドラッグB"
+			],
+			"currentStore": null,
+			"items": [
+				{
+					"name": "卵",
+					"store": "スーパーA"
+				}
+			],
+			"branches": [
+				{
+					"name": "メモ1",
+					"store": "ドラッグB"
+				},
+				{
+					"name": "メモ2",
+					"store": null
+				},
+				{
+					"name": "メモ3",
+					"store": "スーパーA"
+				}
+			],
+			"expected": [
+				{
+					"store": "スーパーA",
+					"items": [
+						"卵"
+					],
+					"branches": [
+						"メモ3"
+					]
+				},
+				{
+					"store": "ドラッグB",
+					"items": [],
+					"branches": [
+						"メモ1"
+					]
+				},
+				{
+					"store": null,
+					"items": [],
+					"branches": [
+						"メモ2"
+					]
+				}
 			]
 		}
 	]

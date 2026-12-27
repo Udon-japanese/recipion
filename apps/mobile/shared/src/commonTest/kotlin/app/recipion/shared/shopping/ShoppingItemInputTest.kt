@@ -1,7 +1,10 @@
 package app.recipion.shared.shopping
 
+import app.recipion.shared.config.INGREDIENT_SEARCH_CASES_JSON
 import app.recipion.shared.config.SHOPPING_ITEM_INPUT_CASES_JSON
 import app.recipion.shared.ingredient.normalizeIngredientName
+import app.recipion.shared.ingredient.searchIngredientCatalog
+import app.recipion.shared.ingredient.suggestIngredientNames
 import app.recipion.shared.itemcategory.inferItemCategory
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -39,6 +42,12 @@ private data class InputCases(
     val unitChips: List<UnitChipsCase>,
 )
 
+@Serializable
+private data class SearchCase(val query: String, val first: String?, val contains: List<String>)
+
+@Serializable
+private data class SearchCases(val search: List<SearchCase>)
+
 private const val T1 = "2026-12-27T00:00:00.000Z"
 private const val T2 = "2026-12-27T01:00:00.000Z"
 
@@ -63,6 +72,24 @@ class ShoppingItemInputTest {
     fun namesAndCategoriesMatchWeb() {
         for (case in cases.normalizeName) assertEquals(case.expected, normalizeIngredientName(case.name), "「${case.name}」")
         for (case in cases.inferCategory) assertEquals(case.expected, inferItemCategory(case.name), "「${case.name}」")
+    }
+
+    @Test
+    fun ingredientSearchMatchesWeb() {
+        for (case in Json.decodeFromString<SearchCases>(INGREDIENT_SEARCH_CASES_JSON).search) {
+            val names = searchIngredientCatalog(case.query, limit = 50).map { it.name }
+
+            assertEquals(case.first, names.firstOrNull(), "$case")
+            assertEquals(emptyList(), case.contains - names.toSet(), "$case")
+        }
+    }
+
+    // 決まった名前には出さない。変換中は、読みが別名と同じでも出す。
+    @Test
+    fun suggestionsStopAtKnownNames() {
+        assertEquals(emptyList(), suggestIngredientNames("たまご", isComposing = false))
+        assertEquals("卵", suggestIngredientNames("たまご", isComposing = true).first())
+        assertEquals(emptyList(), suggestIngredientNames("", isComposing = true))
     }
 
     @Test

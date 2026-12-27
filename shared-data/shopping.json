@@ -20,6 +20,18 @@
 			"tooMany": "店は{max}件までです"
 		}
 	},
+	"branches": {
+		"max": 10,
+		"maxConditionLength": 60,
+		"maxLabelLength": 30,
+		"defaultCondition": "売っていたら",
+		"errorMessages": {
+			"conditionRequired": "条件を入力してください",
+			"conditionTooLong": "条件は{max}文字までにしてください",
+			"labelTooLong": "呼び名は{max}文字までにしてください",
+			"tooMany": "条件つきのメモは{max}件までです"
+		}
+	},
 	"errorMessages": {
 		"nameRequired": "商品名を入力してください"
 	}

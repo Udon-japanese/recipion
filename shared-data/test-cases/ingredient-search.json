@@ -1,0 +1,14 @@
+{
+	"search": [
+		{"query": "塩", "first": "塩", "contains": ["塩胡椒"]},
+		{"query": "しお", "first": "塩", "contains": []},
+		{"query": "しょうゆ", "first": "醤油", "contains": []},
+		{"query": "ショウユ", "first": "醤油", "contains": []},
+		{"query": "たまご", "first": "卵", "contains": []},
+		{"query": "ＭＩＬＫ", "first": "牛乳", "contains": []},
+		{"query": "ト マ ト", "first": "トマト", "contains": []},
+		{"query": "ねぎ", "first": "玉ねぎ", "contains": ["長ねぎ"]},
+		{"query": "   ", "first": null, "contains": []},
+		{"query": "ドラゴンフルーツ", "first": null, "contains": []}
+	]
+}

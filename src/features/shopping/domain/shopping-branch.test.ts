@@ -1,8 +1,13 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import {
+	decide,
+	describe as describeCases,
+} from "../../../../shared-data/test-cases/shopping-branch.json";
 import {
 	createShoppingBranch,
 	decideShoppingBranch,
-	getShoppingBranchSideItems,
+	describeShoppingBranchCondition,
 	maxShoppingBranchConditionLength,
 	maxShoppingBranchLabelLength,
 	suggestShoppingBranchSideLabel,
@@ -17,19 +22,6 @@ const branch = createShoppingBranch(
 	now,
 	"branch-1",
 );
-
-function branchItem(
-	name: string,
-	side: "condition" | "then" | "else",
-	sortOrder: number,
-	branchId = "branch-1",
-) {
-	return createShoppingItem(
-		{ name, branchId, branchSide: side, storeId: "store-a" },
-		now,
-		sortOrder,
-	);
-}
 
 describe("createShoppingBranch", () => {
 	it("条件を整え、呼び名の空は null にし、条件が空だと拒否する", () => {
@@ -66,51 +58,66 @@ describe("createShoppingBranch", () => {
 	);
 });
 
+// アプリ（Kotlin）も、同じデータで確かめる。
 describe("decideShoppingBranch", () => {
-	const items = [
-		branchItem("にんじん", "then", 5),
-		branchItem("鶏もも", "else", 6),
-		branchItem("玉ねぎ", "then", 4),
-		branchItem("別の分岐の卵", "then", 7, "branch-2"),
-		createShoppingItem({ name: "牛乳" }, now, 0),
-		branchItem("合い挽き", "condition", 3),
-	];
-
-	it("当てはまるときは、条件の材料と選んだ側を通常の項目にして一覧の最後へ置き、店は保ち、もう一方を捨てる", () => {
-		const { released, discardedIds } = decideShoppingBranch(
-			items,
-			"branch-1",
-			"then",
+	it.each(decide)("$title", ({ side, items, released, discarded }) => {
+		const branchItems = items.map((entry) => ({
+			...createShoppingItem(
+				{ name: entry.name, storeId: "store-a" },
+				now,
+				entry.sortOrder,
+			),
+			id: entry.name,
+			branchId: entry.branch,
+			branchSide: v.parse(
+				v.nullable(v.picklist(["condition", "then", "else"])),
+				entry.side,
+			),
+		}));
+		const decision = decideShoppingBranch(
+			branchItems,
+			"b1",
+			v.parse(v.picklist(["then", "else"]), side),
 			10,
 			now,
 		);
 
-		expect(released.map((item) => [item.name, item.sortOrder])).toEqual([
-			["合い挽き", 10],
-			["玉ねぎ", 11],
-			["にんじん", 12],
-		]);
-		expect(released.every((item) => item.branchId === null)).toBe(true);
-		expect(released.every((item) => item.branchSide === null)).toBe(true);
-		expect(released.every((item) => item.storeId === "store-a")).toBe(true);
-		expect(discardedIds).toEqual([items[1]?.id]);
-	});
-
-	it("当てはまらないときは、条件の材料も捨て、別の分岐や通常の項目には触れない", () => {
-		const { released, discardedIds } = decideShoppingBranch(
-			items,
-			"branch-1",
-			"else",
-			10,
-			now,
+		expect(
+			decision.released.map(
+				({ name, sortOrder, branchId, branchSide, storeId }) => ({
+					name,
+					sortOrder,
+					branchId,
+					branchSide,
+					storeId,
+				}),
+			),
+		).toEqual(
+			released.map((name, index) => ({
+				name,
+				sortOrder: 10 + index,
+				branchId: null,
+				branchSide: null,
+				storeId: "store-a",
+			})),
 		);
-
-		expect(released.map((item) => item.name)).toEqual(["鶏もも"]);
-		expect(discardedIds).toHaveLength(3);
-		expect(getShoppingBranchSideItems(items, "branch-2", "then")).toHaveLength(
-			1,
-		);
+		expect(new Set(decision.discardedIds)).toEqual(new Set(discarded));
 	});
+});
+
+describe("describeShoppingBranchCondition", () => {
+	it.each(describeCases)(
+		"$expected",
+		({ name, quantity, unitLabel, store, condition, expected }) => {
+			expect(
+				describeShoppingBranchCondition(
+					name === null ? undefined : { name, quantity, unitLabel },
+					store ?? undefined,
+					condition,
+				),
+			).toBe(expected);
+		},
+	);
 });
 
 describe("suggestShoppingBranchSideLabel", () => {

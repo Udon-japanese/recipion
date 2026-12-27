@@ -10,6 +10,7 @@ import {
 	type ShoppingBranch,
 	type ShoppingBranchSide,
 	suggestShoppingBranchSideLabel,
+	tooManyShoppingBranchesMessage,
 	updateShoppingBranch,
 } from "../domain/shopping-branch";
 import {
@@ -81,7 +82,7 @@ export function useShoppingBranches({
 
 		try {
 			if (branches.length >= maxShoppingBranchCount) {
-				onError(`条件つきのメモは${maxShoppingBranchCount}件までです`);
+				onError(tooManyShoppingBranchesMessage);
 
 				return false;
 			}

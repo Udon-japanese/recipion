@@ -51,6 +51,7 @@ internal data class ShoppingData(
     val unitChips: UnitChips,
     val maxConversionMemoriesPerItem: Int,
     val stores: Stores,
+    val branches: Branches,
     val errorMessages: ErrorMessages,
 ) {
     @Serializable
@@ -61,6 +62,23 @@ internal data class ShoppingData(
 
     @Serializable
     data class Stores(val max: Int, val maxNameLength: Int, val errorMessages: StoreErrorMessages)
+
+    @Serializable
+    data class Branches(
+        val max: Int,
+        val maxConditionLength: Int,
+        val maxLabelLength: Int,
+        val defaultCondition: String,
+        val errorMessages: BranchErrorMessages,
+    )
+
+    @Serializable
+    data class BranchErrorMessages(
+        val conditionRequired: String,
+        val conditionTooLong: String,
+        val labelTooLong: String,
+        val tooMany: String,
+    )
 
     @Serializable
     data class StoreErrorMessages(
@@ -75,3 +93,6 @@ internal data class ShoppingData(
 }
 
 internal val shoppingData: ShoppingData = Json.decodeFromString(SHOPPING_JSON)
+
+// 文言の {max} に、上限を入れる。
+internal fun String.withMax(max: Int): String = replace("{max}", max.toString())

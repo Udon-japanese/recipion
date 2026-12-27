@@ -1,6 +1,7 @@
 package app.recipion.shared.shopping
 
 import app.recipion.shared.config.shoppingData
+import app.recipion.shared.config.withMax
 import app.recipion.shared.ingredient.normalizeIngredientName
 import app.recipion.shared.text.foldText
 
@@ -14,8 +15,8 @@ fun storeNameError(name: String, stores: List<ShoppingStore>, editingId: String?
 
     return when {
         trimmed.isEmpty() -> messages.nameRequired
-        trimmed.length > rules.maxNameLength -> messages.nameTooLong.replace("{max}", "${rules.maxNameLength}")
-        editingId == null && stores.size >= rules.max -> messages.tooMany.replace("{max}", "${rules.max}")
+        trimmed.length > rules.maxNameLength -> messages.nameTooLong.withMax(rules.maxNameLength)
+        editingId == null && stores.size >= rules.max -> messages.tooMany.withMax(rules.max)
         stores.any { it.id != editingId && isSameStoreName(it.name, name) } -> messages.duplicate
         else -> null
     }
@@ -56,21 +57,29 @@ internal fun rememberStoreChange(memo: ShoppingMemoData, item: ShoppingItem): Sh
 }
 
 // store が null のまとまりは「どこでも」。
-data class ShoppingStoreGroup(val store: ShoppingStore?, val items: List<ShoppingItem>)
+data class ShoppingStoreGroup(
+    val store: ShoppingStore?,
+    val items: List<ShoppingItem>,
+    val branches: List<ShoppingBranchView> = emptyList(),
+)
 
-// 店ごとにまとめる（店の並び順。「どこでも」は最後。項目のない店は出さない）。消した店の項目は「どこでも」に入れる。
+// 店ごとにまとめる（店の並び順。「どこでも」は最後。何もない店は出さない）。条件つきのメモは、条件の材料の店に入れる。
+// 消した店の項目は「どこでも」に入れる。
 // currentStoreId（今いる店）を渡すと、その店と「どこでも」のものだけにする。
 fun groupShoppingByStore(
     items: List<ShoppingItem>,
+    branches: List<ShoppingBranchView>,
     stores: List<ShoppingStore>,
     currentStoreId: String? = null,
 ): List<ShoppingStoreGroup> {
     val ids = stores.map { it.id }.toSet()
-    val groups = items
-        .filter { currentStoreId == null || it.storeId == null || it.storeId == currentStoreId }
-        .groupBy { item -> item.storeId.takeIf { it in ids } }
 
-    return (stores.sortedBy { it.sortOrder } + null).mapNotNull { store ->
-        groups[store?.id]?.let { ShoppingStoreGroup(store, it) }
-    }
+    fun isShown(storeId: String?) = currentStoreId == null || storeId == null || storeId == currentStoreId
+
+    val itemsByStore = items.filter { isShown(it.storeId) }.groupBy { item -> item.storeId.takeIf { it in ids } }
+    val branchesByStore = branches.filter { isShown(it.storeId) }.groupBy { branch -> branch.storeId.takeIf { it in ids } }
+
+    return (stores.sortedBy { it.sortOrder } + null)
+        .map { ShoppingStoreGroup(it, itemsByStore[it?.id].orEmpty(), branchesByStore[it?.id].orEmpty()) }
+        .filter { it.items.isNotEmpty() || it.branches.isNotEmpty() }
 }

@@ -25,8 +25,11 @@ data class ShoppingMemoUiState(
     val currentStoreId: String? = null,
     // 足す欄の入力。
     val addForm: ShoppingItemForm = ShoppingItemForm(),
-    // 直しているシート（開いていなければ null）。
-    val edit: ShoppingItemEdit? = null,
+    val branches: List<ShoppingBranchView> = emptyList(),
+    // 開いているシート（なければ null）。
+    val sheet: ShoppingSheet? = null,
+    // 決めた条件つきのメモ（「元に戻す」を出している間だけ）。
+    val decidedBranchId: String? = null,
     // 送っていない変更の数（ゲストは 0）。
     val pendingCount: Int = 0,
     val syncFailed: Boolean = false,
@@ -36,7 +39,7 @@ data class ShoppingMemoUiState(
 ) {
     val canAdd: Boolean get() = addForm.draft.name.isNotBlank()
     val canSort: Boolean get() = items.size >= 2
-    val storeGroups: List<ShoppingStoreGroup> get() = groupShoppingByStore(items, stores, currentStoreId)
+    val storeGroups: List<ShoppingStoreGroup> get() = groupShoppingByStore(items, branches, stores, currentStoreId)
 }
 
 data class ShoppingItemForm(
@@ -45,9 +48,23 @@ data class ShoppingItemForm(
     val unitChips: List<String> = emptyList(),
 )
 
-data class ShoppingItemEdit(
-    val itemId: String,
+// シートで何をしているか。
+sealed interface ShoppingSheetTarget {
+    data class EditItem(val itemId: String) : ShoppingSheetTarget
+
+    // 条件つきのメモの、片方の側に足す（足しても閉じない）。
+    data class AddToBranch(val branchId: String, val side: BranchSide) : ShoppingSheetTarget
+
+    data object CreateBranch : ShoppingSheetTarget
+
+    data class EditBranch(val branchId: String, val conditionItemId: String) : ShoppingSheetTarget
+}
+
+data class ShoppingSheet(
+    val target: ShoppingSheetTarget,
     val form: ShoppingItemForm,
+    // 条件つきのメモを作る・直すときだけ。
+    val branchFields: ShoppingBranchFields? = null,
     val errorMessage: String? = null,
 )
 
@@ -76,6 +93,7 @@ class ShoppingMemoViewModel(
                     it.copy(
                         isLoading = false,
                         items = visibleShoppingItems(stored.items),
+                        branches = listBranchViews(stored),
                         stores = stored.stores.sortedBy { store -> store.sortOrder },
                         currentStoreId = it.currentStoreId?.takeIf { id -> stored.stores.any { store -> store.id == id } },
                     )
@@ -126,41 +144,135 @@ class ShoppingMemoViewModel(
     fun startEdit(id: String) {
         val item = memo.items.find { it.id == id } ?: return
 
-        mutableState.update { it.copy(edit = ShoppingItemEdit(id, formOf(draftOf(item)))) }
+        open(ShoppingSheetTarget.EditItem(id), draftOf(item))
     }
 
-    fun changeEditDraft(change: (ShoppingItemDraft) -> ShoppingItemDraft) {
-        mutableState.update { state ->
-            state.copy(edit = state.edit?.let { it.copy(form = formOf(change(it.form.draft)), errorMessage = null) })
+    fun startAddToBranch(branchId: String, side: BranchSide) =
+        open(ShoppingSheetTarget.AddToBranch(branchId, side), ShoppingItemDraft())
+
+    fun startCreateBranch() {
+        val error = tooManyBranchesError(memo)
+
+        if (error != null) {
+            mutableState.update { it.copy(errorMessage = error) }
+        } else {
+            open(ShoppingSheetTarget.CreateBranch, ShoppingItemDraft(), ShoppingBranchFields())
         }
     }
 
-    fun cancelEdit() {
-        mutableState.update { it.copy(edit = null) }
+    fun startEditBranch(view: ShoppingBranchView) {
+        val item = view.conditionItem ?: return
+
+        open(ShoppingSheetTarget.EditBranch(view.branch.id, item.id), draftOf(item), fieldsOf(view.branch))
     }
 
-    fun saveEdit() {
-        val edit = state.value.edit ?: return
-        val draft = edit.form.draft
-        val error = draft.errorMessage()
+    private fun open(target: ShoppingSheetTarget, draft: ShoppingItemDraft, branchFields: ShoppingBranchFields? = null) {
+        mutableState.update { it.copy(sheet = ShoppingSheet(target, formOf(draft), branchFields), errorMessage = null) }
+    }
 
-        mutableState.update { it.copy(edit = if (error == null) null else edit.copy(errorMessage = error)) }
-        if (error != null) return
+    private fun changeSheet(change: (ShoppingSheet) -> ShoppingSheet) {
+        mutableState.update { state -> state.copy(sheet = state.sheet?.let { change(it).copy(errorMessage = null) }) }
+    }
 
+    fun changeSheetDraft(change: (ShoppingItemDraft) -> ShoppingItemDraft) =
+        changeSheet { it.copy(form = formOf(change(it.form.draft))) }
+
+    // 新しく足すときだけ、前の買い方で、ほかの欄を埋める。
+    fun renameSheetDraft(name: String) = changeSheet {
+        val isNew = it.target is ShoppingSheetTarget.AddToBranch || it.target is ShoppingSheetTarget.CreateBranch
+
+        it.copy(form = formOf(if (isNew) it.form.draft.rename(name, memo) else it.form.draft.rename(name)))
+    }
+
+    fun changeBranchFields(fields: ShoppingBranchFields) = changeSheet { it.copy(branchFields = fields) }
+
+    fun closeSheet() {
+        mutableState.update { it.copy(sheet = null) }
+    }
+
+    fun saveSheet() {
+        val sheet = state.value.sheet ?: return
+        val draft = sheet.form.draft
+        val fields = sheet.branchFields
+        val error = draft.errorMessage() ?: fields?.errorMessage()
+
+        if (error != null) {
+            mutableState.update { it.copy(sheet = sheet.copy(errorMessage = error)) }
+            return
+        }
+
+        // 条件つきのメモに足すときは、続けて足せるように、閉じずに空に戻す。
+        val nextSheet = sheet.copy(form = formOf(draft.next()), errorMessage = null)
+            .takeIf { sheet.target is ShoppingSheetTarget.AddToBranch }
+
+        mutableState.update { it.copy(sheet = nextSheet) }
         write {
             store.update(ownerScope) { current ->
-                // 直している間に、ほかの端末で消された項目は、戻さない。
-                current.items.find { it.id == edit.itemId }
-                    ?.let {
-                        withMemory(
-                            draft.applyTo(it, isoTimestampNow()),
-                            current,
-                            isConversionChosen = draft.inventoryConversion != null && draft.inventoryConversion != it.inventoryConversion,
-                        )
-                    }
-                    ?: ShoppingMemoChange()
+                when (val target = sheet.target) {
+                    is ShoppingSheetTarget.EditItem -> editItemChange(target.itemId, draft, current)
+
+                    is ShoppingSheetTarget.AddToBranch ->
+                        // 足している間に、ほかの端末で消された条件つきのメモには、足さない。
+                        if (current.branches.none { it.id == target.branchId }) {
+                            ShoppingMemoChange()
+                        } else {
+                            withMemory(
+                                createShoppingItem(draft, current).copy(branchId = target.branchId, branchSide = target.side),
+                                current,
+                                isConversionChosen = draft.inventoryConversion != null,
+                            )
+                        }
+
+                    ShoppingSheetTarget.CreateBranch -> createBranchChange(checkNotNull(fields), draft, current)
+
+                    is ShoppingSheetTarget.EditBranch ->
+                        editItemChange(target.conditionItemId, draft, current) +
+                            ShoppingMemoChange(
+                                put = current.branches.filter { it.id == target.branchId }.map { checkNotNull(fields).applyTo(it) },
+                            )
+                }
             }
         }
+    }
+
+    // 直している間に、ほかの端末で消された項目は、戻さない。
+    private fun editItemChange(itemId: String, draft: ShoppingItemDraft, current: ShoppingMemoData): ShoppingMemoChange =
+        current.items.find { it.id == itemId }
+            ?.let {
+                withMemory(
+                    draft.applyTo(it, isoTimestampNow()),
+                    current,
+                    isConversionChosen = draft.inventoryConversion != null && draft.inventoryConversion != it.inventoryConversion,
+                )
+            }
+            ?: ShoppingMemoChange()
+
+    private var beforeDecision: ShoppingMemoData? = null
+
+    fun decideBranch(branchId: String, side: BranchSide) {
+        write {
+            store.update(ownerScope) { current ->
+                beforeDecision = current
+                decideBranchChange(current, branchId, side)
+            }
+            mutableState.update { it.copy(decidedBranchId = branchId) }
+        }
+    }
+
+    fun undoDecision() {
+        val branchId = state.value.decidedBranchId ?: return
+        val before = beforeDecision ?: return
+
+        dismissDecision()
+        write { store.update(ownerScope) { undoDecisionChange(before, branchId) } }
+    }
+
+    fun dismissDecision() {
+        mutableState.update { it.copy(decidedBranchId = null) }
+    }
+
+    fun removeBranch(branchId: String) {
+        write { store.update(ownerScope) { removeBranchChange(it, branchId) } }
     }
 
     fun toggle(id: String) {

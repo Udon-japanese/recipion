@@ -1,0 +1,12 @@
+{
+	"decide": [
+		{"title": "当てはまるときは、条件の材料と選んだ側を、通常の項目にして一覧の最後へ置き、もう一方を捨てる", "side": "then", "items": [{"name": "にんじん", "branch": "b1", "side": "then", "sortOrder": 5}, {"name": "鶏もも", "branch": "b1", "side": "else", "sortOrder": 6}, {"name": "玉ねぎ", "branch": "b1", "side": "then", "sortOrder": 4}, {"name": "別の分岐の卵", "branch": "b2", "side": "then", "sortOrder": 7}, {"name": "牛乳", "branch": null, "side": null, "sortOrder": 0}, {"name": "合い挽き", "branch": "b1", "side": "condition", "sortOrder": 3}], "released": ["合い挽き", "玉ねぎ", "にんじん"], "discarded": ["鶏もも"]},
+		{"title": "当てはまらないときは、条件の材料も捨て、別の分岐や通常の項目には触れない", "side": "else", "items": [{"name": "にんじん", "branch": "b1", "side": "then", "sortOrder": 5}, {"name": "鶏もも", "branch": "b1", "side": "else", "sortOrder": 6}, {"name": "玉ねぎ", "branch": "b1", "side": "then", "sortOrder": 4}, {"name": "別の分岐の卵", "branch": "b2", "side": "then", "sortOrder": 7}, {"name": "牛乳", "branch": null, "side": null, "sortOrder": 0}, {"name": "合い挽き", "branch": "b1", "side": "condition", "sortOrder": 3}], "released": ["鶏もも"], "discarded": ["にんじん", "合い挽き", "玉ねぎ"]}
+	],
+	"describe": [
+		{"name": "合い挽き肉", "quantity": 200, "unitLabel": "g", "store": "イオン", "condition": "売っていたら", "expected": "イオンに合い挽き肉 200gが売っていたら"},
+		{"name": "合い挽き肉", "quantity": 1, "unitLabel": null, "store": null, "condition": "安ければ", "expected": "合い挽き肉が安ければ"},
+		{"name": "卵", "quantity": 2, "unitLabel": null, "store": null, "condition": "安ければ", "expected": "卵 2が安ければ"},
+		{"name": null, "quantity": 1, "unitLabel": null, "store": null, "condition": "安ければ", "expected": "安ければ"}
+	]
+}
