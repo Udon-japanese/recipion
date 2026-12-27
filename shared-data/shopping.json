@@ -10,6 +10,13 @@
 		"fallbackUnits": ["個", "本", "パック", "袋", "g"]
 	},
 	"maxConversionMemoriesPerItem": 2,
+	"purchaseAmount": {
+		"countUnits": ["個", "枚", "本", "袋", "パック"],
+		"errorMessages": {
+			"unitRequired": "単位を入れてください",
+			"quantityRequired": "0より大きい数を入れてください（例：300）"
+		}
+	},
 	"stores": {
 		"max": 20,
 		"maxNameLength": 30,

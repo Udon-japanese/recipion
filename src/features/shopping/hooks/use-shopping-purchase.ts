@@ -10,10 +10,10 @@ import type { InventoryPurchaseOwnerScope } from "#/features/inventory/applicati
 import { subscribePurchaseSyncStarted } from "#/features/inventory/application/purchase-sync-events";
 import type { SyncInventoryPurchaseOutboxResult } from "#/features/inventory/application/sync-inventory-purchase-outbox";
 import {
+	buildExpiryPrefill,
 	type ExpiryFieldsValue,
 	toLotInput,
-} from "#/features/inventory/components/expiry-fields";
-import { buildExpiryPrefill } from "#/features/inventory/domain/build-expiry-prefill";
+} from "#/features/inventory/domain/build-expiry-prefill";
 import type { ExpiryEstimateLevel } from "#/features/inventory/domain/estimate-lot-expiry";
 import {
 	type InventoryLotInput,

@@ -50,6 +50,7 @@ internal data class ShoppingData(
     val sync: Sync,
     val unitChips: UnitChips,
     val maxConversionMemoriesPerItem: Int,
+    val purchaseAmount: PurchaseAmount,
     val stores: Stores,
     val branches: Branches,
     val errorMessages: ErrorMessages,
@@ -59,6 +60,13 @@ internal data class ShoppingData(
 
     @Serializable
     data class UnitChips(val max: Int, val fallbackUnits: List<String>)
+
+    // 購入の確定で、在庫に入れる量を聞く欄。
+    @Serializable
+    data class PurchaseAmount(val countUnits: List<String>, val errorMessages: PurchaseAmountErrorMessages)
+
+    @Serializable
+    data class PurchaseAmountErrorMessages(val unitRequired: String, val quantityRequired: String)
 
     @Serializable
     data class Stores(val max: Int, val maxNameLength: Int, val errorMessages: StoreErrorMessages)
@@ -93,6 +101,19 @@ internal data class ShoppingData(
 }
 
 internal val shoppingData: ShoppingData = Json.decodeFromString(SHOPPING_JSON)
+
+@Serializable
+internal data class ApiErrorsData(val accountErrorCodes: Set<String>, val serverErrorCodes: Set<String>)
+
+internal val apiErrorsData: ApiErrorsData = Json.decodeFromString(API_ERRORS_JSON)
+
+@Serializable
+internal data class InventoryData(val longLifePantryDays: Int, val purchaseSyncMessages: PurchaseSyncMessages) {
+    @Serializable
+    data class PurchaseSyncMessages(val offline: String, val account: String, val server: String, val rejected: String)
+}
+
+internal val inventoryData: InventoryData = Json.decodeFromString(INVENTORY_JSON)
 
 // 文言の {max} に、上限を入れる。
 internal fun String.withMax(max: Int): String = replace("{max}", max.toString())

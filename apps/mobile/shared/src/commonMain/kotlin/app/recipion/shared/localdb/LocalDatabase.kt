@@ -1,11 +1,13 @@
 package app.recipion.shared.localdb
 
+import androidx.room.AutoMigration
 import androidx.room.ConstructedBy
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
@@ -53,6 +55,37 @@ data class ShoppingSyncStateRow(
     val ownerScope: String,
     val cursor: Long,
 )
+
+// 購入を確定して、まだ在庫へ送っていないもの。payload は、送る中身の JSON（確定したときのまま送る）。
+@Entity(tableName = "inventory_purchase_outbox")
+data class InventoryPurchaseRow(
+    @PrimaryKey val transactionId: String,
+    val ownerScope: String,
+    val createdAt: String,
+    val payload: String,
+)
+
+@Dao
+interface InventoryPurchaseDao {
+    // 同じときに確定したものは、入れた順（rowid）。
+    @Query("SELECT * FROM inventory_purchase_outbox WHERE ownerScope = :ownerScope ORDER BY createdAt, rowid")
+    suspend fun purchases(ownerScope: String): List<InventoryPurchaseRow>
+
+    @Query("SELECT COUNT(*) FROM inventory_purchase_outbox WHERE ownerScope = :ownerScope")
+    fun watchPurchaseCount(ownerScope: String): Flow<Int>
+
+    @Insert
+    suspend fun addPurchases(rows: List<InventoryPurchaseRow>)
+
+    @Query("UPDATE inventory_purchase_outbox SET ownerScope = :to WHERE ownerScope = :from")
+    suspend fun reassignPurchases(from: String, to: String)
+
+    @Query("DELETE FROM inventory_purchase_outbox WHERE transactionId = :transactionId")
+    suspend fun deletePurchase(transactionId: String)
+
+    @Query("DELETE FROM inventory_purchase_outbox WHERE ownerScope = :ownerScope")
+    suspend fun deletePurchases(ownerScope: String)
+}
 
 @Dao
 interface ShoppingDao {
@@ -118,12 +151,21 @@ interface ShoppingDao {
 }
 
 @Database(
-    entities = [ShoppingRecordRow::class, ShoppingOutboxRow::class, ShoppingVersionRow::class, ShoppingSyncStateRow::class],
-    version = 1,
+    entities = [
+        ShoppingRecordRow::class,
+        ShoppingOutboxRow::class,
+        ShoppingVersionRow::class,
+        ShoppingSyncStateRow::class,
+        InventoryPurchaseRow::class,
+    ],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @ConstructedBy(LocalDatabaseConstructor::class)
 abstract class LocalDatabase : RoomDatabase() {
     abstract fun shopping(): ShoppingDao
+
+    abstract fun inventoryPurchases(): InventoryPurchaseDao
 }
 
 // Room のコンパイラーが、各ターゲットの actual を作る。

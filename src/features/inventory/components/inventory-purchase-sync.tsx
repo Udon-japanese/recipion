@@ -7,6 +7,7 @@ import {
 	dismissToast,
 	showToast,
 } from "#/components/toast/toast-store";
+import inventoryData from "../../../../shared-data/inventory.json";
 import type { InventoryPurchaseOwnerScope } from "../application/inventory-purchase-outbox";
 import type {
 	InventoryPurchaseFailure,
@@ -25,6 +26,8 @@ type InventoryPurchaseSyncProps = {
 	// 送る購入の数。0 なら、送らず、「同期しています」も出さない（画面に戻るたびに、Note が一瞬出ないように）。
 	countPending?: (ownerScope: InventoryPurchaseOwnerScope) => Promise<number>;
 };
+
+const messages = inventoryData.purchaseSyncMessages;
 
 const syncToastId = "inventory-purchase-sync";
 
@@ -179,19 +182,17 @@ export function InventoryPurchaseSync({
 		<>
 			{result.stoppedBy === "offline" ? (
 				<Note tone="neutral" icon="wifi-off" action={retry}>
-					通信できないため、買ったものを在庫に入れていません。通信が戻ったら、もう一度送ります
+					{messages.offline}
 				</Note>
 			) : null}
 
 			{result.stoppedBy === "account" ? (
-				<Note tone="warn">
-					ログインの状態を確かめられないため、買ったものを在庫に入れていません。画面を読み込み直すか、ログインし直してください
-				</Note>
+				<Note tone="warn">{messages.account}</Note>
 			) : null}
 
 			{serverFailureCount > 0 ? (
 				<Note tone="warn" action={retry}>
-					{`${serverFailureCount}件の買ったものを、サーバーで在庫に入れられませんでした。時間をおいて、もう一度送ります`}
+					{messages.server.replace("{count}", String(serverFailureCount))}
 				</Note>
 			) : null}
 
@@ -211,7 +212,9 @@ export function InventoryPurchaseSync({
 						) : undefined
 					}
 				>
-					{`${failure.ingredientName}を在庫に入れられません：${failure.message}`}
+					{messages.rejected
+						.replace("{name}", () => failure.ingredientName)
+						.replace("{reason}", () => failure.message)}
 				</Note>
 			))}
 

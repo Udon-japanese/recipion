@@ -2,6 +2,8 @@ package app.recipion.shared.shopping
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.recipion.shared.inventory.InventoryPurchaseSyncer
+import app.recipion.shared.inventory.PurchaseSyncResult
 import app.recipion.shared.itemcategory.preloadItemCategories
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -9,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -18,6 +21,7 @@ import kotlin.time.ExperimentalTime
 
 data class ShoppingMemoUiState(
     val isLoading: Boolean = true,
+    val isGuest: Boolean = true,
     val items: List<ShoppingItem> = emptyList(),
     val stores: List<ShoppingStore> = emptyList(),
     val isGroupedByStore: Boolean = false,
@@ -30,17 +34,25 @@ data class ShoppingMemoUiState(
     val sheet: ShoppingSheet? = null,
     // 決めた条件つきのメモ（「元に戻す」を出している間だけ）。
     val decidedBranchId: String? = null,
+    // 購入の確定の途中（していなければ null）。
+    val purchaseStep: PurchaseStep? = null,
+    // 購入を在庫へ送った結果。
+    val purchaseSync: PurchaseSyncResult = PurchaseSyncResult(),
     // 送っていない変更の数（ゲストは 0）。
     val pendingCount: Int = 0,
     val syncFailed: Boolean = false,
-    // ログインする前のメモを移すか、聞く（まだ買っていない項目の数）。null は、聞かない。
-    val guestAdoptionItemCount: Int? = null,
+    // ログインする前のメモと購入を移すか、聞く。null は、聞かない。
+    val guestAdoption: GuestAdoption? = null,
     val errorMessage: String? = null,
 ) {
     val canAdd: Boolean get() = addForm.draft.name.isNotBlank()
     val canSort: Boolean get() = items.size >= 2
+    val checkedCount: Int get() = items.count { it.status == ShoppingItemStatus.Checked }
     val storeGroups: List<ShoppingStoreGroup> get() = groupShoppingByStore(items, branches, stores, currentStoreId)
 }
+
+// まだ買っていない項目の数と、在庫へ送っていない購入の数。
+data class GuestAdoption(val itemCount: Int, val purchaseCount: Int)
 
 data class ShoppingItemForm(
     val draft: ShoppingItemDraft = ShoppingItemDraft(),
@@ -75,9 +87,10 @@ private const val SYNC_DEBOUNCE_MS = 1_000L
 class ShoppingMemoViewModel(
     private val ownerScope: OwnerScope,
     private val syncer: ShoppingSyncer,
+    private val purchases: InventoryPurchaseSyncer,
 ) : ViewModel() {
     private val store = syncer.store
-    private val mutableState = MutableStateFlow(ShoppingMemoUiState())
+    private val mutableState = MutableStateFlow(ShoppingMemoUiState(isGuest = ownerScope is OwnerScope.Guest))
 
     val state: StateFlow<ShoppingMemoUiState> = mutableState.asStateFlow()
 
@@ -111,10 +124,12 @@ class ShoppingMemoViewModel(
                 store.watchPendingCount(ownerScope).collect { count -> mutableState.update { it.copy(pendingCount = count) } }
             }
             viewModelScope.launch {
-                store.watch(OwnerScope.Guest).collect { guest ->
-                    val count = guest.items.count { it.status != ShoppingItemStatus.Purchased && it.branchId == null }
-                    val ask = !adoptionDismissed && hasShoppingMemoToAdopt(guest)
-                    mutableState.update { it.copy(guestAdoptionItemCount = if (ask) count else null) }
+                combine(store.watch(OwnerScope.Guest), purchases.watchCount(OwnerScope.Guest)) { guest, purchaseCount ->
+                    val itemCount = guest.items.count { it.status != ShoppingItemStatus.Purchased && it.branchId == null }
+
+                    GuestAdoption(itemCount, purchaseCount).takeIf { hasShoppingMemoToAdopt(guest) || purchaseCount > 0 }
+                }.collect { adoption ->
+                    mutableState.update { it.copy(guestAdoption = adoption.takeIf { !adoptionDismissed }) }
                 }
             }
             sync()
@@ -275,6 +290,85 @@ class ShoppingMemoViewModel(
         write { store.update(ownerScope) { removeBranchChange(it, branchId) } }
     }
 
+    // 「購入確定」。換算の決まらないものがあれば、先に、在庫に入れる量を聞く。在庫に入るものがなければ、確かめずに確定する。
+    fun startPurchase() {
+        val tracked = memo.checkedItems().filter { it.isInventoryTracked }
+        val unknown = tracked.filter { it.needsConversionQuestion() }
+
+        when {
+            tracked.isEmpty() -> confirmPurchase()
+            unknown.isEmpty() -> mutableState.update { it.copy(purchaseStep = PurchaseStep.Confirm(tracked.size)) }
+            else -> askAmounts(unknown)
+        }
+    }
+
+    private fun askAmounts(items: List<ShoppingItem>) {
+        mutableState.update { it.copy(purchaseStep = PurchaseStep.AskAmounts(items.map { item -> purchaseQuestionOf(item, memo) })) }
+    }
+
+    fun changePurchaseAmount(itemId: String, draft: PurchaseAmountDraft) = updateQuestions { question ->
+        if (question.item.id == itemId) question.copy(draft = draft, errorMessage = null) else question
+    }
+
+    private fun updateQuestions(change: (PurchaseQuestion) -> PurchaseQuestion) {
+        mutableState.update { state ->
+            val step = state.purchaseStep as? PurchaseStep.AskAmounts ?: return@update state
+
+            state.copy(purchaseStep = step.copy(questions = step.questions.map(change)))
+        }
+    }
+
+    fun cancelPurchase() {
+        mutableState.update { it.copy(purchaseStep = null) }
+    }
+
+    fun confirmPurchase() {
+        val questions = (state.value.purchaseStep as? PurchaseStep.AskAmounts)?.questions.orEmpty()
+
+        if (questions.any { it.draft.errorMessage() != null }) {
+            updateQuestions { it.copy(errorMessage = it.draft.errorMessage()) }
+            return
+        }
+
+        // 前に送った結果は消す（今回の結果と見間違えないように）。
+        mutableState.update { it.copy(purchaseStep = null, purchaseSync = PurchaseSyncResult()) }
+        write {
+            // 聞いた量を、換算として項目に入れ、次から使えるように覚える。聞いている間に消された項目は、戻さない。
+            questions.forEach { question ->
+                store.update(ownerScope) { current ->
+                    current.items.find { it.id == question.item.id }
+                        ?.let { question.draft.applyTo(it, isoTimestampNow()) }
+                        ?.let { ShoppingMemoChange(put = listOf(it)) + rememberConversionChange(current, it, nowMillis()) }
+                        ?: ShoppingMemoChange()
+                }
+            }
+
+            when (val result = store.confirmPurchase(ownerScope)) {
+                is ConfirmPurchaseResult.MissingConversion -> askAmounts(result.items)
+                ConfirmPurchaseResult.Confirmed -> syncPurchases()
+            }
+        }
+    }
+
+    // 送るのは、買い物メモの同期とは別に行う（片方が失敗しても、もう片方は進める）。
+    private fun syncPurchases() {
+        val user = ownerScope as? OwnerScope.User ?: return
+
+        viewModelScope.launch {
+            val result = purchases.sync(user)
+
+            mutableState.update { it.copy(purchaseSync = result) }
+        }
+    }
+
+    // 断られた購入を、在庫に入れずに消す。
+    fun discardPurchase(transactionId: String) {
+        write {
+            purchases.discard(transactionId)
+            syncPurchases()
+        }
+    }
+
     fun toggle(id: String) {
         write {
             store.update(ownerScope) { current ->
@@ -291,12 +385,14 @@ class ShoppingMemoViewModel(
         }
     }
 
-    private fun formOf(draft: ShoppingItemDraft) = 
+    private fun formOf(draft: ShoppingItemDraft) =
         ShoppingItemForm(draft, listAmountChoices(draft.name, memo), listShoppingUnitChips(draft.name, memo))
+
+    private fun nowMillis(): Double = Clock.System.now().toEpochMilliseconds().toDouble()
 
     // 足した・直した項目を、その食材の前の買い方・いつも買う店として覚える。換算は、自分で決めたときだけ覚える。
     private fun withMemory(item: ShoppingItem, current: ShoppingMemoData, isConversionChosen: Boolean): ShoppingMemoChange {
-        val usedAt = Clock.System.now().toEpochMilliseconds().toDouble()
+        val usedAt = nowMillis()
         val conversionChange = if (isConversionChosen) rememberConversionChange(current, item, usedAt) else ShoppingMemoChange()
 
         return ShoppingMemoChange(put = listOfNotNull(item, item.toMemory(usedAt))) +
@@ -343,13 +439,16 @@ class ShoppingMemoViewModel(
     fun adoptGuest() {
         val user = ownerScope as? OwnerScope.User ?: return
 
-        mutableState.update { it.copy(guestAdoptionItemCount = null) }
-        write { store.adoptGuest(user) }
+        mutableState.update { it.copy(guestAdoption = null) }
+        write {
+            store.adoptGuest(user)
+            syncPurchases()
+        }
     }
 
     fun dismissGuestAdoption() {
         adoptionDismissed = true
-        mutableState.update { it.copy(guestAdoptionItemCount = null) }
+        mutableState.update { it.copy(guestAdoption = null) }
     }
 
     // 開いたとき・前面に戻ったときに呼ぶ。
@@ -357,16 +456,18 @@ class ShoppingMemoViewModel(
         val user = ownerScope as? OwnerScope.User ?: return
 
         viewModelScope.launch { runSync(user) }
+        syncPurchases()
     }
 
     // 続けて書いたときは、まとめて送る。送っている最中の同期は止めない（待つのは、始める前だけ）。
     private fun scheduleSync() {
-        if (ownerScope !is OwnerScope.User) return
+        val user = ownerScope as? OwnerScope.User ?: return
 
         debounceJob?.cancel()
         debounceJob = viewModelScope.launch {
             delay(SYNC_DEBOUNCE_MS)
-            sync()
+            // 送っている最中に、次の書き込みで止められないよう、別に始める。
+            viewModelScope.launch { runSync(user) }
         }
     }
 

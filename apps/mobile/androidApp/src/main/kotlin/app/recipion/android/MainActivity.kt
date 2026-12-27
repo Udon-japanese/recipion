@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface {
-                    App(application.api, application.shoppingSyncer)
+                    App(application.api, application.shoppingSyncer, application.purchaseSyncer)
                 }
             }
         }

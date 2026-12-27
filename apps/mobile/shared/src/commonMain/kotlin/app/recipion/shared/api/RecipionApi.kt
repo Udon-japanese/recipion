@@ -7,6 +7,7 @@ import app.recipion.shared.api.gen.auth.SignInWithEmailOTPRequest
 import app.recipion.shared.attestation.SendCodeAttestation
 import app.recipion.shared.attestation.sendCodeRequestHash
 import app.recipion.shared.auth.authErrorMessage
+import app.recipion.shared.inventory.InventoryPurchaseSender
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingPushRecord
 import app.recipion.shared.shopping.ShoppingPushResult
@@ -38,6 +39,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
 data class ApiSettings(
@@ -73,6 +75,7 @@ private const val CLIENT_HEADER = "x-recipion-client"
 private const val INTEGRITY_HEADER = "x-recipion-integrity"
 private const val SET_AUTH_TOKEN_HEADER = "set-auth-token"
 private const val AUTH_PATH_PREFIX = "/api/auth/"
+private const val INVENTORY_PURCHASES_PATH = "/api/v1/inventory/purchases"
 private const val SHOPPING_SYNC_PATH = "/api/v1/shopping/sync/"
 
 class RecipionApi(
@@ -170,6 +173,16 @@ class RecipionApi(
                     }
                 }.bodyAsText(),
             )
+    }
+
+    val inventoryPurchases = InventoryPurchaseSender { ownerScope, purchase ->
+        send(INVENTORY_PURCHASES_PATH) { path ->
+            client.post(path) {
+                withToken()
+                // サーバーは、購入の欄と同じ段に expectedUserId を受け取る。
+                jsonBody(JsonObject(json.encodeToJsonElement(purchase).jsonObject + ("expectedUserId" to JsonPrimitive(ownerScope.userId))))
+            }
+        }
     }
 
     suspend fun signOut() {

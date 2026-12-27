@@ -1,7 +1,9 @@
 import { type Context, Hono } from "hono";
+import { describeRoute } from "hono-openapi";
 import * as v from "valibot";
 
 import type { ResolveSession } from "#/api/middleware/session";
+import { errorResponses, sessionErrorStatuses } from "#/api/openapi";
 import { validate } from "#/api/validate";
 import {
 	expectedUserIdSchema,
@@ -132,6 +134,15 @@ export function createInventoryRoutes(
 			// 端末に貯めた購入（その人の所有者の印つき）を送る。送った時点のセッションが別の人なら、その人の在庫に入れずに断る。
 			.post(
 				"/purchases",
+				describeRoute({
+					responses: {
+						// 応答の中身（足したあとの在庫）は、アプリでは使わない。
+						200: {
+							description: "在庫に入れた（同じ取引 ID なら、2回目は足さない）",
+						},
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
 				validate(
 					"json",
 					withExpectedUserId(recordInventoryPurchaseInputSchema.entries),

@@ -11,7 +11,6 @@ import {
 import { expiryKindLabels, storageLabels } from "../domain/expiry-labels";
 import type {
 	InventoryExpiryKind,
-	InventoryExpirySource,
 	InventoryStorage,
 } from "../domain/inventory-lot";
 import * as styles from "./expiry-fields.css";
@@ -185,28 +184,4 @@ function summarizeDetails(
 	].filter((part) => part !== null);
 
 	return parts.length === 0 ? "未設定" : parts.join("・");
-}
-
-// 入力欄の値を、サーバーに送るロットの条件にする（空の項目は、省略する）。
-export function toLotInput(value: ExpiryFieldsValue): {
-	expiresOn?: string;
-	expiryKind?: InventoryExpiryKind;
-	expirySource?: InventoryExpirySource;
-	storage?: InventoryStorage;
-} {
-	return {
-		...(value.expiresOn !== ""
-			? {
-					expiresOn: value.expiresOn,
-					expirySource:
-						value.expirySource === "" ? "entered" : value.expirySource,
-				}
-			: {}),
-		// 日付がないときの期限の種類は、「なし」だけが意味を持つ（種類だけを送っても、保存されない）。
-		...(value.expiryKind !== "" &&
-		(value.expiresOn !== "" || value.expiryKind === "none")
-			? { expiryKind: value.expiryKind }
-			: {}),
-		...(value.storage !== "" ? { storage: value.storage } : {}),
-	};
 }

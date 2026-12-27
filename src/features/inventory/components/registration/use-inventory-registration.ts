@@ -40,6 +40,7 @@ import type { InventoryTrackingMode } from "../../domain/apply-inventory-adjustm
 import {
 	buildExpiryPrefill,
 	type IngredientExpiryDefaults,
+	toLotInput,
 } from "../../domain/build-expiry-prefill";
 import type { ExpiryEstimateLevel } from "../../domain/estimate-lot-expiry";
 import {
@@ -59,11 +60,7 @@ import {
 	getLearnedRemainingDays,
 	recordExpiryHint,
 } from "../../infrastructure/expiry-hints-storage";
-import {
-	type ExpiryFieldsValue,
-	emptyExpiryFields,
-	toLotInput,
-} from "../expiry-fields";
+import { type ExpiryFieldsValue, emptyExpiryFields } from "../expiry-fields";
 
 // 「g:kg」「ml:L」の選択を、在庫の単位の選択（g:g）と、量を打つ単位（kg）に分ける。ほかの選択は、そのまま。
 function splitLargerChoice(choice: string): {

@@ -6,6 +6,7 @@ import app.recipion.shared.api.ApiException
 import app.recipion.shared.api.gen.Profile
 import app.recipion.shared.api.RecipionApi
 import app.recipion.shared.api.userMessageOf
+import app.recipion.shared.inventory.InventoryPurchaseSyncer
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingSyncer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ sealed interface SessionState {
 class SessionViewModel(
     private val api: RecipionApi,
     private val shopping: ShoppingSyncer,
+    private val purchases: InventoryPurchaseSyncer,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<SessionState>(SessionState.Checking)
 
@@ -38,7 +40,7 @@ class SessionViewModel(
 
     val updateRequired: StateFlow<Boolean> = api.updateRequired
 
-    // ログアウトの前に、送れていない買い物メモの変更の数（確かめる間は表示する）。null は、確かめていない。
+    // ログアウトの前に、送れていない変更（買い物メモと、在庫へ送る購入）の数（確かめる間は表示する）。null は、確かめていない。
     private val mutableUnsentCount = MutableStateFlow<Int?>(null)
 
     val unsentCount: StateFlow<Int?> = mutableUnsentCount.asStateFlow()
@@ -93,12 +95,13 @@ class SessionViewModel(
 
         viewModelScope.launch {
             try {
+                purchases.sync(current.ownerScope)
                 shopping.sync(current.ownerScope)
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
             }
 
-            val count = shopping.store.countPending(current.ownerScope)
+            val count = shopping.store.countPending(current.ownerScope) + purchases.countPending(current.ownerScope)
 
             if (count > 0) {
                 mutableUnsentCount.value = count
@@ -127,6 +130,7 @@ class SessionViewModel(
             if (error is CancellationException) throw error
         }
         shopping.store.clear(current.ownerScope)
+        purchases.clear(current.ownerScope)
         mutableState.value = SessionState.SignedOut
     }
 }

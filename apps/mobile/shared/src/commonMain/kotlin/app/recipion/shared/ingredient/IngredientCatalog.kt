@@ -1,6 +1,8 @@
 package app.recipion.shared.ingredient
 
 import app.recipion.shared.config.INGREDIENT_CATALOG_JSON
+import app.recipion.shared.inventory.ExpiryKind
+import app.recipion.shared.inventory.InventoryStorage
 import app.recipion.shared.shopping.InventoryConversion
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
@@ -21,6 +23,7 @@ data class IngredientCatalogEntry(
     val presets: List<PurchasePreset> = emptyList(),
     val unitWeights: List<UnitWeight> = emptyList(),
     val usualRetailUnit: UsualRetailUnit? = null,
+    val expiry: IngredientExpiry? = null,
 ) {
     @Serializable
     data class PurchasePreset(
@@ -39,6 +42,16 @@ data class IngredientCatalogEntry(
     @Serializable
     data class UsualRetailUnit(val unitLabel: String)
 }
+
+// 期限の目安の元になるデータ。
+@Serializable
+data class IngredientExpiry(
+    val kind: ExpiryKind? = null,
+    val defaultStorage: InventoryStorage? = null,
+    val hasPrintedDate: Boolean,
+    val typicalRemainingDays: Int? = null,
+    val shelfLifeDays: Map<InventoryStorage, Int> = emptyMap(),
+)
 
 internal val catalogJson = Json { ignoreUnknownKeys = true }
 

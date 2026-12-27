@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { infer } from "../../../../shared-data/test-cases/inventory-conversion.json";
+import { needsQuestion } from "../../../../shared-data/test-cases/inventory-purchase.json";
 import {
 	inferInventoryConversion,
 	needsConversionQuestion,
@@ -19,14 +20,7 @@ describe("inferInventoryConversion", () => {
 });
 
 describe("needsConversionQuestion", () => {
-	it.each([
-		{ name: "謎の食材", unitLabel: "g", expected: false },
-		{ name: "謎の食材", unitLabel: "l", expected: false },
-		{ name: "玉ねぎ", unitLabel: "g", expected: false },
-		// 単位なし・袋は、決められても聞く（1個か1パックか、分からない）
-		{ name: "卵", unitLabel: null, expected: true },
-		{ name: "謎の食材", unitLabel: "袋", expected: true },
-	])(
+	it.each(needsQuestion)(
 		"換算が未設定の $name（$unitLabel）は、聞く：$expected",
 		({ name, unitLabel, expected }) => {
 			expect(

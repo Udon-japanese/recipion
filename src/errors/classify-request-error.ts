@@ -1,3 +1,4 @@
+import apiErrorsData from "../../shared-data/api-errors.json";
 import { ApiError } from "./api-error";
 import type { ErrorCode } from "./error-codes";
 import { UserFacingError } from "./user-facing-error";
@@ -9,18 +10,20 @@ import { UserFacingError } from "./user-facing-error";
 // - server：サーバーの中の失敗（DB の障害など。文は汎用）。時間をおけば、通るかもしれない。
 export type RequestFailureKind = "offline" | "account" | "rejected" | "server";
 
-const accountErrorCodes: ReadonlySet<ErrorCode> = new Set([
-	"AUTH_REQUIRED",
-	"ACCOUNT_CHANGED",
-	"ACCOUNT_SUSPENDED",
-]);
+// コードの分け方は、アプリ（Kotlin）と同じデータを使う。
+const accountErrorCodes: ReadonlySet<string> = new Set(
+	apiErrorsData.accountErrorCodes,
+);
+const serverErrorCodes: ReadonlySet<string> = new Set(
+	apiErrorsData.serverErrorCodes,
+);
 
 function classifyByCode(code: ErrorCode): RequestFailureKind {
 	if (accountErrorCodes.has(code)) {
 		return "account";
 	}
 
-	return code === "INTERNAL" ? "server" : "rejected";
+	return serverErrorCodes.has(code) ? "server" : "rejected";
 }
 
 // API の失敗（ApiError）と、画面の中で投げた、利用者に見せてよい文のエラー（UserFacingError）は、コードで見分ける。

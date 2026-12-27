@@ -4,10 +4,16 @@ import app.recipion.shared.config.ITEM_CATEGORY_JSON
 import app.recipion.shared.ingredient.catalogJson
 import app.recipion.shared.ingredient.findIngredientCatalogEntry
 import app.recipion.shared.ingredient.normalizeIngredientName
+import app.recipion.shared.inventory.InventoryStorage
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ItemCategory(val id: String, val label: String)
+data class ItemCategory(
+    val id: String,
+    val label: String,
+    // カテゴリから決まる、在庫の保存方法（冷凍食品は冷凍、など）。
+    val storage: InventoryStorage? = null,
+)
 
 @Serializable
 private data class ItemCategoryData(val categories: List<ItemCategory>, val householdItemNames: List<String>)

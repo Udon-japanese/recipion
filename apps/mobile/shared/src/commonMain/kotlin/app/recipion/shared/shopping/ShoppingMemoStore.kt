@@ -3,6 +3,8 @@ package app.recipion.shared.shopping
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import app.recipion.shared.config.shoppingData
+import app.recipion.shared.inventory.createInventoryPurchase
+import app.recipion.shared.inventory.toRow
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.ShoppingOutboxRow
 import app.recipion.shared.localdb.ShoppingRecordRow
@@ -94,13 +96,37 @@ class ShoppingMemoStore(
         }
     }
 
+    // チェックしたものを購入済みにし、食材は、在庫へ送る控えを書く（1つのトランザクション。どちらかだけが残らない）。
+    suspend fun confirmPurchase(ownerScope: OwnerScope, now: String = isoTimestampNow()): ConfirmPurchaseResult =
+        write {
+            val checked = read(ownerScope).checkedItems()
+            val tracked = checked.filter { it.isInventoryTracked }
+            val missing = tracked.filter { it.resolvedConversion() == null }
+
+            if (missing.isNotEmpty()) return@write ConfirmPurchaseResult.MissingConversion(missing)
+
+            val purchases = tracked.mapNotNull { item -> item.resolvedConversion()?.let { createInventoryPurchase(item, it, now) } }
+            val purchased = checked.map { item ->
+                item.copy(
+                    inventoryConversion = if (item.isInventoryTracked) item.resolvedConversion() else item.inventoryConversion,
+                    status = ShoppingItemStatus.Purchased,
+                    updatedAt = now,
+                )
+            }
+
+            database.inventoryPurchases().addPurchases(purchases.map { it.toRow(ownerScope, createdAt = now) })
+            dao.putRecords(purchased.map { it.toRow(ownerScope) })
+            track(ownerScope, purchased.map { it.kind to it.recordId })
+            ConfirmPurchaseResult.Confirmed
+        }
+
     private suspend fun track(ownerScope: OwnerScope, keys: List<Pair<ShoppingRecordKind, String>>) {
         if (ownerScope !is OwnerScope.User) return
 
         dao.putOutbox(keys.map { (kind, id) -> ShoppingOutboxRow(ownerScope.key, kind.name, id, createChangeId()) })
     }
 
-    // ゲストのメモを、ログインした人のメモに移す（1つのトランザクション。ゲストの行は消える）。
+    // ゲストのメモと、在庫へ送る控えを、ログインした人に移す（1つのトランザクション。ゲストの行は消える）。
     suspend fun adoptGuest(ownerScope: OwnerScope.User): ShoppingMemoAdoption =
         write {
             val adoption = planShoppingMemoAdoption(read(OwnerScope.Guest), read(ownerScope))
@@ -109,6 +135,7 @@ class ShoppingMemoStore(
             dao.deleteRecords(OwnerScope.Guest.key)
             dao.putRecords(added.map { it.toRow(ownerScope) })
             track(ownerScope, added.map { it.kind to it.recordId })
+            database.inventoryPurchases().reassignPurchases(from = OwnerScope.Guest.key, to = ownerScope.key)
             adoption
         }
 

@@ -38,8 +38,10 @@ val generateSharedData = registerJsonConstants(
     "generateSharedDataJson",
     sharedDataDir,
     mapOf(
+        "API_ERRORS_JSON" to "api-errors.json",
         "AUTH_JSON" to "auth.json",
         "INGREDIENT_CATALOG_JSON" to "generated/ingredient-catalog.json",
+        "INVENTORY_JSON" to "inventory.json",
         "ITEM_CATEGORY_JSON" to "generated/item-category.json",
         "QUANTITY_JSON" to "quantity.json",
         "SHOPPING_JSON" to "shopping.json",
@@ -54,6 +56,7 @@ val generateSharedTestData = registerJsonConstants(
         "EMAIL_ADDRESS_CASES_JSON" to "test-cases/email-address.json",
         "INGREDIENT_SEARCH_CASES_JSON" to "test-cases/ingredient-search.json",
         "INVENTORY_CONVERSION_CASES_JSON" to "test-cases/inventory-conversion.json",
+        "INVENTORY_PURCHASE_CASES_JSON" to "test-cases/inventory-purchase.json",
         "OTP_DIGITS_CASES_JSON" to "test-cases/otp-digits.json",
         "QUANTITY_CASES_JSON" to "test-cases/quantity.json",
         "SEND_CODE_REQUEST_HASH_CASES_JSON" to "test-cases/send-code-request-hash.json",

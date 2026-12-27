@@ -1,9 +1,59 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import { parseRecordInventoryPurchaseInput } from "#/features/inventory/application/record-inventory-purchase-input";
+import {
+	buildExpiryPrefill,
+	toLotInput,
+} from "#/features/inventory/domain/build-expiry-prefill";
+import { toDateString } from "#/features/inventory/domain/inventory-lot";
+import { defaultExpiryEstimateLevel } from "#/features/inventory/infrastructure/expiry-estimate-level-storage";
+import { itemCategoryIdSchema } from "#/features/item-category/domain/item-category";
+import { buildShoppingItem } from "#/test/builders/build-shopping-item";
+import { payload } from "../../../../shared-data/test-cases/inventory-purchase.json";
+import { resolveInventoryConversion } from "../domain/infer-inventory-conversion";
 import {
 	createShoppingItem,
 	toggleShoppingItem,
 } from "../domain/shopping-item";
 import { prepareShoppingItemPurchase } from "./prepare-shopping-item-purchase";
+
+// アプリ（Kotlin）も、同じデータで確かめる。送る中身は、サーバーの入力の確認も通す。
+describe("在庫へ送る中身（期限の目安つき）", () => {
+	it.each(payload)(
+		"$title",
+		({ name, quantity, unitLabel, categoryId, now, expected }) => {
+			const at = new Date(now);
+			const category = v.parse(v.nullable(itemCategoryIdSchema), categoryId);
+			const item = buildShoppingItem({
+				id: "00000000-0000-4000-8000-000000000001",
+				name,
+				quantity,
+				unitLabel,
+				categoryId: category,
+				status: "checked",
+			});
+			const { outboxEntry } = prepareShoppingItemPurchase(
+				{ ...item, inventoryConversion: resolveInventoryConversion(item) },
+				"guest",
+				at,
+				"00000000-0000-4000-8000-000000000002",
+				toLotInput(
+					buildExpiryPrefill({
+						ingredientName: name,
+						acquiredOn: toDateString(at),
+						level: defaultExpiryEstimateLevel,
+						learnedRemainingDays: null,
+						userDefaults: null,
+						categoryId: category,
+					}),
+				),
+			);
+
+			expect(outboxEntry.payload).toEqual(expected);
+			expect(parseRecordInventoryPurchaseInput(expected)).toEqual(expected);
+		},
+	);
+});
 
 describe("prepareShoppingItemPurchase", () => {
 	it("チェック済み商品を購入済みにして在庫反映待ちを作る（メモのカテゴリも在庫に渡す）", () => {

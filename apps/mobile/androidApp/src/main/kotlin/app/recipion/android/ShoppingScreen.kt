@@ -65,6 +65,8 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
             account()
         }
 
+        PurchaseSyncStatus(state.purchaseSync, viewModel)
+
         SyncStatus(pendingCount = state.pendingCount, syncFailed = state.syncFailed)
 
         StoreViewBar(state, viewModel)
@@ -114,6 +116,13 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
         }
 
+        // 名前を打っている間は、足す欄に場所を空ける。
+        if (state.checkedCount > 0 && !state.canAdd) {
+            Button(onClick = viewModel::startPurchase, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Text("チェックした${state.checkedCount}件を購入確定")
+            }
+        }
+
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // 名前を打ち始めたら、数量・単位・カテゴリの欄を開く。
             if (state.canAdd) {
@@ -136,18 +145,21 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
 
     state.sheet?.let { ShoppingFormSheet(it, state.stores, viewModel) }
 
-    state.guestAdoptionItemCount?.let { count ->
+    state.purchaseStep?.let { PurchaseStepDialog(it, isGuest = state.isGuest, viewModel = viewModel) }
+
+    state.guestAdoption?.let { adoption ->
         AlertDialog(
             onDismissRequest = viewModel::dismissGuestAdoption,
             title = { Text("ログインする前の買い物メモを移しますか") },
             text = {
-                Text(
-                    if (count > 0) {
-                        "ログインする前に書いた買い物メモ（まだ買っていない${count}件と、店・条件つきのメモ）を、このアカウントのメモに移します。同じ名前の店は、1つにまとめます。"
-                    } else {
-                        "ログインする前に作った店・条件つきのメモを、このアカウントのメモに移します。同じ名前の店は、1つにまとめます。"
-                    },
-                )
+                val memo = if (adoption.itemCount > 0) {
+                    "ログインする前に書いた買い物メモ（まだ買っていない${adoption.itemCount}件と、店・条件つきのメモ）を、このアカウントのメモに移します。"
+                } else {
+                    "ログインする前に作った店・条件つきのメモを、このアカウントのメモに移します。"
+                }
+                val purchases = if (adoption.purchaseCount > 0) "買ったもの${adoption.purchaseCount}件は、在庫に入れます。" else ""
+
+                Text("${memo}同じ名前の店は、1つにまとめます。$purchases")
             },
             dismissButton = { TextButton(onClick = viewModel::dismissGuestAdoption) { Text("今回は移さない") } },
             confirmButton = { TextButton(onClick = viewModel::adoptGuest) { Text("移す") } },

@@ -1,0 +1,8 @@
+{
+	"accountErrorCodes": [
+		"AUTH_REQUIRED",
+		"ACCOUNT_CHANGED",
+		"ACCOUNT_SUSPENDED"
+	],
+	"serverErrorCodes": ["INTERNAL"]
+}

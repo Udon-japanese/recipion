@@ -1,0 +1,46 @@
+{
+	"needsQuestion": [
+		{"name": "謎の食材", "unitLabel": "g", "expected": false},
+		{"name": "謎の食材", "unitLabel": "l", "expected": false},
+		{"name": "玉ねぎ", "unitLabel": "g", "expected": false},
+		{"name": "卵", "unitLabel": null, "expected": true},
+		{"name": "謎の食材", "unitLabel": "袋", "expected": true}
+	],
+	"initialAmount": [
+		{"name": "はなげ", "unitLabel": "袋", "text": "1", "unit": "袋"},
+		{"name": "はなげ", "unitLabel": "束", "text": "1", "unit": "束"},
+		{"name": "はなげ", "unitLabel": null, "text": "1", "unit": "個"},
+		{"name": "鶏もも肉", "unitLabel": "パック", "text": "", "unit": "g"},
+		{"name": "牛乳", "unitLabel": "本", "text": "", "unit": "ml"}
+	],
+	"amountUnits": [
+		{"name": "鶏もも肉", "expected": ["g", "kg"]},
+		{"name": "牛乳", "expected": ["ml", "L"]},
+		{"name": "冷凍うどん", "expected": ["g", "kg", "ml", "L", "個", "枚", "本", "袋", "パック"]}
+	],
+	"amount": [
+		{"name": "鶏もも肉", "quantity": 2, "unitLabel": "パック", "text": "300", "unit": "g", "isPresence": false, "total": "600g", "error": null, "expected": {"inputUnitCode": "パック", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 300, "trackingMode": "estimated"}},
+		{"name": "鶏もも肉", "quantity": 1, "unitLabel": "パック", "text": "1.5", "unit": "kg", "isPresence": false, "total": "1.5kg", "error": null, "expected": {"inputUnitCode": "パック", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1500, "trackingMode": "estimated"}},
+		{"name": "鶏もも肉", "quantity": 1, "unitLabel": "パック", "text": "1.1", "unit": "kg", "isPresence": false, "total": "1.1kg", "error": null, "expected": {"inputUnitCode": "パック", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1100, "trackingMode": "estimated"}},
+		{"name": "はなげ", "quantity": 1, "unitLabel": "本", "text": "0.5", "unit": "L", "isPresence": false, "total": "500ml", "error": null, "expected": {"inputUnitCode": "本", "stockUnitCode": "ml", "stockUnitLabel": "ml", "stockQuantityPerInputUnit": 500, "trackingMode": "estimated"}},
+		{"name": "はなげ", "quantity": 1, "unitLabel": "本", "text": "200", "unit": "cc", "isPresence": false, "total": "200ml", "error": null, "expected": {"inputUnitCode": "本", "stockUnitCode": "ml", "stockUnitLabel": "ml", "stockQuantityPerInputUnit": 200, "trackingMode": "estimated"}},
+		{"name": "はなげ", "quantity": 3, "unitLabel": "袋", "text": "1/2", "unit": " 玉 ", "isPresence": false, "total": "1 1/2玉", "error": null, "expected": {"inputUnitCode": "袋", "stockUnitCode": "count", "stockUnitLabel": "玉", "stockQuantityPerInputUnit": 0.5, "trackingMode": "estimated"}},
+		{"name": "はなげ", "quantity": 1, "unitLabel": null, "text": "6", "unit": "枚", "isPresence": false, "total": "6枚", "error": null, "expected": {"inputUnitCode": "unit", "stockUnitCode": "count", "stockUnitLabel": "枚", "stockQuantityPerInputUnit": 6, "trackingMode": "estimated"}},
+		{"name": "卵", "quantity": 1, "unitLabel": "パック", "text": "10", "unit": "個", "isPresence": false, "total": "10個", "error": null, "expected": {"inputUnitCode": "パック", "stockUnitCode": "count", "stockUnitLabel": "個", "stockQuantityPerInputUnit": 10, "trackingMode": "exact"}},
+		{"name": "はなげ", "quantity": 1, "unitLabel": "袋", "text": "", "unit": "g", "isPresence": true, "total": null, "error": null, "expected": {"inputUnitCode": "袋", "stockUnitCode": "count", "stockUnitLabel": "個", "stockQuantityPerInputUnit": 1, "trackingMode": "presence"}},
+		{"name": "鶏もも肉", "quantity": 1, "unitLabel": "パック", "text": "", "unit": "g", "isPresence": true, "total": null, "error": null, "expected": {"inputUnitCode": "パック", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1, "trackingMode": "presence"}},
+		{"name": "鶏もも肉", "quantity": 1, "unitLabel": "パック", "text": "", "unit": "g", "isPresence": false, "total": null, "error": "quantityRequired", "expected": null},
+		{"name": "鶏もも肉", "quantity": 1, "unitLabel": "パック", "text": "0", "unit": "g", "isPresence": false, "total": null, "error": "quantityRequired", "expected": null},
+		{"name": "はなげ", "quantity": 1, "unitLabel": "袋", "text": "1", "unit": " ", "isPresence": false, "total": null, "error": "unitRequired", "expected": null}
+	],
+	"payload": [
+		{"title": "印字のない野菜は、買った日から日数で目安を付ける", "name": "玉ねぎ", "quantity": 2, "unitLabel": "個", "categoryId": "produce", "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "玉ねぎ", "inputQuantity": 2, "inputUnitCode": "count", "stockUnitCode": "count", "stockUnitLabel": "個", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated", "categoryId": "produce", "lot": {"acquiredOn": "2026-12-27", "expiresOn": "2027-01-10", "expirySource": "estimated", "expiryKind": "none"}}},
+		{"title": "買った日は、日本時間で数える", "name": "玉ねぎ", "quantity": 1, "unitLabel": "個", "categoryId": "produce", "now": "2026-12-26T15:30:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "玉ねぎ", "inputQuantity": 1, "inputUnitCode": "count", "stockUnitCode": "count", "stockUnitLabel": "個", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated", "categoryId": "produce", "lot": {"acquiredOn": "2026-12-27", "expiresOn": "2027-01-10", "expirySource": "estimated", "expiryKind": "none"}}},
+		{"title": "印字のある傷みやすい食材は、目安を付けない", "name": "牛乳", "quantity": 1, "unitLabel": "L", "categoryId": "dairy", "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "牛乳", "inputQuantity": 1, "inputUnitCode": "l", "stockUnitCode": "ml", "stockUnitLabel": "ml", "stockQuantityPerInputUnit": 1000, "trackingMode": "estimated", "categoryId": "dairy", "lot": {"acquiredOn": "2026-12-27"}}},
+		{"title": "常温の保存食は、目安を付ける", "name": "醤油", "quantity": 1, "unitLabel": "本", "categoryId": "pantry", "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "醤油", "inputQuantity": 1, "inputUnitCode": "本", "stockUnitCode": "ml", "stockUnitLabel": "ml", "stockQuantityPerInputUnit": 1, "trackingMode": "presence", "categoryId": "pantry", "lot": {"acquiredOn": "2026-12-27", "expiresOn": "2027-06-25", "expirySource": "estimated", "expiryKind": "best-before"}}},
+		{"title": "期限のない食材は、期限の種類だけ", "name": "塩", "quantity": 1, "unitLabel": "kg", "categoryId": "pantry", "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "塩", "inputQuantity": 1, "inputUnitCode": "kg", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1, "trackingMode": "presence", "categoryId": "pantry", "lot": {"acquiredOn": "2026-12-27", "expiryKind": "none"}}},
+		{"title": "冷凍野菜は、冷凍の日数で目安を付ける", "name": "冷凍ブロッコリー", "quantity": 300, "unitLabel": "g", "categoryId": "frozen", "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "冷凍ブロッコリー", "inputQuantity": 300, "inputUnitCode": "g", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated", "categoryId": "frozen", "lot": {"acquiredOn": "2026-12-27", "expiresOn": "2027-03-27", "expirySource": "estimated", "expiryKind": "best-before", "storage": "freezer"}}},
+		{"title": "冷凍食品に入れた野菜は、保存方法だけ冷凍にする（冷凍の日数がカタログにない）", "name": "ブロッコリー", "quantity": 300, "unitLabel": "g", "categoryId": "frozen", "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "ブロッコリー", "inputQuantity": 300, "inputUnitCode": "g", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated", "categoryId": "frozen", "lot": {"acquiredOn": "2026-12-27", "expiryKind": "none", "storage": "freezer"}}},
+		{"title": "カタログにない食材は、期限なし", "name": "謎の食材", "quantity": 300, "unitLabel": "g", "categoryId": null, "now": "2026-12-27T03:00:00.000Z", "expected": {"transactionId": "00000000-0000-4000-8000-000000000002", "shoppingItemId": "00000000-0000-4000-8000-000000000001", "ingredientName": "謎の食材", "inputQuantity": 300, "inputUnitCode": "g", "stockUnitCode": "g", "stockUnitLabel": "g", "stockQuantityPerInputUnit": 1, "trackingMode": "estimated", "categoryId": null, "lot": {"acquiredOn": "2026-12-27"}}}
+	]
+}

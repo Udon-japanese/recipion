@@ -1,4 +1,5 @@
 import type { IngredientExpiryInfo } from "#/features/ingredients/domain/ingredient-catalog";
+import inventoryData from "../../../../shared-data/inventory.json";
 import {
 	addDays,
 	type InventoryExpiryKind,
@@ -9,7 +10,7 @@ import {
 export type ExpiryEstimateLevel = "off" | "reliable" | "all";
 
 // 常温で、賞味期限が、これ以上先まで残っているのが一般的な保存食は、「買った日 ＋ 日数」で、確実なものとして扱う。
-const LONG_LIFE_PANTRY_DAYS = 90;
+const LONG_LIFE_PANTRY_DAYS = inventoryData.longLifePantryDays;
 
 export type EstimatedExpiry = {
 	expiresOn: string;

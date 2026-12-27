@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { storageForCategory } from "#/features/inventory/domain/inventory-category";
 import { householdItemNames } from "#/features/item-category/domain/household-item-names";
 import { inferItemCategory } from "#/features/item-category/domain/infer-item-category";
 import { itemCategories } from "#/features/item-category/domain/item-category";
@@ -21,8 +22,14 @@ describe("アプリと共有するカタログ", () => {
 	});
 
 	it("書き出したカテゴリと日用品の名前が、今の TS と合っている", async () => {
+		// storage：カテゴリから決まる、在庫の保存方法。
+		const categories = itemCategories.map((category) => ({
+			...category,
+			storage: storageForCategory(category.id),
+		}));
+
 		await expect(
-			`${JSON.stringify({ categories: itemCategories, householdItemNames }, null, "\t")}\n`,
+			`${JSON.stringify({ categories, householdItemNames }, null, "\t")}\n`,
 		).toMatchFileSnapshot(`${directory}/item-category.json`);
 	});
 });

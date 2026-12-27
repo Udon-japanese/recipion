@@ -11,6 +11,7 @@ import {
 	toBaseMeasureAmount,
 } from "#/features/quantity/domain/measure-units";
 import { parseQuantityInput } from "#/features/quantity/domain/parse-quantity-input";
+import shoppingData from "../../../../shared-data/shopping.json";
 import {
 	getLockedStockUnitCode,
 	type ShoppingItemInventoryConfiguration,
@@ -21,7 +22,7 @@ type StockUnitCode = "count" | "g" | "ml";
 
 // 単位のリスト（選ぶ）。g・ml は、重さ・体積で数える。それ以外は、個数として数え、選んだ文字を表示する。
 export const otherUnitValue = "other";
-const countUnits = ["個", "枚", "本", "袋", "パック"] as const;
+const { countUnits, errorMessages } = shoppingData.purchaseAmount;
 
 export type UnitOption = { value: string; label: string };
 
@@ -69,7 +70,7 @@ function toUnitChoice(label: string): Pick<AmountDraft, "unit" | "customUnit"> {
 		};
 	}
 
-	return (countUnits as readonly string[]).includes(label)
+	return countUnits.includes(label)
 		? { unit: label, customUnit: "" }
 		: { unit: otherUnitValue, customUnit: label };
 }
@@ -211,8 +212,8 @@ export function buildAmountConfiguration(
 	if (!parsed) {
 		throw new Error(
 			draft.unit === otherUnitValue && draft.customUnit.trim() === ""
-				? "単位を入れてください"
-				: "0より大きい数を入れてください（例：300）",
+				? errorMessages.unitRequired
+				: errorMessages.quantityRequired,
 		);
 	}
 

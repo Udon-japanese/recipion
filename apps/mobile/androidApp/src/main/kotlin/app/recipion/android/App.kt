@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.recipion.shared.api.RecipionApi
+import app.recipion.shared.inventory.InventoryPurchaseSyncer
 import app.recipion.shared.session.LoginViewModel
 import app.recipion.shared.session.SessionState
 import app.recipion.shared.session.SessionViewModel
@@ -37,8 +38,8 @@ import app.recipion.shared.shopping.ShoppingMemoViewModel
 import app.recipion.shared.shopping.ShoppingSyncer
 
 @Composable
-fun App(api: RecipionApi, shoppingSyncer: ShoppingSyncer) {
-    val session = viewModel { SessionViewModel(api, shoppingSyncer) }
+fun App(api: RecipionApi, shoppingSyncer: ShoppingSyncer, purchaseSyncer: InventoryPurchaseSyncer) {
+    val session = viewModel { SessionViewModel(api, shoppingSyncer, purchaseSyncer) }
     val state by session.state.collectAsStateWithLifecycle()
     val updateRequired by session.updateRequired.collectAsStateWithLifecycle()
     val unsentCount by session.unsentCount.collectAsStateWithLifecycle()
@@ -59,11 +60,11 @@ fun App(api: RecipionApi, shoppingSyncer: ShoppingSyncer) {
                         onCancel = { showLogin = false },
                     )
                 } else {
-                    ShoppingFor(OwnerScope.Guest, shoppingSyncer) {
+                    ShoppingFor(OwnerScope.Guest, shoppingSyncer, purchaseSyncer) {
                         TextButton(onClick = { showLogin = true }) { Text("ログイン") }
                     }
                 }
-            is SessionState.SignedIn -> ShoppingFor(current.ownerScope, shoppingSyncer) {
+            is SessionState.SignedIn -> ShoppingFor(current.ownerScope, shoppingSyncer, purchaseSyncer) {
                 AccountMenu(name = current.profile?.name, onSignOut = session::signOut)
             }
             is SessionState.LoadFailed -> LoadFailed(current.message, onRetry = session::load)
@@ -74,7 +75,7 @@ fun App(api: RecipionApi, shoppingSyncer: ShoppingSyncer) {
         AlertDialog(
             onDismissRequest = session::cancelSignOut,
             title = { Text("送れていない変更があります") },
-            text = { Text("買い物メモの${count}件の変更を、まだサーバーに送れていません。ログアウトすると、この変更は消えます。") },
+            text = { Text("買い物メモの変更と、買ったものの在庫への反映を、合わせて${count}件、まだサーバーに送れていません。ログアウトすると、これらは消えます。") },
             dismissButton = { TextButton(onClick = session::cancelSignOut) { Text("やめる") } },
             confirmButton = { TextButton(onClick = session::confirmSignOut) { Text("消してログアウト") } },
         )
@@ -87,9 +88,14 @@ fun App(api: RecipionApi, shoppingSyncer: ShoppingSyncer) {
 
 // 持ち主ごとに、画面の状態を分ける（ログインの前後で、別のメモ）。
 @Composable
-private fun ShoppingFor(ownerScope: OwnerScope, shoppingSyncer: ShoppingSyncer, account: @Composable () -> Unit) {
+private fun ShoppingFor(
+    ownerScope: OwnerScope,
+    shoppingSyncer: ShoppingSyncer,
+    purchaseSyncer: InventoryPurchaseSyncer,
+    account: @Composable () -> Unit,
+) {
     ShoppingScreen(
-        viewModel(key = ownerScope.key) { ShoppingMemoViewModel(ownerScope, shoppingSyncer) },
+        viewModel(key = ownerScope.key) { ShoppingMemoViewModel(ownerScope, shoppingSyncer, purchaseSyncer) },
         account = account,
     )
 }

@@ -1030,6 +1030,238 @@
         ]
       }
     },
+    "/api/v1/inventory/purchases": {
+      "post": {
+        "operationId": "postApiV1InventoryPurchases",
+        "responses": {
+          "200": {
+            "description": "在庫に入れた（同じ取引 ID なら、2回目は足さない）"
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "transactionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "shoppingItemId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "ingredientName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "stockUnitCode": {
+                    "enum": [
+                      "count",
+                      "g",
+                      "ml"
+                    ],
+                    "type": "string"
+                  },
+                  "stockUnitLabel": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "trackingMode": {
+                    "default": "estimated",
+                    "$ref": "#/components/schemas/InventoryTrackingMode"
+                  },
+                  "inputQuantity": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "inputUnitCode": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "stockQuantityPerInputUnit": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "categoryId": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/ItemCategoryId"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lot": {
+                    "type": "object",
+                    "properties": {
+                      "acquiredOn": {
+                        "type": "string"
+                      },
+                      "storage": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "room",
+                              "fridge",
+                              "freezer"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expiresOn": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expiryKind": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "use-by",
+                              "best-before",
+                              "none"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expirySource": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "entered",
+                              "estimated"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "purchaseUnit": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 10
+                              },
+                              "quantity": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 1000000
+                              },
+                              "quantityUnitLabel": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 10
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "quantity",
+                              "quantityUnitLabel"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": []
+                  },
+                  "expectedUserId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "transactionId",
+                  "shoppingItemId",
+                  "ingredientName",
+                  "stockUnitCode",
+                  "stockUnitLabel",
+                  "inputQuantity",
+                  "inputUnitCode",
+                  "stockQuantityPerInputUnit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/profile": {
       "get": {
         "operationId": "getApiV1MeProfile",

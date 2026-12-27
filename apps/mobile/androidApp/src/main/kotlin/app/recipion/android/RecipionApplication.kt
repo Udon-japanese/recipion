@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.recipion.shared.api.ApiSettings
 import app.recipion.shared.api.RecipionApi
+import app.recipion.shared.inventory.InventoryPurchaseSyncer
+import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.createLocalDatabase
 import app.recipion.shared.shopping.ShoppingMemoStore
 import app.recipion.shared.shopping.ShoppingSyncer
@@ -34,8 +36,14 @@ class RecipionApplication : Application() {
         )
     }
 
+    private val localDatabase: LocalDatabase by lazy { createLocalDatabase(this) }
+
     val shoppingSyncer: ShoppingSyncer by lazy {
-        ShoppingSyncer(ShoppingMemoStore(createLocalDatabase(this)), api.shoppingSync)
+        ShoppingSyncer(ShoppingMemoStore(localDatabase), api.shoppingSync)
+    }
+
+    val purchaseSyncer: InventoryPurchaseSyncer by lazy {
+        InventoryPurchaseSyncer(localDatabase, api.inventoryPurchases)
     }
 
     override fun onCreate() {

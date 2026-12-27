@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import apiErrorsData from "../../shared-data/api-errors.json";
 import { ApiError } from "./api-error";
 import { classifyRequestError } from "./classify-request-error";
+import { isErrorCode } from "./error-codes";
 import {
 	ACCOUNT_CHANGED_MESSAGE,
 	ACCOUNT_SUSPENDED_MESSAGE,
@@ -85,6 +87,14 @@ describe("classifyRequestError（API の失敗はコードで見分ける）", (
 		expect(classifyRequestError(new ApiError(code, "文", 400), true)).toBe(
 			kind,
 		);
+	});
+
+	it("アプリと共有するコードは、どれもサーバーのコードにある", () => {
+		expect(
+			Object.values(apiErrorsData)
+				.flat()
+				.filter((code) => !isErrorCode(code)),
+		).toEqual([]);
 	});
 
 	it("端末がオフラインなら、API の失敗でも offline", () => {
