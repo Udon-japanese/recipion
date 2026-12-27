@@ -28,7 +28,11 @@ const countUnits = ["個", "枚", "本", "袋", "パック"] as const;
 export type UnitOption = { value: string; label: string };
 
 // 選べる単位。g・ml の食材は、その単位だけ。個数の食材は、g・ml（1個が何gか）も選べる。
-export function listUnitOptions(item: ShoppingItem): readonly UnitOption[] {
+// unitsInUse：入力で使っている単位（在庫を「枚」で持っている g の食材など）。リストにないと、欄が別の単位に見えてしまうため、足す。
+export function listUnitOptions(
+	item: ShoppingItem,
+	unitsInUse: readonly string[] = [],
+): readonly UnitOption[] {
 	const locked = getLockedStockUnitCode(item);
 	// kg・L で打っても、在庫には g・ml で入る（1袋＝1.5kg → 1500g）。
 	const weight: UnitOption[] = ["g", "kg", "ml", "L"].map((unit) => ({
@@ -40,10 +44,15 @@ export function listUnitOptions(item: ShoppingItem): readonly UnitOption[] {
 		{ value: otherUnitValue, label: "その他" },
 	];
 
-	if (locked === "g") return weight.slice(0, 2);
-	if (locked === "ml") return weight.slice(2);
+	const all = [...weight, ...count];
 
-	return [...weight, ...count];
+	if (locked !== "g" && locked !== "ml") return all;
+
+	const allowed = locked === "g" ? weight.slice(0, 2) : weight.slice(2);
+
+	return all.filter(
+		(option) => allowed.includes(option) || unitsInUse.includes(option.value),
+	);
 }
 
 // 在庫換算が足りない商品の、量を聞く画面の入力（「買った1つが、在庫でいくつか」＝ 数 ＋ 単位）。
