@@ -1,7 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { describeError } from "#/errors/user-facing-error";
-import { convertToStockQuantity } from "#/features/ingredients/domain/convert-to-stock-quantity";
-import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingredient-catalog";
 import {
 	allowsCustomStockUnit,
 	customStockUnitValue,
@@ -14,7 +12,6 @@ import {
 	type ItemCategoryId,
 	isItemCategoryId,
 } from "#/features/item-category/domain/item-category";
-import { formatQuantity } from "#/features/quantity/domain/format-quantity";
 import { toBaseMeasureAmount } from "#/features/quantity/domain/measure-units";
 import { parseQuantityInput } from "#/features/quantity/domain/parse-quantity-input";
 import { initialQuantityInput } from "#/features/quantity/domain/quantity-buttons";
@@ -24,6 +21,7 @@ import { createManualInventoryAdjustment } from "../../application/create-manual
 import type { InventoryListItem } from "../../application/inventory-query-repository";
 import type { ChangeInventoryTrackingModeCommand } from "../../application/inventory-tracking-mode-repository";
 import type { InventoryOperation } from "../../domain/apply-inventory-adjustment";
+import { estimateStockUnitQuantity } from "../../domain/estimate-stock-unit-quantity";
 import { resolveInventoryItemCategory } from "../../domain/inventory-category";
 import {
 	type InventoryLot,
@@ -137,46 +135,11 @@ export function useItemPanel({ item, actions, onUpdate, onDeleted }: Options) {
 		}
 	}
 
-	function estimateQuantityInUnit(
-		quantity: number,
-		option: StockUnitOption,
-	): string {
-		const converted = convertToStockQuantity(
-			{
-				quantity,
-				unitLabel:
-					item.stockUnitCode === "count"
-						? item.stockUnitLabel
-						: item.stockUnitCode,
-				stockUnitCode: option.stockUnitCode,
-				stockUnitLabel: option.stockUnitLabel,
-			},
-			findIngredientCatalogEntry(item.name),
-		);
-
-		if (converted === null) {
-			return "";
-		}
-
-		// g・ml は丸める（個数は、分数のまま。入力欄で編集できるように、桁区切りは付けない）。
-		const rounded =
-			option.stockUnitCode === "count"
-				? converted
-				: converted >= 10
-					? Math.round(converted)
-					: Math.round(converted * 10) / 10;
-
-		return formatQuantity(rounded, {
-			grouping: false,
-			allowFractions: option.stockUnitCode === "count",
-		});
-	}
-
 	function estimateLotQuantities(option: StockUnitOption) {
 		return Object.fromEntries(
 			item.lots.map((lot) => [
 				lot.id,
-				estimateQuantityInUnit(lot.quantity, option),
+				estimateStockUnitQuantity(item.name, lot.quantity, item, option),
 			]),
 		);
 	}

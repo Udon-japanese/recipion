@@ -7,6 +7,7 @@ import app.recipion.shared.api.gen.auth.SignInWithEmailOTPRequest
 import app.recipion.shared.attestation.SendCodeAttestation
 import app.recipion.shared.attestation.sendCodeRequestHash
 import app.recipion.shared.auth.authErrorMessage
+import app.recipion.shared.inventory.ChangeStockUnit
 import app.recipion.shared.inventory.ChangeTrackingMode
 import app.recipion.shared.inventory.InventoryAdjustment
 import app.recipion.shared.inventory.InventoryItemChange
@@ -218,6 +219,7 @@ class RecipionApi(
                 is RenameInventoryItem -> post("items/rename", change)
                 is SetInventoryItemCategory -> post("items/category", change)
                 is ChangeTrackingMode -> post("items/tracking-mode", change)
+                is ChangeStockUnit -> post("items/stock-unit", change)
                 is UpdateInventoryLot -> post("lots/update", change)
             }
 

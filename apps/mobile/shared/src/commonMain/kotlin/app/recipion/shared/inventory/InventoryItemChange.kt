@@ -4,6 +4,7 @@ import app.recipion.shared.config.inventoryData
 import app.recipion.shared.config.quantityData
 import app.recipion.shared.quantity.parseQuantityInput
 import app.recipion.shared.shopping.InventoryTrackingMode
+import app.recipion.shared.shopping.StockUnitCode
 import kotlinx.serialization.Serializable
 
 // 在庫の食材を変える操作。サーバーは、一覧の項目のうち、変わった欄だけを返す。
@@ -49,6 +50,35 @@ sealed interface InventoryItemForm {
     ) : InventoryItemForm {
         val label: String get() = lot.label
     }
+
+    // 在庫の単位を変える。入れた分ごとに、新しい単位での量を確かめる。
+    data class ChangeUnit(
+        val item: InventoryItem,
+        val options: List<StockUnit>,
+        val allowsCustom: Boolean,
+        // null は「その他」。
+        val chosen: StockUnit? = null,
+        val customLabel: String = "",
+        // ロットごとの、新しい単位での量（入力欄の文字のまま）。
+        val quantities: Map<String, String> = emptyMap(),
+    ) : InventoryItemForm {
+        val unit: StockUnit?
+            get() = chosen ?: customLabel.trim().ifEmpty { null }?.takeIf { allowsCustom }?.let { StockUnit(StockUnitCode.Count, it) }
+
+        // 換算した目安を入れ直す（呼び名を自分で決めるときは、換算できない）。
+        fun choose(unit: StockUnit?) = copy(
+            chosen = unit,
+            quantities = if (unit == null) {
+                emptyMap()
+            } else {
+                item.lots.associate { it.id to estimateStockUnitQuantity(item.name, it.quantity, item.stockUnit, unit) }
+            },
+        )
+
+        fun withQuantity(lotId: String, text: String) = copy(quantities = quantities + (lotId to text))
+
+        val hasEstimate: Boolean get() = quantities.values.any { it.isNotEmpty() }
+    }
 }
 
 fun InventoryItem.renameForm() = InventoryItemForm.Rename(displayName.orEmpty())
@@ -93,6 +123,7 @@ internal fun InventoryItemForm.toChange(item: InventoryItem): InventoryItemFormR
             ChangeTrackingMode(item.id, mode, quantity)
         }
         is InventoryItemForm.EditLot -> return toResult(item)
+        is InventoryItemForm.ChangeUnit -> return toResult()
     }
 
     return InventoryItemFormResult.Valid(change)
@@ -104,4 +135,5 @@ internal val InventoryItemForm.failureMessage: String
         is InventoryItemForm.Category -> "カテゴリを変更できませんでした。"
         is InventoryItemForm.Tracking -> "数え方を変更できませんでした。"
         is InventoryItemForm.EditLot -> "入れた分を直せませんでした。"
+        is InventoryItemForm.ChangeUnit -> "単位を変更できませんでした。"
     }

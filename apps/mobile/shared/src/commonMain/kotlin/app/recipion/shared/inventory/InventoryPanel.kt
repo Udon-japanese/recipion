@@ -137,9 +137,12 @@ data class InventoryPanel(
         return if (next.isStockUnit || baseUnitLabel in next.unitOptions) next else next.withUnit(item.stockUnitLabel)
     }
 
-    // 直していた分が、使い切ってなくなったら、フォームを閉じる。
-    private fun InventoryItemForm?.on(item: InventoryItem): InventoryItemForm? =
-        if (this is InventoryItemForm.EditLot) item.lots.find { it.id == lot.id }?.let { copy(lot = it) } else this
+    // 直していた分が、使い切ってなくなったら、フォームを閉じる。単位を変えるフォームは、量が変わったら、目安を入れ直す。
+    private fun InventoryItemForm?.on(item: InventoryItem): InventoryItemForm? = when (this) {
+        is InventoryItemForm.EditLot -> item.lots.find { it.id == lot.id }?.let { copy(lot = it) }
+        is InventoryItemForm.ChangeUnit -> if (item == this.item) this else item.unitForm()
+        else -> this
+    }
 
     // フォームを開く・直す・閉じる（null）。増減する分が変わったら、打った量は消す。
     internal fun withForm(form: InventoryItemForm?): InventoryPanel {

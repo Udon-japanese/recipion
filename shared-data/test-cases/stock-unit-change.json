@@ -1,0 +1,210 @@
+{
+	"options": [
+		{
+			"ingredientName": "鶏もも肉",
+			"units": [
+				{
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "枚"
+				}
+			],
+			"allowsCustom": false
+		},
+		{
+			"ingredientName": "牛乳",
+			"units": [
+				{
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g"
+				},
+				{
+					"stockUnitCode": "ml",
+					"stockUnitLabel": "ml"
+				}
+			],
+			"allowsCustom": false
+		},
+		{
+			"ingredientName": "卵",
+			"units": [
+				{
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個"
+				}
+			],
+			"allowsCustom": false
+		},
+		{
+			"ingredientName": "大根",
+			"units": [
+				{
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "本"
+				}
+			],
+			"allowsCustom": false
+		},
+		{
+			"ingredientName": "謎の食材",
+			"units": [
+				{
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g"
+				},
+				{
+					"stockUnitCode": "ml",
+					"stockUnitLabel": "ml"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "本"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "枚"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "袋"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "パック"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "束"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "玉"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "缶"
+				},
+				{
+					"stockUnitCode": "count",
+					"stockUnitLabel": "瓶"
+				}
+			],
+			"allowsCustom": true
+		}
+	],
+	"estimates": [
+		{
+			"name": "鶏もも肉：g",
+			"ingredientName": "鶏もも肉",
+			"quantity": 300,
+			"from": {
+				"stockUnitCode": "g",
+				"stockUnitLabel": "g"
+			},
+			"to": {
+				"stockUnitCode": "count",
+				"stockUnitLabel": "枚"
+			},
+			"expected": "1.2"
+		},
+		{
+			"name": "鶏もも肉：枚",
+			"ingredientName": "鶏もも肉",
+			"quantity": 2,
+			"from": {
+				"stockUnitCode": "count",
+				"stockUnitLabel": "枚"
+			},
+			"to": {
+				"stockUnitCode": "g",
+				"stockUnitLabel": "g"
+			},
+			"expected": "500"
+		},
+		{
+			"name": "牛乳：ml→g",
+			"ingredientName": "牛乳",
+			"quantity": 200,
+			"from": {
+				"stockUnitCode": "ml",
+				"stockUnitLabel": "ml"
+			},
+			"to": {
+				"stockUnitCode": "g",
+				"stockUnitLabel": "g"
+			},
+			"expected": "206"
+		},
+		{
+			"name": "牛乳：少ない量",
+			"ingredientName": "牛乳",
+			"quantity": 5,
+			"from": {
+				"stockUnitCode": "ml",
+				"stockUnitLabel": "ml"
+			},
+			"to": {
+				"stockUnitCode": "g",
+				"stockUnitLabel": "g"
+			},
+			"expected": "5.2"
+		},
+		{
+			"name": "謎の食材：換算できない",
+			"ingredientName": "謎の食材",
+			"quantity": 3,
+			"from": {
+				"stockUnitCode": "count",
+				"stockUnitLabel": "袋"
+			},
+			"to": {
+				"stockUnitCode": "g",
+				"stockUnitLabel": "g"
+			},
+			"expected": ""
+		},
+		{
+			"name": "卵：個→g",
+			"ingredientName": "卵",
+			"quantity": 3,
+			"from": {
+				"stockUnitCode": "count",
+				"stockUnitLabel": "個"
+			},
+			"to": {
+				"stockUnitCode": "g",
+				"stockUnitLabel": "g"
+			},
+			"expected": "150"
+		},
+		{
+			"name": "大根：半分",
+			"ingredientName": "大根",
+			"quantity": 500,
+			"from": {
+				"stockUnitCode": "g",
+				"stockUnitLabel": "g"
+			},
+			"to": {
+				"stockUnitCode": "count",
+				"stockUnitLabel": "本"
+			},
+			"expected": "1/2"
+		}
+	]
+}

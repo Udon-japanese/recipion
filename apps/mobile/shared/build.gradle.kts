@@ -70,6 +70,7 @@ val generateSharedTestData = registerJsonConstants(
         "SHOPPING_MEMO_ADOPTION_CASES_JSON" to "test-cases/shopping-memo-adoption.json",
         "SHOPPING_STORE_CASES_JSON" to "test-cases/shopping-store.json",
         "SHOPPING_SYNC_RECORDS_JSON" to "test-cases/shopping-sync-records.json",
+        "STOCK_UNIT_CHANGE_CASES_JSON" to "test-cases/stock-unit-change.json",
     ),
     "commonTest",
 )

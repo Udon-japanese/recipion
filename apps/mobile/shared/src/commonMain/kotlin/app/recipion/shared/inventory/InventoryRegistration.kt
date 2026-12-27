@@ -37,12 +37,10 @@ data class InventoryRegistration(
 // 在庫の単位と、量を打つ単位（g の食材を kg で打つ、など）。
 data class RegistrationUnit(val stock: StockUnit, val inputLabel: String = stock.label)
 
-private val initialUnit = RegistrationUnit(StockUnit(StockUnitCode.Gram, defaultLabel(StockUnitCode.Gram)))
+private val initialUnit = RegistrationUnit(weightUnit)
 private val initialTrackingMode = InventoryTrackingMode.Estimated
 
 val trackingModeOptions: List<Pair<InventoryTrackingMode, String>> get() = inventoryData.trackingModeLabels.toList()
-
-private fun defaultLabel(code: StockUnitCode): String = quantityData.defaultStockUnitLabels.getValue(code)
 
 private fun StockUnit.withLargerUnit(): List<RegistrationUnit> {
     val larger = findMeasureUnit(label)?.takeIf { code != StockUnitCode.Count && !it.isLarger }?.counterpart
@@ -142,7 +140,7 @@ data class InventoryRegistrationDraft(
 
         if (entry != null) {
             return renamed.copy(
-                chosenUnit = RegistrationUnit(StockUnit(entry.stockUnitCode, defaultLabel(entry.stockUnitCode))),
+                chosenUnit = RegistrationUnit(entry.standardUnit),
                 isCustomUnitChosen = false,
                 trackingMode = entry.defaultTrackingMode,
             )
@@ -191,8 +189,7 @@ data class InventoryRegistrationDraft(
     fun errorMessage(): String? = when {
         name.isBlank() -> inventoryData.registration.errorMessages.nameRequired
         isPresence -> null
-        isCustomUnit && customUnitLabel.trim().length > inventoryData.maxStockUnitLabelLength ->
-            "単位の呼び名は${inventoryData.maxStockUnitLabelLength}文字までで入力してください"
+        isCustomUnit && customUnitLabelError(customUnitLabel) != null -> customUnitLabelError(customUnitLabel)
         quantityText.isNotBlank() && parseQuantityInput(quantityText) == null -> quantityData.errorMessages.unreadable
         else -> (purchaseUnit.parse(unit.stock) as? PurchaseUnitInput.Invalid)?.message
     }
@@ -215,26 +212,8 @@ data class InventoryRegistrationDraft(
 }
 
 // 追加するときに選べる単位。よく使う数量のある食材は、サーバーがカタログの単位に固定する。
-internal fun listRegistrationUnits(name: String): List<StockUnit> {
-    val entry = findIngredientCatalogEntry(name)
-    val weight = StockUnit(StockUnitCode.Gram, defaultLabel(StockUnitCode.Gram))
-    val volume = StockUnit(StockUnitCode.Milliliter, defaultLabel(StockUnitCode.Milliliter))
-
-    if (entry == null) {
-        return listOf(weight, volume) + inventoryData.registration.commonCountLabels.map { StockUnit(StockUnitCode.Count, it) }
-    }
-
-    val standard = StockUnit(entry.stockUnitCode, defaultLabel(entry.stockUnitCode))
-
-    if (entry.presets.isNotEmpty()) return listOf(standard)
-
-    val counts = entry.unitWeights.map { StockUnit(StockUnitCode.Count, it.unit) }
-
-    return listOfNotNull(
-        weight.takeIf { standard == weight || entry.density != null || counts.isNotEmpty() },
-        volume.takeIf { standard == volume || entry.density != null },
-    ) + (counts + listOfNotNull(standard.takeIf { it.code == StockUnitCode.Count })).distinct()
-}
+internal fun listRegistrationUnits(name: String): List<StockUnit> =
+    findIngredientCatalogEntry(name)?.takeIf { it.presets.isNotEmpty() }?.let { listOf(it.standardUnit) } ?: listStockUnits(name)
 
 // 「入れたもの」に並べる文（「卵 6個」。量がなければ、名前だけ）。
 internal fun InventoryRegistration.addedLabel(): String =

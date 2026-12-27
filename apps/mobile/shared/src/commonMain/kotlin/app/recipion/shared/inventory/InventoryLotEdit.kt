@@ -46,7 +46,7 @@ fun InventoryPanel.lotLines(today: String): List<InventoryLotLine> = item.lots.m
     )
 }
 
-internal val InventoryLot.label: String get() = "${formatShortDate(acquiredOn)}に入れた分"
+val InventoryLot.label: String get() = "${formatShortDate(acquiredOn)}に入れた分"
 
 private val InventoryLot.expiryLabel: String?
     get() {
