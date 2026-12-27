@@ -81,6 +81,11 @@ internal fun japanDateOf(now: String): String = (Instant.parse(now) + JAPAN_OFFS
 @OptIn(ExperimentalTime::class)
 internal fun addDays(date: String, days: Int): String = (Instant.parse("${date}T00:00:00Z") + days.days).toString().take(DATE_LENGTH)
 
+// from から to までの日数。
+@OptIn(ExperimentalTime::class)
+internal fun daysBetween(from: String, to: String): Int =
+    (Instant.parse("${to}T00:00:00Z") - Instant.parse("${from}T00:00:00Z")).inWholeDays.toInt()
+
 private const val DATE_LENGTH = 10
 
 // 購入の確定で、在庫へ送る中身を作る（買った日は、確定した日）。

@@ -4,6 +4,16 @@ import type * as v from "valibot";
 import { apiErrorSchema } from "#/api/error-response";
 import { clientMetaSchema } from "#/config/client-versions";
 import type { ErrorStatus } from "#/errors/error-codes";
+import { dishPlacementSchema } from "#/features/dish-art/domain/dish-cover";
+import {
+	inventoryListItemSchema,
+	inventoryLotPurchaseUnitSchema,
+	inventoryLotSchema,
+} from "#/features/inventory/application/inventory-list-item-schema";
+import {
+	expiryKindSchema,
+	storageSchema,
+} from "#/features/inventory/application/inventory-lot-input";
 import { inventoryTrackingModeSchema } from "#/features/inventory/domain/inventory-tracking-mode";
 import { itemCategoryIdSchema } from "#/features/item-category/domain/item-category";
 import { profileSchema } from "#/features/profile/domain/profile";
@@ -31,6 +41,12 @@ const openApiDefinitions = {
 	ItemCategoryId: itemCategoryIdSchema,
 	InventoryTrackingMode: inventoryTrackingModeSchema,
 	InventoryConversion: inventoryConversionSchema,
+	InventoryStorage: storageSchema,
+	InventoryExpiryKind: expiryKindSchema,
+	InventoryLotPurchaseUnit: inventoryLotPurchaseUnitSchema,
+	InventoryLot: inventoryLotSchema,
+	InventoryListItem: inventoryListItemSchema,
+	DishPlacement: dishPlacementSchema,
 	ShoppingItem: shoppingItemSchema,
 	ShoppingStore: shoppingStoreSchema,
 	ShoppingBranch: shoppingBranchSchema,

@@ -1,0 +1,58 @@
+import * as v from "valibot";
+import { dishPlacementSchema } from "#/features/dish-art/domain/dish-cover";
+import { itemCategoryIdSchema } from "#/features/item-category/domain/item-category";
+import type {
+	InventoryLot,
+	InventoryLotPurchaseUnit,
+} from "../domain/inventory-lot";
+import { inventoryTrackingModeSchema } from "../domain/inventory-tracking-mode";
+import { inventoryUnitCodeSchema } from "../domain/inventory-unit";
+import { expiryKindSchema, storageSchema } from "./inventory-lot-input";
+
+// 在庫の一覧の応答の形（API の契約。アプリの型は、ここから作る）。
+
+export const inventoryLotPurchaseUnitSchema = v.object({
+	label: v.string(),
+	quantity: v.number(),
+	quantityUnitLabel: v.string(),
+}) satisfies v.GenericSchema<InventoryLotPurchaseUnit>;
+
+export const inventoryLotSchema = v.object({
+	id: v.string(),
+	quantity: v.number(),
+	acquiredOn: v.string(),
+	storage: v.nullable(storageSchema),
+	expiresOn: v.nullable(v.string()),
+	expiryKind: v.nullable(expiryKindSchema),
+	expirySource: v.nullable(v.picklist(["entered", "estimated"])),
+	purchaseUnit: v.nullable(inventoryLotPurchaseUnitSchema),
+	createdAt: v.string(),
+}) satisfies v.GenericSchema<InventoryLot>;
+
+export const inventoryListItemSchema = v.object({
+	inventoryItemId: v.string(),
+	ingredientId: v.string(),
+	// 食材の名前（レシピとの突き合わせは、これで行う）。
+	name: v.string(),
+	// ユーザーが付けた呼び名（在庫の一覧に出す。空は、食材の名前のまま）。
+	displayName: v.nullable(v.string()),
+	// ユーザーが組み立てた絵（null は、名前から決める絵。作り置きは、元のレシピの絵）。
+	art: v.nullable(v.array(dishPlacementSchema)),
+	// 保存したカテゴリ（null は未設定。画面では名前から推定する）。
+	categoryId: v.nullable(itemCategoryIdSchema),
+	// ロットの数量の合計。
+	quantity: v.number(),
+	// 在庫のあるロット（期限の早い順）。
+	lots: v.array(inventoryLotSchema),
+	stockUnitCode: inventoryUnitCodeSchema,
+	stockUnitLabel: v.string(),
+	trackingMode: inventoryTrackingModeSchema,
+	// ユーザーが決めた、この食材の期限の種類と初期の保存方法（空は、決めていない）。
+	defaultExpiryKind: v.nullable(expiryKindSchema),
+	defaultStorage: v.nullable(storageSchema),
+	// 「作った」で入れた、できあがり（作り置き）の元のレシピ。ふつうの食材は、なし。名前での突き合わせの対象にしない。
+	sourceRecipePublicId: v.optional(v.string()),
+	// 作り置きの元のレシピに付けた絵（付けていなければ、なし）。在庫の絵に使う。
+	sourceRecipeCover: v.optional(v.array(dishPlacementSchema)),
+	updatedAt: v.string(),
+});

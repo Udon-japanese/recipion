@@ -1,5 +1,6 @@
 import { itemCategories } from "#/features/item-category/domain/item-category";
 import {
+	compareExpiry,
 	compareTiles,
 	type InventoryTile,
 	inventoryZones,
@@ -23,25 +24,45 @@ export const inventoryGroupByOptions: readonly {
 	{ value: "category", label: "カテゴリ" },
 ];
 
-const noCategoryGroup: InventoryGroup = { id: "none", label: "カテゴリなし" };
+export const noCategoryGroup: InventoryGroup = {
+	id: "none",
+	label: "カテゴリなし",
+};
 
-const expiryGroups: readonly InventoryGroup[] = [
-	{ id: "expired", label: "切れている" },
-	{ id: "soon", label: "3日以内" },
-	{ id: "week", label: "2週間以内" },
-	{ id: "later", label: "それより先" },
-	{ id: "none", label: "期限なし" },
+// 日数で分けるグループ。maxDays 日以内なら入る（上から順に見る。null は、残りすべて）。
+type DaysGroup = InventoryGroup & { maxDays: number | null };
+
+// 期限までの日数。
+export const expiryGroups: readonly DaysGroup[] = [
+	{ id: "expired", label: "切れている", maxDays: -1 },
+	{ id: "soon", label: "3日以内", maxDays: 3 },
+	{ id: "week", label: "2週間以内", maxDays: 14 },
+	{ id: "later", label: "それより先", maxDays: null },
 ];
 
-const addedGroups: readonly InventoryGroup[] = [
-	{ id: "today", label: "今日" },
-	{ id: "yesterday", label: "昨日" },
-	{ id: "week", label: "1週間以内" },
-	{ id: "earlier", label: "それより前" },
-	{ id: "none", label: "在庫なし" },
+export const noExpiryGroup: InventoryGroup = { id: "none", label: "期限なし" };
+
+// 入れてからの日数。端末の時計がずれて「未来」に入れたことになっても、今日に入れる。
+export const addedGroups: readonly DaysGroup[] = [
+	{ id: "today", label: "今日", maxDays: 0 },
+	{ id: "yesterday", label: "昨日", maxDays: 1 },
+	{ id: "week", label: "1週間以内", maxDays: 7 },
+	{ id: "earlier", label: "それより前", maxDays: null },
 ];
 
-const kanaRows = [
+export const notStockedGroup: InventoryGroup = {
+	id: "none",
+	label: "在庫なし",
+};
+
+function findDaysGroup(groups: readonly DaysGroup[], days: number): string {
+	return (
+		groups.find(({ maxDays }) => maxDays === null || days <= maxDays)?.id ??
+		"none"
+	);
+}
+
+export const kanaRows = [
 	["あ", "あいうえお"],
 	["か", "かきくけこがぎぐげご"],
 	["さ", "さしすせそざじずぜぞ"],
@@ -54,7 +75,7 @@ const kanaRows = [
 	["わ", "わをん"],
 ] as const;
 
-const otherKana = "他";
+export const otherKana = "他";
 
 export function toHiragana(text: string): string {
 	return text.replace(/[ァ-ヶ]/g, (char) =>
@@ -69,41 +90,19 @@ function kanaRowOf(reading: string): string {
 }
 
 function expiryGroupOf(tile: InventoryTile, today: string): string {
-	if (tile.sortExpiresOn === null) {
-		return "none";
-	}
-
-	const days = daysBetween(today, tile.sortExpiresOn);
-
-	if (days < 0) {
-		return "expired";
-	}
-
-	if (days <= 3) {
-		return "soon";
-	}
-
-	return days <= 14 ? "week" : "later";
+	return tile.sortExpiresOn === null
+		? noExpiryGroup.id
+		: findDaysGroup(expiryGroups, daysBetween(today, tile.sortExpiresOn));
 }
 
 // 入れた日（日本時間の日付）で分ける。量のあるロットがなければ「在庫なし」。
 function addedGroupOf(tile: InventoryTile, today: string): string {
-	if (tile.sortAddedAt === null) {
-		return "none";
-	}
-
-	const days = daysBetween(toDateString(new Date(tile.sortAddedAt)), today);
-
-	// 端末の時計がずれて「未来」に入れたことになっても、今日に入れる。
-	if (days <= 0) {
-		return "today";
-	}
-
-	if (days === 1) {
-		return "yesterday";
-	}
-
-	return days <= 7 ? "week" : "earlier";
+	return tile.sortAddedAt === null
+		? notStockedGroup.id
+		: findDaysGroup(
+				addedGroups,
+				daysBetween(toDateString(new Date(tile.sortAddedAt)), today),
+			);
 }
 
 // まとめ方ごとの、グループの並び（一覧の縦タブ・チップの並び）。
@@ -112,9 +111,9 @@ export function listInventoryGroups(by: InventoryGroupBy): InventoryGroup[] {
 		case "zone":
 			return inventoryZones.map(({ id, label }) => ({ id, label }));
 		case "expiry":
-			return [...expiryGroups];
+			return [...expiryGroups, noExpiryGroup];
 		case "added":
-			return [...addedGroups];
+			return [...addedGroups, notStockedGroup];
 		case "kana":
 			return [...kanaRows.map(([label]) => label), otherKana].map((label) => ({
 				id: label,
@@ -181,15 +180,18 @@ export function compareTilesFor(
 			return compareReading;
 		case "added":
 			return compareAdded;
-		default:
+		case "zone":
 			return compareTiles;
+		default:
+			return compareExpiry;
 	}
 }
 
 // 「早めに使う」：期限が近い・切れた食材を、近い順に（場所が分かれた食材は、1つにまとめる）。
+export const useSoonLimit = 3;
+
 export function pickUseSoonTiles(
 	tiles: readonly InventoryTile[],
-	limit = 3,
 ): InventoryTile[] {
 	const seen = new Set<string>();
 
@@ -205,5 +207,5 @@ export function pickUseSoonTiles(
 
 			return true;
 		})
-		.slice(0, limit);
+		.slice(0, useSoonLimit);
 }

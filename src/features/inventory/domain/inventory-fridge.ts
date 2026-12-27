@@ -180,37 +180,44 @@ export function getLotZone(
 	});
 }
 
+// 札の文字。
+export const expiryBadgeTexts = {
+	expired: "期限切れ",
+	today: "今日",
+	tomorrow: "明日",
+	days: "{days}日",
+} as const;
+
 function expiryBadgeText(daysLeft: number): string {
 	if (daysLeft < 0) {
-		return "期限切れ";
+		return expiryBadgeTexts.expired;
 	}
 
 	if (daysLeft === 0) {
-		return "今日";
+		return expiryBadgeTexts.today;
 	}
 
 	if (daysLeft === 1) {
-		return "明日";
+		return expiryBadgeTexts.tomorrow;
 	}
 
-	return `${daysLeft}日`;
+	return expiryBadgeTexts.days.replace("{days}", String(daysLeft));
 }
+
+// 期限まで maxDays 日以内なら、その段階（上から順に見る）。
+export const expiryLevels = [
+	{ level: "expired", maxDays: -1 },
+	{ level: "soon", maxDays: 1 },
+	{ level: "near", maxDays: 3 },
+] as const;
 
 /**
  * 期限の近さ。今日を基準に、昨日以前＝切れ、今日・明日＝soon、2〜3日後＝near、それより先＝なし。
  */
-export function getExpiryLevel(
-	daysLeft: number,
-): "expired" | "soon" | "near" | "none" {
-	if (daysLeft < 0) {
-		return "expired";
-	}
-
-	if (daysLeft <= 1) {
-		return "soon";
-	}
-
-	return daysLeft <= 3 ? "near" : "none";
+export function getExpiryLevel(daysLeft: number): InventoryExpiryLevel {
+	return (
+		expiryLevels.find(({ maxDays }) => daysLeft <= maxDays)?.level ?? "none"
+	);
 }
 
 // 量が 0 より多いロットのうち、いちばん近い期限。
@@ -251,9 +258,18 @@ export function findNearestExpiry(
 	};
 }
 
-// 期限の近い順（期限なしは最後）、同じなら読み仮名の順。有無だけ（ドア）は、読み仮名の順のまま。
+// 1つの場所の中の並び：期限の近い順。有無だけ（ドア）は、読み仮名の順のまま。
 export function compareTiles(a: InventoryTile, b: InventoryTile): number {
-	if (a.zone !== "door" && a.sortExpiresOn !== b.sortExpiresOn) {
+	return a.zone === "door" ? compareReading(a, b) : compareExpiry(a, b);
+}
+
+function compareReading(a: InventoryTile, b: InventoryTile): number {
+	return a.sortReading.localeCompare(b.sortReading, "ja");
+}
+
+// 期限の近い順（期限なしは最後）、同じなら読み仮名の順。場所の違うものを並べるときは、こちらを使う。
+export function compareExpiry(a: InventoryTile, b: InventoryTile): number {
+	if (a.sortExpiresOn !== b.sortExpiresOn) {
 		if (a.sortExpiresOn === null) {
 			return 1;
 		}
@@ -265,7 +281,7 @@ export function compareTiles(a: InventoryTile, b: InventoryTile): number {
 		return a.sortExpiresOn < b.sortExpiresOn ? -1 : 1;
 	}
 
-	return a.sortReading.localeCompare(b.sortReading, "ja");
+	return compareReading(a, b);
 }
 
 // 並び順に使う「いちばん近い期限」は、近さの段階にかかわらず、日付で比べる。

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.recipion.shared.api.ApiSettings
 import app.recipion.shared.api.RecipionApi
+import app.recipion.shared.inventory.InventoryListLoader
 import app.recipion.shared.inventory.InventoryPurchaseSyncer
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.createLocalDatabase
@@ -15,13 +16,21 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
-class RecipionApplication : Application() {
+// 画面が使う、アプリに1つずつの部品。
+interface AppDependencies {
+    val api: RecipionApi
+    val shoppingSyncer: ShoppingSyncer
+    val purchaseSyncer: InventoryPurchaseSyncer
+    val inventoryLoader: InventoryListLoader
+}
+
+class RecipionApplication : Application(), AppDependencies {
     // Cloud のプロジェクト番号がないビルドでは、証明を取らない（サーバーは証明なしの枠で受ける）。
     private val attestation: PlayIntegrityAttestation? by lazy {
         BuildConfig.PLAY_CLOUD_PROJECT_NUMBER.takeIf { it != 0L }?.let { PlayIntegrityAttestation(this, it) }
     }
 
-    val api: RecipionApi by lazy {
+    override val api: RecipionApi by lazy {
         val dataStore = PreferenceDataStoreFactory.create { preferencesDataStoreFile("session") }
 
         RecipionApi(
@@ -38,12 +47,16 @@ class RecipionApplication : Application() {
 
     private val localDatabase: LocalDatabase by lazy { createLocalDatabase(this) }
 
-    val shoppingSyncer: ShoppingSyncer by lazy {
+    override val shoppingSyncer: ShoppingSyncer by lazy {
         ShoppingSyncer(ShoppingMemoStore(localDatabase), api.shoppingSync)
     }
 
-    val purchaseSyncer: InventoryPurchaseSyncer by lazy {
+    override val purchaseSyncer: InventoryPurchaseSyncer by lazy {
         InventoryPurchaseSyncer(localDatabase, api.inventoryPurchases)
+    }
+
+    override val inventoryLoader: InventoryListLoader by lazy {
+        InventoryListLoader(localDatabase, api.inventoryList)
     }
 
     override fun onCreate() {

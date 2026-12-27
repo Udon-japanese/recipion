@@ -1,7 +1,7 @@
 package app.recipion.shared.inventory
 
-import app.recipion.shared.api.ApiException
-import app.recipion.shared.config.apiErrorsData
+import app.recipion.shared.api.FailureKind
+import app.recipion.shared.api.failureKindOf
 import app.recipion.shared.config.inventoryData
 import app.recipion.shared.localdb.InventoryPurchaseRow
 import app.recipion.shared.localdb.LocalDatabase
@@ -29,16 +29,6 @@ data class PurchaseSyncResult(
 
 internal fun InventoryPurchase.toRow(ownerScope: OwnerScope, createdAt: String) =
     InventoryPurchaseRow(transactionId, ownerScope.key, createdAt, Json.encodeToString(this))
-
-private enum class FailureKind { Offline, Account, Server, Rejected }
-
-// Web の classifyRequestError と同じ分け方。
-private fun failureKindOf(error: Throwable): FailureKind = when {
-    error !is ApiException -> FailureKind.Offline
-    error.code == null || error.code in apiErrorsData.serverErrorCodes -> FailureKind.Server
-    error.code in apiErrorsData.accountErrorCodes -> FailureKind.Account
-    else -> FailureKind.Rejected
-}
 
 // 端末に貯めた購入を、在庫へ送る。画面とログアウトから同時に呼ばれても、重ねない。
 class InventoryPurchaseSyncer(database: LocalDatabase, private val sender: InventoryPurchaseSender) {

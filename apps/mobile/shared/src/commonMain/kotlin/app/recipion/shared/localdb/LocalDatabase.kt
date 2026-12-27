@@ -65,6 +65,26 @@ data class InventoryPurchaseRow(
     val payload: String,
 )
 
+// 最後に読めた在庫の一覧（サーバーの応答の JSON のまま）。
+@Entity(tableName = "inventory_cache")
+data class InventoryCacheRow(
+    @PrimaryKey val ownerScope: String,
+    val cachedAt: String,
+    val payload: String,
+)
+
+@Dao
+interface InventoryCacheDao {
+    @Query("SELECT * FROM inventory_cache WHERE ownerScope = :ownerScope")
+    suspend fun cache(ownerScope: String): InventoryCacheRow?
+
+    @Upsert
+    suspend fun putCache(row: InventoryCacheRow)
+
+    @Query("DELETE FROM inventory_cache WHERE ownerScope = :ownerScope")
+    suspend fun deleteCache(ownerScope: String)
+}
+
 @Dao
 interface InventoryPurchaseDao {
     // 同じときに確定したものは、入れた順（rowid）。
@@ -157,13 +177,16 @@ interface ShoppingDao {
         ShoppingVersionRow::class,
         ShoppingSyncStateRow::class,
         InventoryPurchaseRow::class,
+        InventoryCacheRow::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @ConstructedBy(LocalDatabaseConstructor::class)
 abstract class LocalDatabase : RoomDatabase() {
     abstract fun shopping(): ShoppingDao
+
+    abstract fun inventoryCache(): InventoryCacheDao
 
     abstract fun inventoryPurchases(): InventoryPurchaseDao
 }

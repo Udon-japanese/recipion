@@ -1,6 +1,10 @@
 package app.recipion.shared.config
 
 import app.recipion.shared.shopping.StockUnitCode
+import app.recipion.shared.inventory.ExpiryKind
+import app.recipion.shared.inventory.ExpiryLevel
+import app.recipion.shared.inventory.InventoryGroupBy
+import app.recipion.shared.inventory.InventoryZone
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -114,6 +118,51 @@ internal data class InventoryData(val longLifePantryDays: Int, val purchaseSyncM
 }
 
 internal val inventoryData: InventoryData = Json.decodeFromString(INVENTORY_JSON)
+
+@Serializable
+internal data class InventoryListData(
+    val zones: List<Zone>,
+    val groupByOptions: List<GroupByOption>,
+    val expiryGroups: List<DaysGroup>,
+    val noExpiryGroup: Group,
+    val addedGroups: List<DaysGroup>,
+    val notStockedGroup: Group,
+    val kanaRows: List<KanaRow>,
+    val otherKana: String,
+    val noCategoryGroup: Group,
+    val useSoonLimit: Int,
+    val expiryLevels: List<ExpiryLevelRange>,
+    val expiryBadgeTexts: ExpiryBadgeTexts,
+    val expiryKindLabels: Map<ExpiryKind, String>,
+    val spokenUnits: Map<String, String>,
+) {
+    @Serializable
+    data class Zone(val id: InventoryZone, val label: String)
+
+    @Serializable
+    data class GroupByOption(val value: InventoryGroupBy, val label: String)
+
+    @Serializable
+    data class Group(val id: String, val label: String)
+
+    // maxDays 日以内なら入る（上から順に見る。null は、残りすべて）。
+    @Serializable
+    data class DaysGroup(val id: String, val label: String, val maxDays: Int?)
+
+    @Serializable
+    data class KanaRow(val label: String, val characters: String)
+
+    @Serializable
+    data class ExpiryLevelRange(val level: ExpiryLevel, val maxDays: Int)
+
+    @Serializable
+    data class ExpiryBadgeTexts(val expired: String, val today: String, val tomorrow: String, val days: String)
+}
+
+internal val inventoryListData: InventoryListData by lazy { Json.decodeFromString(INVENTORY_LIST_JSON) }
+
+// アイコンの線（24×24 の SVG の path）。名前は Web と同じ。
+val iconPaths: Map<String, String> by lazy { Json.decodeFromString(ICONS_JSON) }
 
 // 文言の {max} に、上限を入れる。
 internal fun String.withMax(max: Int): String = replace("{max}", max.toString())

@@ -3,7 +3,11 @@ import { describeRoute } from "hono-openapi";
 import * as v from "valibot";
 
 import type { ResolveSession } from "#/api/middleware/session";
-import { errorResponses, sessionErrorStatuses } from "#/api/openapi";
+import {
+	errorResponses,
+	jsonResponse,
+	sessionErrorStatuses,
+} from "#/api/openapi";
 import { validate } from "#/api/validate";
 import {
 	expectedUserIdSchema,
@@ -38,6 +42,7 @@ import {
 } from "../application/inventory-item-management-input";
 import type { InventoryItemManagementRepository } from "../application/inventory-item-management-repository";
 import type { InventoryItemResolver } from "../application/inventory-item-resolver";
+import { inventoryListItemSchema } from "../application/inventory-list-item-schema";
 import type { InventoryLotRepository } from "../application/inventory-lot-repository";
 import type { InventoryQueryRepository } from "../application/inventory-query-repository";
 import type { InventoryTrackingModeRepository } from "../application/inventory-tracking-mode-repository";
@@ -98,6 +103,12 @@ export function createInventoryRoutes(
 			// 一覧は、端末のキャッシュ（所有者の印ごと）に入るので、画面が思っているユーザーと違えば断る。
 			.get(
 				"/items",
+				describeRoute({
+					responses: {
+						200: jsonResponse("在庫の一覧", v.array(inventoryListItemSchema)),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
 				validate(
 					"query",
 					v.object({ expectedUserId: v.optional(expectedUserIdSchema) }),

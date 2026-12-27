@@ -1,8 +1,12 @@
 import { formatStockAmountParts } from "#/features/quantity/domain/format-quantity";
 import { expiryKindLabels } from "./expiry-labels";
-import { type InventoryTile, inventoryZoneLabels } from "./inventory-fridge";
+import {
+	type InventoryTile,
+	type InventoryTileExpiry,
+	inventoryZoneLabels,
+} from "./inventory-fridge";
 
-const spokenUnits: Record<string, string> = {
+export const spokenUnits: Record<string, string> = {
 	g: "グラム",
 	kg: "キログラム",
 	ml: "ミリリットル",
@@ -83,4 +87,30 @@ export function describeInventoryTile(tile: InventoryTile): string {
 	}
 
 	return parts.join("、");
+}
+
+// 「早めに使う」に出す期限（「今日まで」「あと3日」「期限切れ」）。main を大きく出す。
+export function describeUseSoon(expiry: InventoryTileExpiry): {
+	before?: string;
+	main: string;
+	after?: string;
+} {
+	if (expiry.level === "expired") {
+		return { main: expiry.badgeText };
+	}
+
+	return expiry.daysLeft <= 1
+		? { main: expiry.badgeText, after: "まで" }
+		: { before: "あと", main: String(expiry.daysLeft), after: "日" };
+}
+
+// 「早めに使う」の読み上げ（「玉ねぎ（期限切れ）」）。
+export function describeUseSoonTile(tile: InventoryTile): string {
+	if (!tile.expiry) {
+		return tile.name;
+	}
+
+	const { before = "", main, after = "" } = describeUseSoon(tile.expiry);
+
+	return `${tile.name}（${before}${main}${after}）`;
 }

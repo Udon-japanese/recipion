@@ -7,6 +7,7 @@ import app.recipion.shared.api.gen.auth.SignInWithEmailOTPRequest
 import app.recipion.shared.attestation.SendCodeAttestation
 import app.recipion.shared.attestation.sendCodeRequestHash
 import app.recipion.shared.auth.authErrorMessage
+import app.recipion.shared.inventory.InventoryListRemote
 import app.recipion.shared.inventory.InventoryPurchaseSender
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingPushRecord
@@ -75,6 +76,7 @@ private const val CLIENT_HEADER = "x-recipion-client"
 private const val INTEGRITY_HEADER = "x-recipion-integrity"
 private const val SET_AUTH_TOKEN_HEADER = "set-auth-token"
 private const val AUTH_PATH_PREFIX = "/api/auth/"
+private const val INVENTORY_ITEMS_PATH = "/api/v1/inventory/items"
 private const val INVENTORY_PURCHASES_PATH = "/api/v1/inventory/purchases"
 private const val SHOPPING_SYNC_PATH = "/api/v1/shopping/sync/"
 
@@ -183,6 +185,15 @@ class RecipionApi(
                 jsonBody(JsonObject(json.encodeToJsonElement(purchase).jsonObject + ("expectedUserId" to JsonPrimitive(ownerScope.userId))))
             }
         }
+    }
+
+    val inventoryList = InventoryListRemote { ownerScope ->
+        send(INVENTORY_ITEMS_PATH) { path ->
+            client.get(path) {
+                withToken()
+                parameter("expectedUserId", ownerScope.userId)
+            }
+        }.bodyAsText()
     }
 
     suspend fun signOut() {

@@ -1,0 +1,592 @@
+{
+	"today": "2026-10-14",
+	"baseItem": {
+		"inventoryItemId": "",
+		"ingredientId": "ingredient",
+		"name": "",
+		"displayName": null,
+		"art": null,
+		"categoryId": null,
+		"quantity": 0,
+		"lots": [],
+		"stockUnitCode": "count",
+		"stockUnitLabel": "個",
+		"trackingMode": "estimated",
+		"defaultExpiryKind": null,
+		"defaultStorage": null,
+		"updatedAt": "2026-10-10T00:00:00.000Z"
+	},
+	"baseLot": {
+		"id": "",
+		"quantity": 1,
+		"acquiredOn": "2026-10-10",
+		"storage": null,
+		"expiresOn": null,
+		"expiryKind": null,
+		"expirySource": null,
+		"purchaseUnit": null,
+		"createdAt": "2026-10-10T00:00:00.000Z"
+	},
+	"items": [
+		{
+			"inventoryItemId": "milk",
+			"name": "牛乳",
+			"stockUnitCode": "ml",
+			"stockUnitLabel": "ml",
+			"trackingMode": "exact",
+			"lots": [
+				{
+					"id": "m1",
+					"quantity": 500,
+					"storage": "fridge",
+					"expiresOn": "2026-10-15",
+					"expiryKind": "use-by",
+					"expirySource": "entered"
+				},
+				{
+					"id": "m2",
+					"quantity": 300,
+					"storage": "fridge",
+					"expiresOn": "2026-10-20",
+					"createdAt": "2026-10-11T00:00:00.000Z"
+				},
+				{
+					"id": "m3",
+					"quantity": 700,
+					"storage": "freezer",
+					"expiresOn": "2026-12-01"
+				}
+			]
+		},
+		{
+			"inventoryItemId": "carrot",
+			"name": "にんじん",
+			"stockUnitLabel": "本",
+			"lots": [
+				{
+					"id": "c1",
+					"quantity": 3,
+					"createdAt": "2026-10-13T15:00:00.000Z"
+				}
+			]
+		},
+		{
+			"inventoryItemId": "salt",
+			"name": "塩",
+			"trackingMode": "presence",
+			"lots": [
+				{
+					"id": "s1",
+					"createdAt": "2026-10-01T00:00:00.000Z"
+				}
+			]
+		},
+		{
+			"inventoryItemId": "onion",
+			"name": "玉ねぎ",
+			"lots": [
+				{
+					"id": "o1",
+					"quantity": 1.5,
+					"expiresOn": "2026-10-13",
+					"expiryKind": "none",
+					"expirySource": "estimated",
+					"createdAt": "2026-10-06T15:00:00.000Z"
+				},
+				{
+					"id": "o0",
+					"quantity": 0,
+					"expiresOn": "2026-10-01",
+					"createdAt": "2026-10-14T00:00:00.000Z"
+				}
+			]
+		},
+		{
+			"inventoryItemId": "pork",
+			"name": "豚こま切れ肉",
+			"stockUnitCode": "g",
+			"stockUnitLabel": "g",
+			"lots": [
+				{
+					"id": "p1",
+					"quantity": 1500,
+					"storage": "fridge",
+					"expiresOn": "2026-10-17",
+					"expiryKind": "use-by",
+					"expirySource": "estimated",
+					"createdAt": "2026-10-12T15:00:00.000Z"
+				}
+			]
+		},
+		{
+			"inventoryItemId": "egg",
+			"name": "卵",
+			"lots": []
+		},
+		{
+			"inventoryItemId": "soy",
+			"name": "醤油",
+			"displayName": "だし醤油",
+			"trackingMode": "presence",
+			"lots": [
+				{
+					"id": "y1",
+					"quantity": 0,
+					"storage": "fridge"
+				}
+			]
+		},
+		{
+			"inventoryItemId": "tissue",
+			"name": "ティッシュ",
+			"categoryId": "household",
+			"stockUnitLabel": "箱",
+			"lots": [
+				{
+					"id": "t1",
+					"quantity": 5
+				}
+			]
+		},
+		{
+			"inventoryItemId": "frozen-carrot",
+			"name": "にんじん",
+			"displayName": "冷凍にんじん",
+			"categoryId": "frozen",
+			"defaultStorage": "fridge",
+			"stockUnitCode": "g",
+			"stockUnitLabel": "g",
+			"lots": [
+				{
+					"id": "f1",
+					"quantity": 33.333333,
+					"expiresOn": "2026-10-14"
+				}
+			]
+		},
+		{
+			"inventoryItemId": "tofu",
+			"name": "Tofu",
+			"stockUnitLabel": "丁",
+			"lots": [
+				{
+					"id": "u1",
+					"storage": "fridge",
+					"expiresOn": "2026-10-28"
+				}
+			]
+		},
+		{
+			"inventoryItemId": "miso",
+			"name": "味噌",
+			"trackingMode": "presence",
+			"lots": [
+				{
+					"id": "n1",
+					"storage": "fridge",
+					"expiresOn": "2026-10-15"
+				}
+			]
+		},
+		{
+			"inventoryItemId": "karashi",
+			"name": "からし",
+			"trackingMode": "presence",
+			"lots": [
+				{
+					"id": "k1",
+					"storage": "fridge"
+				}
+			]
+		}
+	],
+	"arrangements": [
+		{
+			"by": "zone",
+			"query": "",
+			"hideEmpty": false,
+			"expected": {
+				"useSoon": [
+					"玉ねぎ（期限切れ）",
+					"冷凍にんじん（今日まで）",
+					"牛乳（明日まで）"
+				],
+				"sections": [
+					{
+						"label": "冷蔵室",
+						"rows": [
+							"牛乳、800ミリリットル、冷蔵室、消費期限 10月15日、あと1日",
+							"豚こま切れ肉、約 1.5キログラム、冷蔵室、消費期限 10月17日、あと3日",
+							"Tofu、約 1丁、冷蔵室",
+							"卵、約 0個、冷蔵室"
+						]
+					},
+					{
+						"label": "ドア",
+						"rows": [
+							"からし、あり、ドア",
+							"味噌、あり、ドア、期限 10月15日、あと1日"
+						]
+					},
+					{
+						"label": "野菜室",
+						"rows": [
+							"にんじん、約 3本、野菜室"
+						]
+					},
+					{
+						"label": "冷凍室",
+						"rows": [
+							"冷凍にんじん、約 33グラム、冷凍室、期限 10月14日、今日まで",
+							"牛乳、700ミリリットル、冷凍室"
+						]
+					},
+					{
+						"label": "机の上",
+						"rows": [
+							"玉ねぎ、約 1 1/2個、机の上、期限切れ",
+							"塩、あり、机の上",
+							"だし醤油、なし、机の上",
+							"ティッシュ、約 5箱、机の上"
+						]
+					}
+				]
+			}
+		},
+		{
+			"by": "expiry",
+			"query": "",
+			"hideEmpty": false,
+			"expected": {
+				"useSoon": [],
+				"sections": [
+					{
+						"label": "切れている",
+						"rows": [
+							"玉ねぎ、約 1 1/2個、机の上、期限切れ"
+						]
+					},
+					{
+						"label": "3日以内",
+						"rows": [
+							"冷凍にんじん、約 33グラム、冷凍室、期限 10月14日、今日まで",
+							"牛乳、800ミリリットル、冷蔵室、消費期限 10月15日、あと1日",
+							"味噌、あり、ドア、期限 10月15日、あと1日",
+							"豚こま切れ肉、約 1.5キログラム、冷蔵室、消費期限 10月17日、あと3日"
+						]
+					},
+					{
+						"label": "2週間以内",
+						"rows": [
+							"Tofu、約 1丁、冷蔵室"
+						]
+					},
+					{
+						"label": "それより先",
+						"rows": [
+							"牛乳、700ミリリットル、冷凍室"
+						]
+					},
+					{
+						"label": "期限なし",
+						"rows": [
+							"からし、あり、ドア",
+							"塩、あり、机の上",
+							"だし醤油、なし、机の上",
+							"卵、約 0個、冷蔵室",
+							"ティッシュ、約 5箱、机の上",
+							"にんじん、約 3本、野菜室"
+						]
+					}
+				]
+			}
+		},
+		{
+			"by": "added",
+			"query": "",
+			"hideEmpty": false,
+			"expected": {
+				"useSoon": [
+					"玉ねぎ（期限切れ）",
+					"冷凍にんじん（今日まで）",
+					"牛乳（明日まで）"
+				],
+				"sections": [
+					{
+						"label": "今日",
+						"rows": [
+							"にんじん、約 3本、野菜室"
+						]
+					},
+					{
+						"label": "昨日",
+						"rows": [
+							"豚こま切れ肉、約 1.5キログラム、冷蔵室、消費期限 10月17日、あと3日"
+						]
+					},
+					{
+						"label": "1週間以内",
+						"rows": [
+							"牛乳、800ミリリットル、冷蔵室、消費期限 10月15日、あと1日",
+							"Tofu、約 1丁、冷蔵室",
+							"からし、あり、ドア",
+							"牛乳、700ミリリットル、冷凍室",
+							"ティッシュ、約 5箱、机の上",
+							"味噌、あり、ドア、期限 10月15日、あと1日",
+							"冷凍にんじん、約 33グラム、冷凍室、期限 10月14日、今日まで",
+							"玉ねぎ、約 1 1/2個、机の上、期限切れ"
+						]
+					},
+					{
+						"label": "それより前",
+						"rows": [
+							"塩、あり、机の上"
+						]
+					},
+					{
+						"label": "在庫なし",
+						"rows": [
+							"だし醤油、なし、机の上",
+							"卵、約 0個、冷蔵室"
+						]
+					}
+				]
+			}
+		},
+		{
+			"by": "kana",
+			"query": "",
+			"hideEmpty": false,
+			"expected": {
+				"useSoon": [
+					"玉ねぎ（期限切れ）",
+					"冷凍にんじん（今日まで）",
+					"牛乳（明日まで）"
+				],
+				"sections": [
+					{
+						"label": "か",
+						"rows": [
+							"からし、あり、ドア",
+							"牛乳、800ミリリットル、冷蔵室、消費期限 10月15日、あと1日",
+							"牛乳、700ミリリットル、冷凍室"
+						]
+					},
+					{
+						"label": "さ",
+						"rows": [
+							"塩、あり、机の上"
+						]
+					},
+					{
+						"label": "た",
+						"rows": [
+							"だし醤油、なし、机の上",
+							"卵、約 0個、冷蔵室",
+							"玉ねぎ、約 1 1/2個、机の上、期限切れ",
+							"ティッシュ、約 5箱、机の上"
+						]
+					},
+					{
+						"label": "な",
+						"rows": [
+							"にんじん、約 3本、野菜室"
+						]
+					},
+					{
+						"label": "は",
+						"rows": [
+							"豚こま切れ肉、約 1.5キログラム、冷蔵室、消費期限 10月17日、あと3日"
+						]
+					},
+					{
+						"label": "ま",
+						"rows": [
+							"味噌、あり、ドア、期限 10月15日、あと1日"
+						]
+					},
+					{
+						"label": "他",
+						"rows": [
+							"Tofu、約 1丁、冷蔵室",
+							"冷凍にんじん、約 33グラム、冷凍室、期限 10月14日、今日まで"
+						]
+					}
+				]
+			}
+		},
+		{
+			"by": "category",
+			"query": "",
+			"hideEmpty": false,
+			"expected": {
+				"useSoon": [
+					"玉ねぎ（期限切れ）",
+					"冷凍にんじん（今日まで）",
+					"牛乳（明日まで）"
+				],
+				"sections": [
+					{
+						"label": "野菜・果物",
+						"rows": [
+							"玉ねぎ、約 1 1/2個、机の上、期限切れ",
+							"にんじん、約 3本、野菜室"
+						]
+					},
+					{
+						"label": "日用品",
+						"rows": [
+							"ティッシュ、約 5箱、机の上"
+						]
+					},
+					{
+						"label": "肉・肉加工品",
+						"rows": [
+							"豚こま切れ肉、約 1.5キログラム、冷蔵室、消費期限 10月17日、あと3日"
+						]
+					},
+					{
+						"label": "牛乳・乳製品",
+						"rows": [
+							"牛乳、800ミリリットル、冷蔵室、消費期限 10月15日、あと1日",
+							"牛乳、700ミリリットル、冷凍室"
+						]
+					},
+					{
+						"label": "卵",
+						"rows": [
+							"卵、約 0個、冷蔵室"
+						]
+					},
+					{
+						"label": "調味料・乾物・缶詰・レトルト",
+						"rows": [
+							"味噌、あり、ドア、期限 10月15日、あと1日",
+							"からし、あり、ドア",
+							"塩、あり、机の上",
+							"だし醤油、なし、机の上"
+						]
+					},
+					{
+						"label": "冷凍食品・アイス",
+						"rows": [
+							"冷凍にんじん、約 33グラム、冷凍室、期限 10月14日、今日まで"
+						]
+					},
+					{
+						"label": "カテゴリなし",
+						"rows": [
+							"Tofu、約 1丁、冷蔵室"
+						]
+					}
+				]
+			}
+		},
+		{
+			"by": "zone",
+			"query": "",
+			"hideEmpty": true,
+			"expected": {
+				"useSoon": [
+					"玉ねぎ（期限切れ）",
+					"冷凍にんじん（今日まで）",
+					"牛乳（明日まで）"
+				],
+				"sections": [
+					{
+						"label": "冷蔵室",
+						"rows": [
+							"牛乳、800ミリリットル、冷蔵室、消費期限 10月15日、あと1日",
+							"豚こま切れ肉、約 1.5キログラム、冷蔵室、消費期限 10月17日、あと3日",
+							"Tofu、約 1丁、冷蔵室"
+						]
+					},
+					{
+						"label": "ドア",
+						"rows": [
+							"からし、あり、ドア",
+							"味噌、あり、ドア、期限 10月15日、あと1日"
+						]
+					},
+					{
+						"label": "野菜室",
+						"rows": [
+							"にんじん、約 3本、野菜室"
+						]
+					},
+					{
+						"label": "冷凍室",
+						"rows": [
+							"冷凍にんじん、約 33グラム、冷凍室、期限 10月14日、今日まで",
+							"牛乳、700ミリリットル、冷凍室"
+						]
+					},
+					{
+						"label": "机の上",
+						"rows": [
+							"玉ねぎ、約 1 1/2個、机の上、期限切れ",
+							"塩、あり、机の上",
+							"ティッシュ、約 5箱、机の上"
+						]
+					}
+				]
+			}
+		},
+		{
+			"by": "zone",
+			"query": "ニンジン",
+			"hideEmpty": false,
+			"expected": {
+				"useSoon": [],
+				"sections": [
+					{
+						"label": "野菜室",
+						"rows": [
+							"にんじん、約 3本、野菜室"
+						]
+					},
+					{
+						"label": "冷凍室",
+						"rows": [
+							"冷凍にんじん、約 33グラム、冷凍室、期限 10月14日、今日まで"
+						]
+					}
+				]
+			}
+		},
+		{
+			"by": "kana",
+			"query": "ポーク",
+			"hideEmpty": false,
+			"expected": {
+				"useSoon": [],
+				"sections": []
+			}
+		},
+		{
+			"by": "zone",
+			"query": "しょうゆ",
+			"hideEmpty": false,
+			"expected": {
+				"useSoon": [],
+				"sections": [
+					{
+						"label": "机の上",
+						"rows": [
+							"だし醤油、なし、机の上"
+						]
+					}
+				]
+			}
+		},
+		{
+			"by": "zone",
+			"query": "ない名前",
+			"hideEmpty": false,
+			"expected": {
+				"useSoon": [],
+				"sections": []
+			}
+		}
+	]
+}

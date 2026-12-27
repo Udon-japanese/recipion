@@ -13,6 +13,7 @@ const usedApiPaths = [
 	"/api/v1/meta",
 	"/api/v1/shopping/sync/push",
 	"/api/v1/shopping/sync/pull",
+	"/api/v1/inventory/items",
 	"/api/v1/inventory/purchases",
 	"/api/v1/me/profile",
 ];

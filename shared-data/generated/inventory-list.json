@@ -1,0 +1,177 @@
+{
+	"zones": [
+		{
+			"id": "fridge",
+			"label": "冷蔵室"
+		},
+		{
+			"id": "door",
+			"label": "ドア"
+		},
+		{
+			"id": "vegetable",
+			"label": "野菜室"
+		},
+		{
+			"id": "freezer",
+			"label": "冷凍室"
+		},
+		{
+			"id": "table",
+			"label": "机の上"
+		}
+	],
+	"groupByOptions": [
+		{
+			"value": "zone",
+			"label": "場所"
+		},
+		{
+			"value": "expiry",
+			"label": "期限"
+		},
+		{
+			"value": "added",
+			"label": "入れた日"
+		},
+		{
+			"value": "kana",
+			"label": "あいうえお"
+		},
+		{
+			"value": "category",
+			"label": "カテゴリ"
+		}
+	],
+	"expiryGroups": [
+		{
+			"id": "expired",
+			"label": "切れている",
+			"maxDays": -1
+		},
+		{
+			"id": "soon",
+			"label": "3日以内",
+			"maxDays": 3
+		},
+		{
+			"id": "week",
+			"label": "2週間以内",
+			"maxDays": 14
+		},
+		{
+			"id": "later",
+			"label": "それより先",
+			"maxDays": null
+		}
+	],
+	"noExpiryGroup": {
+		"id": "none",
+		"label": "期限なし"
+	},
+	"addedGroups": [
+		{
+			"id": "today",
+			"label": "今日",
+			"maxDays": 0
+		},
+		{
+			"id": "yesterday",
+			"label": "昨日",
+			"maxDays": 1
+		},
+		{
+			"id": "week",
+			"label": "1週間以内",
+			"maxDays": 7
+		},
+		{
+			"id": "earlier",
+			"label": "それより前",
+			"maxDays": null
+		}
+	],
+	"notStockedGroup": {
+		"id": "none",
+		"label": "在庫なし"
+	},
+	"kanaRows": [
+		{
+			"label": "あ",
+			"characters": "あいうえお"
+		},
+		{
+			"label": "か",
+			"characters": "かきくけこがぎぐげご"
+		},
+		{
+			"label": "さ",
+			"characters": "さしすせそざじずぜぞ"
+		},
+		{
+			"label": "た",
+			"characters": "たちつてとだぢづでど"
+		},
+		{
+			"label": "な",
+			"characters": "なにぬねの"
+		},
+		{
+			"label": "は",
+			"characters": "はひふへほばびぶべぼぱぴぷぺぽ"
+		},
+		{
+			"label": "ま",
+			"characters": "まみむめも"
+		},
+		{
+			"label": "や",
+			"characters": "やゆよ"
+		},
+		{
+			"label": "ら",
+			"characters": "らりるれろ"
+		},
+		{
+			"label": "わ",
+			"characters": "わをん"
+		}
+	],
+	"otherKana": "他",
+	"noCategoryGroup": {
+		"id": "none",
+		"label": "カテゴリなし"
+	},
+	"useSoonLimit": 3,
+	"expiryLevels": [
+		{
+			"level": "expired",
+			"maxDays": -1
+		},
+		{
+			"level": "soon",
+			"maxDays": 1
+		},
+		{
+			"level": "near",
+			"maxDays": 3
+		}
+	],
+	"expiryBadgeTexts": {
+		"expired": "期限切れ",
+		"today": "今日",
+		"tomorrow": "明日",
+		"days": "{days}日"
+	},
+	"expiryKindLabels": {
+		"use-by": "消費期限",
+		"best-before": "賞味期限",
+		"none": "期限なし"
+	},
+	"spokenUnits": {
+		"g": "グラム",
+		"kg": "キログラム",
+		"ml": "ミリリットル",
+		"L": "リットル"
+	}
+}

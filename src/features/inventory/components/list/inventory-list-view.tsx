@@ -2,22 +2,21 @@ import { useId, useMemo } from "react";
 import { SearchInput, SelectBox } from "#/components/field/field";
 import { Icon } from "#/components/icon/icon";
 import { DishArt } from "#/features/dish-art/components/dish-art";
+import { arrangeInventory } from "../../domain/arrange-inventory";
+import {
+	describeUseSoon,
+	describeUseSoonTile,
+} from "../../domain/describe-inventory-tile";
 import {
 	type InventoryFridgeZone,
 	type InventoryTile,
-	type InventoryTileExpiry,
 	type InventoryZoneId,
 	inventoryZones,
 } from "../../domain/inventory-fridge";
 import {
-	compareTilesFor,
 	type InventoryGroupBy,
 	inventoryGroupByOptions,
-	inventoryGroupOf,
-	listInventoryGroups,
-	pickUseSoonTiles,
 } from "../../domain/inventory-grouping";
-import { matchesInventorySearch } from "../../domain/inventory-search";
 import { InventoryRow } from "./inventory-row";
 import * as styles from "./list.css";
 import { zoneIcons } from "./zone-tabs";
@@ -38,35 +37,6 @@ type InventoryListViewProps = {
 
 function isZoneId(id: string): id is InventoryZoneId {
 	return inventoryZones.some((zone) => zone.id === id);
-}
-
-// 「早めに使う」のカードの、大きく出す期限（「今日まで」「あと3日」「期限切れ」）。
-function describeUseSoon(expiry: InventoryTileExpiry): {
-	before?: string;
-	main: string;
-	after?: string;
-} {
-	if (expiry.level === "expired") {
-		return { main: expiry.badgeText };
-	}
-
-	return expiry.daysLeft <= 1
-		? { main: expiry.badgeText, after: "まで" }
-		: { before: "あと", main: String(expiry.daysLeft), after: "日" };
-}
-
-function describeUseSoonSpoken(tile: InventoryTile): string {
-	if (!tile.expiry) {
-		return "";
-	}
-
-	if (tile.expiry.level === "expired") {
-		return "期限切れ";
-	}
-
-	const { before = "", main, after = "" } = describeUseSoon(tile.expiry);
-
-	return `${before}${main}${after}`;
 }
 
 type InventorySearchProps = {
@@ -131,34 +101,10 @@ export function InventoryListView({
 }: InventoryListViewProps) {
 	const useSoonHeadingId = useId();
 
-	const searched = useMemo(
-		() =>
-			zones
-				.flatMap((zone) => zone.tiles)
-				.filter((tile) => matchesInventorySearch(tile, query)),
-		[zones, query],
+	const { useSoon, sections } = useMemo(
+		() => arrangeInventory(zones, { query, by, today }),
+		[zones, query, by, today],
 	);
-
-	const sections = useMemo(() => {
-		// 場所は、画面を開いたときに決めた並びのまま。ほかは、まとめ方の並び。
-		const sorted =
-			by === "zone" ? searched : [...searched].sort(compareTilesFor(by));
-
-		return listInventoryGroups(by)
-			.map((group) => ({
-				...group,
-				tiles: sorted.filter(
-					(tile) => inventoryGroupOf(tile, by, today) === group.id,
-				),
-			}))
-			.filter((section) => section.tiles.length > 0);
-	}, [searched, by, today]);
-
-	// 期限でまとめているときと、探しているときは、出さない（同じものが、すぐ下に並ぶ）。
-	const useSoon =
-		by === "expiry" || query.trim() !== ""
-			? []
-			: pickUseSoonTiles(zones.flatMap((zone) => zone.tiles));
 
 	return (
 		<div className={styles.wrap}>
@@ -176,7 +122,7 @@ export function InventoryListView({
 									<button
 										className={styles.useSoonCard}
 										type="button"
-										aria-label={`${tile.name}（${text ? describeUseSoonSpoken(tile) : ""}）`}
+										aria-label={describeUseSoonTile(tile)}
 										aria-haspopup="dialog"
 										data-expiry={tile.expiry?.level}
 										onClick={() => onOpen(tile)}
