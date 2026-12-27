@@ -1,5 +1,6 @@
 import { itemCategories } from "#/features/item-category/domain/item-category";
 import {
+	compareExpiry,
 	compareTiles,
 	type InventoryTile,
 	inventoryZones,
@@ -181,8 +182,10 @@ export function compareTilesFor(
 			return compareReading;
 		case "added":
 			return compareAdded;
-		default:
+		case "zone":
 			return compareTiles;
+		default:
+			return compareExpiry;
 	}
 }
 
