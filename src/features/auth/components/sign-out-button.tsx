@@ -4,6 +4,7 @@ import { Button } from "#/components/button/button";
 import { useButtonAction } from "#/components/button/use-button-action";
 import { ConfirmDialog } from "#/components/dialog/confirm-dialog";
 import { Note } from "#/components/note/note";
+import { START_PATH } from "#/config/app";
 import { signedInOwnerStorage } from "#/features/shopping/infrastructure/signed-in-owner-storage";
 import { authClient } from "#/integrations/better-auth/auth-client";
 import { getAuthErrorMessage } from "#/integrations/better-auth/auth-error-message";
@@ -46,7 +47,7 @@ function describeUnsent({
 		.join("、");
 }
 
-// ログアウト。終わったら、ホームに移る。
+// ログアウト。終わったら、START_PATH に移る。
 // この端末から、その人の買い物メモ・在庫の控え・食材辞書の控えを消す（共用の端末で、次の人に残さない。次にログインしたら、サーバーから受け取り直す）。
 // まだ送れていない変更があれば、先に聞く。「消してログアウト」を選ぶまでは、消さない。ゲスト・ほかの人のデータには触らない。
 export function SignOutButton({
@@ -109,7 +110,7 @@ export function SignOutButton({
 			// この端末の「いまログインしている人」の記憶を消す（次の人に、買い物メモを見せない）。
 			signedInOwnerStorage.remove();
 			await refetch();
-			await navigate({ to: "/" });
+			await navigate({ to: START_PATH });
 
 			return true;
 		} catch {

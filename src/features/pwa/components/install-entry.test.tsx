@@ -1,12 +1,11 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetStorageItemsForTest } from "#/local-storage/storage-item";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	createInstallPromptStore,
 	type InstallOutcome,
 } from "../infrastructure/install-prompt";
-import { HomeInstallCard, InstallEntry } from "./install-entry";
+import { InstallEntry } from "./install-entry";
 
 const INSTALL_BUTTON = { name: "ホーム画面に追加" } as const;
 
@@ -42,11 +41,6 @@ function setStandalone(matches: boolean) {
 	});
 }
 
-beforeEach(() => {
-	localStorage.clear();
-	resetStorageItemsForTest();
-});
-
 afterEach(() => {
 	cleanup();
 	Reflect.deleteProperty(window, "matchMedia");
@@ -69,35 +63,6 @@ describe("InstallEntry", () => {
 		setStandalone(true);
 		const { store, deliver } = setupStore();
 		render(<InstallEntry store={store} />);
-		deliver();
-
-		expect(screen.queryByText("アプリとして使う")).toBeNull();
-	});
-});
-
-describe("HomeInstallCard", () => {
-	it("×を押したら、描き直しても、もう出さない", async () => {
-		const { store, deliver } = setupStore();
-		const { unmount } = render(<HomeInstallCard store={store} />);
-		deliver();
-
-		await userEvent.click(
-			screen.getByRole("button", { name: "アプリの案内を閉じる" }),
-		);
-		expect(screen.queryByText("アプリとして使う")).toBeNull();
-
-		unmount();
-		render(<HomeInstallCard store={store} />);
-		deliver();
-		expect(screen.queryByText("アプリとして使う")).toBeNull();
-	});
-
-	it("確認でインストールを選んだら、もう出さない", async () => {
-		const { store, deliver } = setupStore("accepted");
-		render(<HomeInstallCard store={store} />);
-		deliver();
-
-		await userEvent.click(screen.getByRole("button", INSTALL_BUTTON));
 		deliver();
 
 		expect(screen.queryByText("アプリとして使う")).toBeNull();

@@ -35,6 +35,7 @@ import { Sheet } from "#/components/sheet/sheet";
 import { Tag } from "#/components/tag/tag";
 import { Toast } from "#/components/toast/toast";
 import { Toggle } from "#/components/toggle/toggle";
+import { START_PATH } from "#/config/app";
 import { AvatarArt } from "#/features/avatar/components/avatar-art";
 import { AvatarField } from "#/features/avatar/components/avatar-field";
 import { avatarPresets } from "#/features/avatar/domain/avatar-presets";
@@ -357,14 +358,14 @@ export function UiGallery() {
 					<Button variant="secondary" leadingIcon={<span>↩</span>}>
 						元に戻す
 					</Button>
-					<ButtonLink to="/" variant="primary">
-						ホームへ（リンク）
+					<ButtonLink to={START_PATH} variant="primary">
+						買い物メモへ（リンク）
 					</ButtonLink>
-					<ButtonLink to="/" variant="secondary">
-						ホームへ（副）
+					<ButtonLink to={START_PATH} variant="secondary">
+						買い物メモへ（副）
 					</ButtonLink>
-					<ButtonLink to="/" variant="ghost">
-						ホームへ（ghost）
+					<ButtonLink to={START_PATH} variant="ghost">
+						買い物メモへ（ghost）
 					</ButtonLink>
 				</div>
 			</Section>

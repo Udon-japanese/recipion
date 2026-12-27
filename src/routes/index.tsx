@@ -1,6 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { HomePage } from "#/features/home/components/home-page";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { START_PATH } from "#/config/app";
 
+// 「/」は、PWA の start_url と、アプリの外からのリンクの入口。画面は持たない。
 export const Route = createFileRoute("/")({
-	component: HomePage,
+	beforeLoad: () => {
+		throw redirect({ to: START_PATH });
+	},
 });
