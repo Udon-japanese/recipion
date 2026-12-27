@@ -7,6 +7,7 @@ import type { IconName } from "#/components/icon/icon-definitions";
 import {
 	type ExpiryFieldsValue,
 	emptyExpiryFields,
+	withExpiryDate,
 } from "../domain/build-expiry-prefill";
 import { expiryKindLabels, storageLabels } from "../domain/expiry-labels";
 import type {
@@ -63,14 +64,6 @@ export function ExpiryFields({
 	const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 	const detailsId = useId();
 
-	function setDate(expiresOn: string) {
-		onChange({
-			...value,
-			expiresOn,
-			expirySource: expiresOn === "" ? "" : "entered",
-		});
-	}
-
 	return (
 		<div className={styles.container}>
 			<div className={styles.group}>
@@ -81,7 +74,7 @@ export function ExpiryFields({
 							value={value.expiresOn}
 							today={today}
 							disabled={disabled}
-							onChange={setDate}
+							onChange={(date) => onChange(withExpiryDate(value, date))}
 						/>
 					)}
 				</Field>

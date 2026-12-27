@@ -10,7 +10,7 @@ import {
 	describeUseSoonTile,
 	spokenUnits,
 } from "./describe-inventory-tile";
-import { expiryKindLabels } from "./expiry-labels";
+import { expiryKindLabels, storageLabels } from "./expiry-labels";
 import {
 	buildInventoryFridge,
 	expiryBadgeTexts,
@@ -57,6 +57,7 @@ describe("アプリと共有する在庫の一覧のデータ", () => {
 				expiryLevels,
 				expiryBadgeTexts,
 				expiryKindLabels,
+				storageLabels,
 				spokenUnits,
 			}),
 		).toMatchFileSnapshot(`${directory}/inventory-list.json`);

@@ -197,12 +197,21 @@ class InventoryRepositoryTest {
 
             respondToRegister = {}
             respond = { "[]" }
+            viewModel.changeRegistrationDraft { it.withPurchaseUnit(PurchaseUnitDraft("パック", "200", "g")) }
             press("400")
 
-            assertEquals(listOf("t1", "t1", "t3", "t3"), registered.map { it.transactionId })
+            assertEquals(listOf("t1", "t1", "t3", "t4"), registered.map { it.transactionId })
             assertEquals(listOf("鶏もも肉 400g"), viewModel.state.value.registration.added)
             assertEquals("", viewModel.state.value.registration.draft.name)
             viewModel.state.first { it.itemCount == 0 }
+
+            // 決めた換算は、買い物メモの記憶になり、次の候補に出る（自明な換算は残さない）。
+            viewModel.renameRegistration("鶏もも肉")
+            val next = viewModel.state.first { it.registration.draft.purchaseUnitCandidates.isNotEmpty() }.registration.draft
+            assertEquals(listOf(PurchaseUnit("パック", 200.0, "g")), next.purchaseUnitCandidates)
+            assertEquals("", next.purchaseUnit.quantityText)
+            viewModel.renameRegistration("")
+            viewModel.state.first { it.registration.draft.purchaseUnitCandidates.isEmpty() }
 
             viewModel.closeRegistration()
             assertEquals(InventoryRegistrationSheet(), viewModel.state.value.registration)

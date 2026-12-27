@@ -1,4 +1,6 @@
 import * as v from "valibot";
+import { maxStockUnitLabelLength } from "#/features/ingredients/domain/list-stock-unit-options";
+import inventoryData from "../../../../shared-data/inventory.json";
 import { isValidDateString } from "../domain/inventory-lot";
 
 export const dateStringSchema = v.pipe(
@@ -17,24 +19,33 @@ export const expiryKindSchema = v.picklist(
 );
 
 // このロットを入れたときの換算（1個＝110g など）。
+const { maxQuantity, errorMessages } = inventoryData.purchaseUnit;
+
+function withMax(message: string): string {
+	return message.replace("{max}", String(maxStockUnitLabelLength));
+}
+
 export const purchaseUnitSchema = v.object({
 	label: v.pipe(
 		v.string(),
 		v.trim(),
-		v.minLength(1, "買った単位を入力してください"),
-		v.maxLength(10, "買った単位は10文字までにしてください"),
+		v.minLength(1, errorMessages.labelRequired),
+		v.maxLength(maxStockUnitLabelLength, withMax(errorMessages.labelTooLong)),
 	),
 	quantity: v.pipe(
 		v.number(),
-		v.finite("1つあたりの量を確認してください"),
-		v.gtValue(0, "1つあたりの量は0より大きい数にしてください"),
-		v.maxValue(1_000_000, "1つあたりの量が大きすぎます"),
+		v.finite(errorMessages.unreadable),
+		v.gtValue(0, errorMessages.unreadable),
+		v.maxValue(maxQuantity, errorMessages.tooLarge),
 	),
 	quantityUnitLabel: v.pipe(
 		v.string(),
 		v.trim(),
-		v.minLength(1, "1つあたりの単位を入力してください"),
-		v.maxLength(10, "1つあたりの単位は10文字までにしてください"),
+		v.minLength(1, errorMessages.quantityUnitRequired),
+		v.maxLength(
+			maxStockUnitLabelLength,
+			withMax(errorMessages.quantityUnitTooLong),
+		),
 	),
 });
 

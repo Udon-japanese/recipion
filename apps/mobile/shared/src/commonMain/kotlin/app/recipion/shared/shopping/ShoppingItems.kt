@@ -8,6 +8,9 @@ import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
+@OptIn(ExperimentalTime::class)
+internal fun nowMillis(): Double = Clock.System.now().toEpochMilliseconds().toDouble()
+
 // Web の Date#toISOString と同じく、ミリ秒までの UTC の時刻。
 @OptIn(ExperimentalTime::class)
 fun isoTimestampNow(): String = Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds()).toString()

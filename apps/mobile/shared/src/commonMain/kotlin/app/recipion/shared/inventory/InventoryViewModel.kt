@@ -9,7 +9,6 @@ import app.recipion.shared.quantity.QuantityPreset
 import app.recipion.shared.quantity.addToQuantityInput
 import app.recipion.shared.quantity.initialQuantityInput
 import app.recipion.shared.shopping.OwnerScope
-import app.recipion.shared.shopping.isoTimestampNow
 import app.recipion.shared.shopping.randomRecordId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -220,7 +219,7 @@ class InventoryViewModel(
         preferring = viewModelScope.launch {
             val memory = repository.amountMemory(ownerScope, name)
 
-            changeRegistration { it.copy(draft = it.draft.withPreferredUnit(memory)) }
+            changeRegistration { it.copy(draft = it.draft.withMemory(memory)) }
         }
     }
 
@@ -231,13 +230,20 @@ class InventoryViewModel(
         viewModelScope.launch { repository.rememberUnit(ownerScope, state.value.registration.draft.name, unit.inputLabel) }
     }
 
+    // 換算の量の単位。g・kg などは、次のために覚える。
+    fun chooseRegistrationPurchaseUnit(quantityUnitLabel: String) {
+        preferring?.cancel()
+        changeRegistrationDraft { it.withPurchaseUnit(it.purchaseUnit.copy(quantityUnitLabel = quantityUnitLabel)) }
+        viewModelScope.launch { repository.rememberUnit(ownerScope, state.value.registration.draft.name, quantityUnitLabel) }
+    }
+
     fun register() {
         val sheet = state.value.registration
 
         if (sheet.isSubmitting || !state.value.canRegister) return
         sheet.draft.errorMessage()?.let { message -> return changeRegistration { it.copy(errorMessage = message) } }
 
-        val created = sheet.draft.toRegistration(createId(), now = isoTimestampNow())
+        val created = sheet.draft.toRegistration(createId(), today = todayInJapan())
         val registration = unconfirmedRegistration?.takeIf { created.copy(transactionId = it.transactionId) == it } ?: created
 
         changeRegistration { it.copy(isSubmitting = true, errorMessage = null) }
@@ -252,6 +258,9 @@ class InventoryViewModel(
                     it.copy(draft = if (isEdited) it.draft else it.draft.next(), added = it.added + registration.addedLabel())
                 }
                 refresh()
+                registration.lot.purchaseUnit?.let { unit ->
+                    launch { repository.rememberPurchaseUnit(ownerScope, registration.ingredientName, unit, registration.trackingMode) }
+                }
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
 
@@ -280,7 +289,7 @@ class InventoryViewModel(
         arranging?.cancel()
         arranging = viewModelScope.launch {
             val arrangement = withContext(computation) {
-                arrangeInventory(items, current.by, current.query, current.hideOutOfStock, today = japanDateOf(isoTimestampNow()))
+                arrangeInventory(items, current.by, current.query, current.hideOutOfStock, today = todayInJapan())
             }
 
             mutableState.update { it.copy(arrangement = arrangement, itemCount = items.size) }

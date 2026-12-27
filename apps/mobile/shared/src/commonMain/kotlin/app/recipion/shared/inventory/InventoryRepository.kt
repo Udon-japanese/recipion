@@ -3,7 +3,10 @@ package app.recipion.shared.inventory
 import app.recipion.shared.api.FailureKind
 import app.recipion.shared.api.failureKindOf
 import app.recipion.shared.config.inventoryData
+import app.recipion.shared.config.quantityData
 import app.recipion.shared.ingredient.ingredientMemoryKey
+import app.recipion.shared.ingredient.normalizeIngredientName
+import app.recipion.shared.ingredient.toInputUnitCode
 import app.recipion.shared.localdb.InventoryCacheRow
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.MeasureUnitPreferenceRow
@@ -11,7 +14,13 @@ import app.recipion.shared.localdb.RememberedAmountRow
 import app.recipion.shared.quantity.MeasureKind
 import app.recipion.shared.quantity.findMeasureUnit
 import app.recipion.shared.shopping.OwnerScope
+import app.recipion.shared.shopping.InventoryConversion
+import app.recipion.shared.shopping.InventoryTrackingMode
+import app.recipion.shared.shopping.ShoppingMemoStore
+import app.recipion.shared.shopping.StockUnitCode
 import app.recipion.shared.shopping.isoTimestampNow
+import app.recipion.shared.shopping.nowMillis
+import app.recipion.shared.shopping.rememberConversionChange
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
@@ -39,6 +48,7 @@ data class LoadedInventory(
 class InventoryRepository(database: LocalDatabase, private val remote: InventoryRemote) {
     private val dao = database.inventoryCache()
     private val memoryDao = database.amountMemory()
+    private val shoppingMemo = ShoppingMemoStore(database)
 
     // ログアウトで消したあとに、読み込み中だった一覧を書かない。
     private val mutex = Mutex()
@@ -110,7 +120,26 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
             largerUnits = memoryDao.unitPreferences(ownerScope.key, key)
                 .mapNotNull { row -> MeasureKind.entries.find { it.name == row.kind }?.let { it to row.isLarger } }
                 .toMap(),
+            purchaseUnits = shoppingMemo.read(ownerScope).conversionMemories
+                .filter { it.nameKey == normalizeIngredientName(ingredientName) }
+                .sortedByDescending { it.usedAt }
+                .mapNotNull { it.inventoryConversion.toPurchaseUnit(it.unitLabel) },
         )
+    }
+
+    // 在庫で決めた換算を、買い物メモの候補にもなるように覚える。
+    internal suspend fun rememberPurchaseUnit(
+        ownerScope: OwnerScope.User,
+        ingredientName: String,
+        unit: PurchaseUnit,
+        trackingMode: InventoryTrackingMode,
+        usedAt: Double = nowMillis(),
+    ) {
+        val stockUnitCode = quantityData.defaultStockUnitLabels.entries
+            .find { it.key != StockUnitCode.Count && it.value == unit.quantityUnitLabel }?.key ?: StockUnitCode.Count
+        val conversion = InventoryConversion(toInputUnitCode(unit.label), stockUnitCode, unit.quantityUnitLabel, unit.quantity, trackingMode)
+
+        shoppingMemo.update(ownerScope) { rememberConversionChange(it, ingredientName, unit.label, conversion, quantity = null, usedAt) }
     }
 
     // 最後に選んだ、重さ・体積の単位を覚える。

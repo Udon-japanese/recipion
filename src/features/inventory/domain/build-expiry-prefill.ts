@@ -32,6 +32,18 @@ export const emptyExpiryFields: ExpiryFieldsValue = {
 	expirySource: "",
 };
 
+// 日付を入れる（空は、日付なし）。目安の日付も、直したら「入力」になる。
+export function withExpiryDate(
+	value: ExpiryFieldsValue,
+	expiresOn: string,
+): ExpiryFieldsValue {
+	return {
+		...value,
+		expiresOn,
+		expirySource: expiresOn === "" ? "" : "entered",
+	};
+}
+
 // ユーザーが決めた、この食材の期限の種類と初期の保存方法。
 export type IngredientExpiryDefaults = {
 	expiryKind: InventoryExpiryKind | null;

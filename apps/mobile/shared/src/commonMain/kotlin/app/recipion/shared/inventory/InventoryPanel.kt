@@ -24,6 +24,8 @@ data class AmountMemory(
     val amounts: Map<String, List<Double>> = emptyMap(),
     // 重さ・体積で、最後に 1000 倍の単位（kg・L）を選んだか。
     val largerUnits: Map<MeasureKind, Boolean> = emptyMap(),
+    // 買い物メモの換算の記憶（新しい順）。
+    val purchaseUnits: List<PurchaseUnit> = emptyList(),
 ) {
     // 最後に選んだ方の単位にする（g → kg など）。
     fun preferredUnit(unitLabel: String): String {

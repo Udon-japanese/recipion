@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import * as v from "valibot";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	customStockUnitValue,
 	type StockUnitOption,
@@ -8,7 +8,17 @@ import {
 import { itemCategoryIdSchema } from "#/features/item-category/domain/item-category";
 import { rememberMeasureUnit } from "#/features/quantity/infrastructure/measure-unit-preference-storage";
 import shared from "../../../../../shared-data/test-cases/inventory-registration.json";
+import {
+	expiryKindSchema,
+	storageSchema,
+} from "../../application/inventory-lot-input";
+import { withExpiryDate } from "../../domain/build-expiry-prefill";
+import {
+	describePurchaseUnitInInputUnit,
+	type InventoryLotPurchaseUnit,
+} from "../../domain/inventory-lot";
 import { inventoryUnitCodeSchema } from "../../domain/inventory-unit";
+import { summarizePurchaseUnitDraft } from "../../domain/purchase-unit-draft";
 import {
 	type InventoryRegistration,
 	useInventoryRegistration,
@@ -23,11 +33,18 @@ type SharedCase = {
 		stockUnitCode: string;
 		stockUnitLabel: string;
 		categoryId: string;
+		// 新しい順。
+		purchaseUnits?: InventoryLotPurchaseUnit[];
 	};
+	// 買い物メモの換算の記憶（新しい順）。
+	memories?: InventoryLotPurchaseUnit[];
 	expected: {
 		units?: string[];
 		allowsCustomUnit?: boolean;
 		presets?: Record<string, string | undefined>;
+		conversion?: string;
+		conversionUnit?: string;
+		candidates?: string[];
 		input?: object;
 		error?: string;
 	};
@@ -37,7 +54,7 @@ const cases: SharedCase[] = shared.cases;
 
 function applyStep(
 	registration: InventoryRegistration,
-	[kind, value]: (string | null)[],
+	[kind, value, ...rest]: (string | null)[],
 ) {
 	const text = value ?? "";
 
@@ -65,17 +82,50 @@ function applyStep(
 			return registration.changeTrackingMode(text);
 		case "category":
 			return registration.chooseCategory(text);
+		case "expiresOn":
+			return registration.changeExpiry(
+				withExpiryDate(registration.expiry, text),
+			);
+		case "storage":
+			return registration.changeExpiry({
+				...registration.expiry,
+				storage: v.parse(storageSchema, text),
+			});
+		case "expiryKind":
+			return registration.changeExpiry({
+				...registration.expiry,
+				expiryKind: v.parse(expiryKindSchema, text),
+			});
+		case "conversion":
+			return registration.setPurchaseUnitDraft({
+				label: text,
+				quantityText: rest[0] ?? "",
+				quantityUnitLabel: rest[1] ?? "",
+			});
 		default:
 			throw new Error(`知らない操作です：${kind}`);
 	}
 }
 
-afterEach(() => localStorage.clear());
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ["Date"], now: new Date(shared.now) });
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+	localStorage.clear();
+});
 
 describe("在庫に追加するときの入力（アプリと共通のデータ）", () => {
 	it.each(cases)(
 		"$name",
-		async ({ steps, preferredUnits = {}, existing, expected }) => {
+		async ({
+			steps,
+			preferredUnits = {},
+			existing,
+			memories = [],
+			expected,
+		}) => {
 			for (const [name, unit] of Object.entries(preferredUnits)) {
 				rememberMeasureUnit(name, unit ?? "");
 			}
@@ -89,13 +139,17 @@ describe("在庫に追加するときの入力（アプリと共通のデータ�
 					stockUnitLabel: existing.stockUnitLabel,
 				} satisfies StockUnitOption),
 				categoryId: v.parse(itemCategoryIdSchema, existing.categoryId),
-				purchaseUnits: [],
+				purchaseUnits: existing.purchaseUnits ?? [],
 			};
 			const registerInventoryItem = vi.fn().mockResolvedValue({});
 			const { result } = renderHook(() =>
 				useInventoryRegistration({
 					registerInventoryItem,
 					onRegistered: () => {},
+					purchaseUnitMemory: {
+						candidates: () => memories,
+						remember: async () => {},
+					},
 					findExistingItem: (name) =>
 						existingItem && name === existing?.name ? existingItem : null,
 				}),
@@ -128,6 +182,27 @@ describe("在庫に追加するときの入力（アプリと共通のデータ�
 				).toEqual(expected.presets);
 			}
 
+			if (expected.conversion) {
+				expect(
+					summarizePurchaseUnitDraft(
+						current.purchaseUnitDraft,
+						current.stockUnit.stockUnitLabel,
+					),
+				).toBe(expected.conversion);
+			}
+
+			if (expected.conversionUnit) {
+				expect(current.purchaseUnitDraft.quantityUnitLabel).toBe(
+					expected.conversionUnit,
+				);
+			}
+
+			if (expected.candidates) {
+				expect(
+					current.purchaseUnitCandidates.map(describePurchaseUnitInInputUnit),
+				).toEqual(expected.candidates);
+			}
+
 			await act(async () => {
 				await current.submit(current.trackingMode === "presence");
 			});
@@ -138,7 +213,7 @@ describe("在庫に追加するときの入力（アプリと共通のデータ�
 				expect(registerInventoryItem).toHaveBeenCalledWith(
 					expect.objectContaining(expected.input),
 				);
-			} else {
+			} else if (expected.error) {
 				expect(registerInventoryItem).not.toHaveBeenCalled();
 			}
 		},

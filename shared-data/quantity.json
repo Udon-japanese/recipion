@@ -24,6 +24,7 @@
 		"ml": "ml",
 		"l": "l"
 	},
+	"inputUnitCodeLabels": { "count": "個", "unit": "つ" },
 	"vulgarFractions": {
 		"½": "1/2",
 		"⅓": "1/3",

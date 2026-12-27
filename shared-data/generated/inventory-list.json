@@ -168,6 +168,11 @@
 		"best-before": "賞味期限",
 		"none": "期限なし"
 	},
+	"storageLabels": {
+		"room": "常温",
+		"fridge": "冷蔵",
+		"freezer": "冷凍"
+	},
 	"spokenUnits": {
 		"g": "グラム",
 		"kg": "キログラム",

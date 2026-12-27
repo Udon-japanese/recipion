@@ -18,8 +18,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 data class ShoppingMemoUiState(
     val isLoading: Boolean = true,
@@ -85,7 +83,6 @@ data class ShoppingSheet(
 // 変更をまとめて送るまで待つ時間。
 private const val SYNC_DEBOUNCE_MS = 1_000L
 
-@OptIn(ExperimentalTime::class)
 class ShoppingMemoViewModel(
     private val ownerScope: OwnerScope,
     private val syncer: ShoppingSyncer,
@@ -410,8 +407,6 @@ class ShoppingMemoViewModel(
 
     private fun formOf(draft: ShoppingItemDraft) =
         ShoppingItemForm(draft, listAmountChoices(draft.name, memo), listShoppingUnitChips(draft.name, memo))
-
-    private fun nowMillis(): Double = Clock.System.now().toEpochMilliseconds().toDouble()
 
     // 足した・直した項目を、その食材の前の買い方・いつも買う店として覚える。換算は、自分で決めたときだけ覚える。
     private fun withMemory(item: ShoppingItem, current: ShoppingMemoData, isConversionChosen: Boolean): ShoppingMemoChange {

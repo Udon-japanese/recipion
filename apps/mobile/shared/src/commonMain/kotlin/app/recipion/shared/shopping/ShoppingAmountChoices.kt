@@ -61,24 +61,36 @@ fun listAmountChoices(itemName: String, memo: ShoppingMemoData): List<ShoppingAm
     return remembered + presets.filter { preset -> remembered.none(preset::isSameAmount) }
 }
 
+internal fun rememberConversionChange(
+    memo: ShoppingMemoData,
+    item: ShoppingItem,
+    usedAt: Double,
+    createId: () -> String = ::randomRecordId,
+): ShoppingMemoChange =
+    item.inventoryConversion?.let { rememberConversionChange(memo, item.name, item.unitLabel, it, item.quantity, usedAt, createId) }
+        ?: ShoppingMemoChange()
+
 /**
  * 自分で決めた換算を、その食材の記憶にする。同じ中身の記憶があれば、数量と使った時刻だけを新しくし、
  * 食材ごとの上限を超えたら、古いものから消す。Web の planConversionMemoryUpdate と同じ決まり。
  */
 internal fun rememberConversionChange(
     memo: ShoppingMemoData,
-    item: ShoppingItem,
+    itemName: String,
+    unitLabel: String?,
+    conversion: InventoryConversion,
+    // 在庫の画面で決めた換算は、買う数量がない（覚えた数量のまま）。
+    quantity: Double?,
     usedAt: Double,
     createId: () -> String = ::randomRecordId,
 ): ShoppingMemoChange {
-    val nameKey = normalizeIngredientName(item.name) ?: return ShoppingMemoChange()
-    val conversion = item.inventoryConversion ?: return ShoppingMemoChange()
+    val nameKey = normalizeIngredientName(itemName) ?: return ShoppingMemoChange()
     val sameItem = memo.conversionMemories.filter { it.nameKey == nameKey }
-    val same = sameItem.find { isSameUnit(it.unitLabel, item.unitLabel) && it.inventoryConversion.isSameContent(conversion) }
+    val same = sameItem.find { isSameUnit(it.unitLabel, unitLabel) && it.inventoryConversion.isSameContent(conversion) }
     val key = same?.key ?: createId()
 
     return ShoppingMemoChange(
-        put = listOf(ShoppingConversionMemory(key, nameKey, item.unitLabel, conversion, item.quantity, usedAt)),
+        put = listOf(ShoppingConversionMemory(key, nameKey, unitLabel, conversion, quantity ?: same?.quantity, usedAt)),
         delete = sameItem.filter { it.key != key }
             .sortedByDescending { it.usedAt }
             .drop(shoppingData.maxConversionMemoriesPerItem - 1),

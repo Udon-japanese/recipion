@@ -5,6 +5,7 @@ import app.recipion.shared.shopping.StockUnitCode
 import app.recipion.shared.inventory.ExpiryKind
 import app.recipion.shared.inventory.ExpiryLevel
 import app.recipion.shared.inventory.InventoryGroupBy
+import app.recipion.shared.inventory.InventoryStorage
 import app.recipion.shared.inventory.InventoryZone
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -30,6 +31,8 @@ internal data class QuantityData(
     val genericCountUnit: String,
     val countLikeUnits: Set<String>,
     val inputUnitCodes: Map<String, String>,
+    // 単位のコードのうち、呼び名ではないものの、読み方。
+    val inputUnitCodeLabels: Map<String, String>,
     val vulgarFractions: Map<String, String>,
     val fractionDenominators: List<Int>,
     val defaultStockUnitLabels: Map<StockUnitCode, String>,
@@ -134,6 +137,7 @@ internal data class InventoryData(
     // 自分で決める、在庫の単位の呼び名の長さ。
     val maxStockUnitLabelLength: Int,
     val registration: Registration,
+    val purchaseUnit: PurchaseUnitRules,
     val purchaseSyncMessages: PurchaseSyncMessages,
 ) {
     // commonCountLabels は、カタログにない食材で選べる数え方。
@@ -142,6 +146,21 @@ internal data class InventoryData(
 
     @Serializable
     data class RegistrationErrorMessages(val nameRequired: String)
+
+    // ロットの換算（1個＝110g など）の入力。
+    @Serializable
+    data class PurchaseUnitRules(val maxQuantity: Double, val maxCandidates: Int, val errorMessages: PurchaseUnitErrorMessages)
+
+    @Serializable
+    data class PurchaseUnitErrorMessages(
+        val unreadable: String,
+        val tooLarge: String,
+        val labelRequired: String,
+        val labelTooLong: String,
+        val quantityUnitRequired: String,
+        val quantityUnitTooLong: String,
+        val notConvertible: String,
+    )
 
     @Serializable
     data class PurchaseSyncMessages(val offline: String, val account: String, val server: String, val rejected: String)
@@ -164,6 +183,7 @@ internal data class InventoryListData(
     val expiryLevels: List<ExpiryLevelRange>,
     val expiryBadgeTexts: ExpiryBadgeTexts,
     val expiryKindLabels: Map<ExpiryKind, String>,
+    val storageLabels: Map<InventoryStorage, String>,
     val spokenUnits: Map<String, String>,
 ) {
     @Serializable

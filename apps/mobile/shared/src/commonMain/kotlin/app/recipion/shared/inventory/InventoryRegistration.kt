@@ -11,6 +11,7 @@ import app.recipion.shared.quantity.formatAmountForUnit
 import app.recipion.shared.quantity.formatQuantityInput
 import app.recipion.shared.quantity.parseQuantityInput
 import app.recipion.shared.quantity.round6
+import app.recipion.shared.quantity.toBaseMeasureUnit
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
 import kotlinx.serialization.Serializable
@@ -66,6 +67,11 @@ data class InventoryRegistrationDraft(
     private val isTrackingModeChosen: Boolean = false,
     // 在庫にすでにある、同じ食材。単位とカテゴリは、在庫に合わせる（違う単位の数を、その単位の数として足さない）。
     private val existing: InventoryItem? = null,
+    // null は、触っていない（目安のまま）。触ったら、食材名を変えても上書きしない。
+    private val chosenExpiry: ExpiryDraft? = null,
+    private val typedPurchaseUnit: PurchaseUnitDraft = PurchaseUnitDraft(),
+    // 買い物メモの換算の記憶（新しい順）。
+    private val rememberedPurchaseUnits: List<PurchaseUnit> = emptyList(),
 ) {
     private val entry get() = findIngredientCatalogEntry(name)
 
@@ -106,6 +112,26 @@ data class InventoryRegistrationDraft(
 
     val isCategoryAutomatic: Boolean get() = !isInStock && !isCategoryChosen && categoryId != null
 
+    fun expiry(today: String): ExpiryDraft =
+        chosenExpiry ?: if (name.isBlank()) ExpiryDraft() else estimateExpiry(name, categoryId, acquiredOn = today)
+
+    fun changeExpiry(today: String, change: (ExpiryDraft) -> ExpiryDraft) = copy(chosenExpiry = change(expiry(today)))
+
+    // 個数の食材の換算は「1個＝110g」の形で、呼び名は在庫の単位。
+    val isPurchaseUnitLabelFixed: Boolean get() = unit.stock.code == StockUnitCode.Count
+
+    val purchaseUnit: PurchaseUnitDraft
+        get() = if (isPurchaseUnitLabelFixed) typedPurchaseUnit.copy(label = unit.stock.label) else typedPurchaseUnit
+
+    // 前の換算。在庫のロット、買い物メモの記憶の順。
+    val purchaseUnitCandidates: List<PurchaseUnit>
+        get() = (existing?.lots.orEmpty().sortedByDescending { it.createdAt }.mapNotNull { it.purchaseUnit } + rememberedPurchaseUnits)
+            .distinct()
+            .take(inventoryData.purchaseUnit.maxCandidates)
+            .filter { (!isPurchaseUnitLabelFixed || it.label == unit.stock.label) && it.fits(unit.stock) }
+
+    fun withPurchaseUnit(draft: PurchaseUnitDraft) = copy(typedPurchaseUnit = draft)
+
     internal fun rename(name: String, items: List<InventoryItem>): InventoryRegistrationDraft {
         val renamed = copy(name = name).withExisting(items)
         val entry = findIngredientCatalogEntry(name)
@@ -131,8 +157,19 @@ data class InventoryRegistrationDraft(
         copy(existing = if (name.isBlank()) null else items.find { !it.isDish && isSameIngredient(it.name, name) })
 
     // 重さ・体積は、最後に選んだ方（kg・L）で打てるようにする。
-    internal fun withPreferredUnit(memory: AmountMemory) =
-        if (isCustomUnitChosen) this else copy(chosenUnit = unit.copy(inputLabel = memory.preferredUnit(unit.inputLabel)))
+    internal fun withMemory(memory: AmountMemory): InventoryRegistrationDraft {
+        val conversion = typedPurchaseUnit
+
+        return copy(
+            chosenUnit = if (isCustomUnitChosen) chosenUnit else unit.copy(inputLabel = memory.preferredUnit(unit.inputLabel)),
+            typedPurchaseUnit = if (conversion.quantityText.isBlank()) {
+                conversion.copy(quantityUnitLabel = memory.preferredUnit(toBaseMeasureUnit(conversion.quantityUnitLabel)))
+            } else {
+                conversion
+            },
+            rememberedPurchaseUnits = memory.purchaseUnits,
+        )
+    }
 
     fun withUnit(unit: RegistrationUnit) = copy(chosenUnit = unit, isCustomUnitChosen = false, isUnitChosen = true)
 
@@ -152,11 +189,11 @@ data class InventoryRegistrationDraft(
         isCustomUnit && customUnitLabel.trim().length > inventoryData.maxStockUnitLabelLength ->
             "単位の呼び名は${inventoryData.maxStockUnitLabelLength}文字までで入力してください"
         quantityText.isNotBlank() && parseQuantityInput(quantityText) == null -> quantityData.errorMessages.unreadable
-        else -> null
+        else -> (purchaseUnit.parse(unit.stock) as? PurchaseUnitInput.Invalid)?.message
     }
 
     // errorMessage() が null の入力だけに使う。
-    internal fun toRegistration(transactionId: String, now: String) = InventoryRegistration(
+    internal fun toRegistration(transactionId: String, today: String) = InventoryRegistration(
         transactionId = transactionId,
         ingredientName = name.trim(),
         stockUnitCode = unit.stock.code,
@@ -165,7 +202,10 @@ data class InventoryRegistrationDraft(
         categoryId = categoryId,
         initialQuantity = if (isPresence) 0.0 else round6((parseQuantityInput(quantityText) ?: 0.0) * unitScale),
         markAsAvailable = isPresence,
-        lot = estimateLot(name, categoryId, acquiredOn = japanDateOf(now)),
+        lot = expiry(today).toLot(
+            acquiredOn = today,
+            purchaseUnit = if (isPresence) null else (purchaseUnit.parse(unit.stock) as? PurchaseUnitInput.Valid)?.unit,
+        ),
     )
 }
 

@@ -2,11 +2,14 @@ import { UserFacingError } from "#/errors/user-facing-error";
 import { formatQuantity } from "#/features/quantity/domain/format-quantity";
 import { toBaseMeasureAmount } from "#/features/quantity/domain/measure-units";
 import { parseQuantityInput } from "#/features/quantity/domain/parse-quantity-input";
+import inventoryData from "../../../../shared-data/inventory.json";
 import {
 	describePurchaseUnit,
 	type InventoryLotPurchaseUnit,
 	toPurchaseUnit,
 } from "./inventory-lot";
+
+const { errorMessages, maxCandidates } = inventoryData.purchaseUnit;
 
 // ロットの換算（1個＝110g など）の入力欄の中身。量が空なら「換算なし」。
 export type PurchaseUnitDraft = {
@@ -55,7 +58,7 @@ export function fitsStockUnit(
 }
 
 /**
- * 入力欄の中身を、ロットの換算にする。量が空なら、換算なし（null）。
+ * 入力欄の中身を、ロットの換算にする。量が空か、「1枚＝1枚」のように自明なら、換算なし（null）。
  * 量が読めない・0以下、単位の呼び名が空、在庫の量に直せない（fitsStockUnit）ときは、理由つきで throw する。
  */
 export function parsePurchaseUnitDraft(
@@ -69,7 +72,7 @@ export function parsePurchaseUnitDraft(
 	const quantity = parseQuantityInput(draft.quantityText);
 
 	if (quantity === null || quantity <= 0) {
-		throw new UserFacingError("1つあたりの量を確認してください（例：200）", {
+		throw new UserFacingError(errorMessages.unreadable, {
 			code: "INVALID_INPUT",
 		});
 	}
@@ -77,13 +80,13 @@ export function parsePurchaseUnitDraft(
 	const label = draft.label.trim();
 
 	if (label === "") {
-		throw new UserFacingError("買った単位を入力してください（例：個）", {
+		throw new UserFacingError(errorMessages.labelRequired, {
 			code: "INVALID_INPUT",
 		});
 	}
 
 	if (draft.quantityUnitLabel.trim() === "") {
-		throw new UserFacingError("1つあたりの単位を入力してください（例：枚）", {
+		throw new UserFacingError(errorMessages.quantityUnitRequired, {
 			code: "INVALID_INPUT",
 		});
 	}
@@ -102,12 +105,19 @@ export function parsePurchaseUnitDraft(
 
 	if (!fitsStockUnit(unit, stockUnitLabel)) {
 		throw new UserFacingError(
-			`在庫は${stockUnitLabel}で数えるので、1${label}＝◯${unit.quantityUnitLabel}は使えません（左を${stockUnitLabel}にするか、右を${stockUnitLabel}・g・mlにしてください）`,
+			errorMessages.notConvertible
+				.replaceAll("{stock}", () => stockUnitLabel)
+				.replace("{label}", () => label)
+				.replace("{unit}", () => unit.quantityUnitLabel),
 			{ code: "INVALID_INPUT" },
 		);
 	}
 
-	return unit;
+	return toPurchaseUnit({
+		inputUnitCode: unit.label,
+		quantity: unit.quantity,
+		quantityUnitLabel: unit.quantityUnitLabel,
+	});
 }
 
 /**
@@ -120,15 +130,8 @@ export function summarizePurchaseUnitDraft(
 	stockUnitLabel: string,
 ): string {
 	const unit = parsePurchaseUnitDraft(draft, stockUnitLabel);
-	const saved =
-		unit &&
-		toPurchaseUnit({
-			inputUnitCode: unit.label,
-			quantity: unit.quantity,
-			quantityUnitLabel: unit.quantityUnitLabel,
-		});
 
-	return saved ? describePurchaseUnit(saved) : `${stockUnitLabel}のまま`;
+	return unit ? describePurchaseUnit(unit) : `${stockUnitLabel}のまま`;
 }
 
 function isSameUnit(
@@ -148,7 +151,7 @@ function isSameUnit(
  */
 export function collectPurchaseUnitCandidates(
 	sources: readonly (InventoryLotPurchaseUnit | null | undefined)[],
-	max = 3,
+	max = maxCandidates,
 ): InventoryLotPurchaseUnit[] {
 	const candidates: InventoryLotPurchaseUnit[] = [];
 

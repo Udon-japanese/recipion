@@ -8,6 +8,19 @@
 		"commonCountLabels": ["個", "本", "枚", "袋", "パック", "束", "玉", "缶", "瓶"],
 		"errorMessages": { "nameRequired": "食材名を入力してください" }
 	},
+	"purchaseUnit": {
+		"maxQuantity": 1000000,
+		"maxCandidates": 3,
+		"errorMessages": {
+			"unreadable": "1つあたりの量を確認してください（例：200）",
+			"tooLarge": "1つあたりの量が大きすぎます",
+			"labelRequired": "買った単位を入力してください（例：個）",
+			"labelTooLong": "買った単位は{max}文字までにしてください",
+			"quantityUnitRequired": "1つあたりの単位を入力してください（例：枚）",
+			"quantityUnitTooLong": "1つあたりの単位は{max}文字までにしてください",
+			"notConvertible": "在庫は{stock}で数えるので、1{label}＝◯{unit}は使えません（左を{stock}にするか、右を{stock}・g・mlにしてください）"
+		}
+	},
 	"purchaseSyncMessages": {
 		"offline": "通信できないため、買ったものを在庫に入れていません。通信が戻ったら、もう一度送ります",
 		"account": "ログインの状態を確かめられないため、買ったものを在庫に入れていません。開き直すか、ログインし直してください",

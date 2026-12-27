@@ -1,4 +1,5 @@
 {
+	"now": "2026-12-27T16:00:00.000Z",
 	"cases": [
 		{
 			"name": "カタログの食材は、単位・数え方・カテゴリが決まる",
@@ -544,6 +545,557 @@
 			],
 			"expected": {
 				"error": "数量を確認してください（例：2、0.5、1/2）"
+			}
+		},
+		{
+			"name": "期限の目安は、買った日（日本時間の今日）から数える",
+			"steps": [
+				[
+					"name",
+					"玉ねぎ"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "玉ねぎ",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "estimated",
+					"categoryId": "produce",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-11",
+						"expirySource": "estimated",
+						"expiryKind": "none"
+					}
+				}
+			}
+		},
+		{
+			"name": "日付が印字されている食材は目安を付けず、種類だけでは送らない",
+			"steps": [
+				[
+					"name",
+					"卵"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": "eggs",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {}
+				}
+			}
+		},
+		{
+			"name": "入れた日付は、食材の期限の種類と合わせて送る",
+			"steps": [
+				[
+					"name",
+					"卵"
+				],
+				[
+					"expiresOn",
+					"2027-01-05"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": "eggs",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-05",
+						"expirySource": "entered",
+						"expiryKind": "best-before"
+					}
+				}
+			}
+		},
+		{
+			"name": "カテゴリで保存方法が決まるときは、その目安にする",
+			"steps": [
+				[
+					"name",
+					"鶏もも肉"
+				],
+				[
+					"category",
+					"frozen"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "鶏もも肉",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "estimated",
+					"categoryId": "frozen",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-27",
+						"expirySource": "estimated",
+						"expiryKind": "use-by",
+						"storage": "freezer"
+					}
+				}
+			}
+		},
+		{
+			"name": "日付を消すと、「期限なし」と保存方法だけを送る",
+			"steps": [
+				[
+					"name",
+					"玉ねぎ"
+				],
+				[
+					"storage",
+					"fridge"
+				],
+				[
+					"expiresOn",
+					""
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "玉ねぎ",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "estimated",
+					"categoryId": "produce",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiryKind": "none",
+						"storage": "fridge"
+					}
+				}
+			}
+		},
+		{
+			"name": "保存方法だけを選んでも、日付は目安のまま",
+			"steps": [
+				[
+					"name",
+					"玉ねぎ"
+				],
+				[
+					"storage",
+					"fridge"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "玉ねぎ",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "estimated",
+					"categoryId": "produce",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-11",
+						"expirySource": "estimated",
+						"expiryKind": "none",
+						"storage": "fridge"
+					}
+				}
+			}
+		},
+		{
+			"name": "触った期限は、名前を直しても残す",
+			"steps": [
+				[
+					"name",
+					"玉ねぎ"
+				],
+				[
+					"expiresOn",
+					"2027-01-05"
+				],
+				[
+					"name",
+					"卵"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "卵",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "exact",
+					"categoryId": "eggs",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-05",
+						"expirySource": "entered",
+						"expiryKind": "none"
+					}
+				}
+			}
+		},
+		{
+			"name": "個数の食材の換算は、呼び名が在庫の単位",
+			"steps": [
+				[
+					"name",
+					"玉ねぎ"
+				],
+				[
+					"conversion",
+					"袋",
+					"200",
+					"g"
+				]
+			],
+			"expected": {
+				"conversion": "1個＝200g",
+				"input": {
+					"ingredientName": "玉ねぎ",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "estimated",
+					"categoryId": "produce",
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"expiresOn": "2027-01-11",
+						"expirySource": "estimated",
+						"expiryKind": "none",
+						"purchaseUnit": {
+							"label": "個",
+							"quantity": 200,
+							"quantityUnitLabel": "g"
+						}
+					}
+				}
+			}
+		},
+		{
+			"name": "kg で打った換算は、g で送る",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"conversion",
+					" 袋 ",
+					"1.5",
+					"kg"
+				]
+			],
+			"expected": {
+				"conversion": "1袋＝1.5kg",
+				"input": {
+					"ingredientName": "謎の食材",
+					"stockUnitCode": "g",
+					"stockUnitLabel": "g",
+					"trackingMode": "estimated",
+					"categoryId": null,
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {
+						"purchaseUnit": {
+							"label": "袋",
+							"quantity": 1500,
+							"quantityUnitLabel": "g"
+						}
+					}
+				}
+			}
+		},
+		{
+			"name": "自明な換算は送らない",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"unit",
+					"枚"
+				],
+				[
+					"conversion",
+					"",
+					"1",
+					"枚"
+				]
+			],
+			"expected": {
+				"conversion": "枚のまま",
+				"input": {
+					"ingredientName": "謎の食材",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "枚",
+					"trackingMode": "estimated",
+					"categoryId": null,
+					"initialQuantity": 0,
+					"markAsAvailable": false,
+					"lot": {}
+				}
+			}
+		},
+		{
+			"name": "数えない食材は、換算を送らず、期限は送る",
+			"steps": [
+				[
+					"name",
+					"玉ねぎ"
+				],
+				[
+					"conversion",
+					"",
+					"200",
+					"g"
+				],
+				[
+					"trackingMode",
+					"presence"
+				]
+			],
+			"expected": {
+				"input": {
+					"ingredientName": "玉ねぎ",
+					"stockUnitCode": "count",
+					"stockUnitLabel": "個",
+					"trackingMode": "presence",
+					"categoryId": "produce",
+					"initialQuantity": 0,
+					"markAsAvailable": true,
+					"lot": {
+						"expiresOn": "2027-01-11",
+						"expirySource": "estimated",
+						"expiryKind": "none"
+					}
+				}
+			}
+		},
+		{
+			"name": "換算の候補は、在庫の新しい順、買い物メモの記憶の順に、重ねず3つまで",
+			"steps": [
+				[
+					"name",
+					"玉ねぎ"
+				]
+			],
+			"existing": {
+				"name": "玉ねぎ",
+				"stockUnitCode": "count",
+				"stockUnitLabel": "個",
+				"categoryId": "produce",
+				"purchaseUnits": [
+					{
+						"label": "個",
+						"quantity": 200,
+						"quantityUnitLabel": "g"
+					},
+					{
+						"label": "袋",
+						"quantity": 3,
+						"quantityUnitLabel": "個"
+					}
+				]
+			},
+			"memories": [
+				{
+					"label": "個",
+					"quantity": 200,
+					"quantityUnitLabel": "g"
+				},
+				{
+					"label": "個",
+					"quantity": 1000,
+					"quantityUnitLabel": "g"
+				},
+				{
+					"label": "個",
+					"quantity": 150,
+					"quantityUnitLabel": "g"
+				}
+			],
+			"expected": {
+				"candidates": [
+					"1個＝200g",
+					"1個＝1000g"
+				]
+			}
+		},
+		{
+			"name": "換算の量も、最後に選んだ単位（kg）から始める",
+			"steps": [
+				[
+					"name",
+					"米"
+				]
+			],
+			"preferredUnits": {
+				"米": "kg"
+			},
+			"expected": {
+				"conversionUnit": "kg"
+			}
+		},
+		{
+			"name": "換算の誤り：読めない量",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"conversion",
+					"袋",
+					"たくさん",
+					"g"
+				]
+			],
+			"expected": {
+				"error": "1つあたりの量を確認してください（例：200）"
+			}
+		},
+		{
+			"name": "換算の誤り：0",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"conversion",
+					"袋",
+					"0",
+					"g"
+				]
+			],
+			"expected": {
+				"error": "1つあたりの量を確認してください（例：200）"
+			}
+		},
+		{
+			"name": "換算の誤り：呼び名がない",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"conversion",
+					" ",
+					"200",
+					"g"
+				]
+			],
+			"expected": {
+				"error": "買った単位を入力してください（例：個）"
+			}
+		},
+		{
+			"name": "換算の誤り：単位がない",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"conversion",
+					"袋",
+					"200",
+					""
+				]
+			],
+			"expected": {
+				"error": "1つあたりの単位を入力してください（例：枚）"
+			}
+		},
+		{
+			"name": "換算の誤り：在庫の量に直せない",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"conversion",
+					"袋",
+					"6",
+					"枚"
+				]
+			],
+			"expected": {
+				"error": "在庫はgで数えるので、1袋＝◯枚は使えません（左をgにするか、右をg・g・mlにしてください）"
+			}
+		},
+		{
+			"name": "換算の誤り：長すぎる呼び名",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"conversion",
+					"あいうえおかきくけこさ",
+					"200",
+					"g"
+				]
+			],
+			"expected": {
+				"error": "買った単位は10文字までにしてください"
+			}
+		},
+		{
+			"name": "換算の誤り：大きすぎる量",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"conversion",
+					"袋",
+					"1001",
+					"kg"
+				]
+			],
+			"expected": {
+				"error": "1つあたりの量が大きすぎます"
+			}
+		},
+		{
+			"name": "換算の誤り：長すぎる単位",
+			"steps": [
+				[
+					"name",
+					"謎の食材"
+				],
+				[
+					"unit",
+					"袋"
+				],
+				[
+					"conversion",
+					"",
+					"6",
+					"あいうえおかきくけこさ"
+				]
+			],
+			"expected": {
+				"error": "1つあたりの単位は10文字までにしてください"
 			}
 		}
 	]

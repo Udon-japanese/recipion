@@ -3,6 +3,8 @@ import {
 	formatQuantity,
 	formatStockAmountWithUnit,
 } from "#/features/quantity/domain/format-quantity";
+import { findMeasureUnit } from "#/features/quantity/domain/measure-units";
+import quantityData from "../../../../shared-data/quantity.json";
 import type { InventoryTrackingMode } from "./apply-inventory-adjustment";
 
 // 在庫は、買った（追加した）単位ごとの「ロット」で持つ。食材の数量は、ロットの数量の合計。
@@ -118,20 +120,9 @@ export function sortLotsForConsumption(
 	return [...lots].sort(compareLotsForConsumption);
 }
 
-// 重さ・体積そのものの単位。これで買ったものは、買った単位の換算を持たない（量がそのまま在庫になる）。
-const plainInputUnitCodes: ReadonlySet<string> = new Set([
-	"g",
-	"kg",
-	"ml",
-	"l",
-	"cc",
-]);
-
 // 換算のコードのうち、呼び名ではないもの（個数の総称・単位を書かなかった印）の表し方。
-const inputUnitCodeLabels: Readonly<Record<string, string>> = {
-	count: "個",
-	unit: "つ",
-};
+const inputUnitCodeLabels: Readonly<Record<string, string | undefined>> =
+	quantityData.inputUnitCodeLabels;
 
 /**
  * 買った単位と換算から、ロットに残す換算を決める。
@@ -152,10 +143,11 @@ export function toPurchaseUnit(input: {
 	if (
 		label === "" ||
 		quantityUnitLabel === "" ||
-		plainInputUnitCodes.has(label.toLocaleLowerCase("ja-JP")) ||
+		findMeasureUnit(label) !== null ||
 		!(input.quantity > 0) ||
 		!Number.isFinite(input.quantity) ||
-		(input.quantity === 1 && (label === quantityUnitLabel || label === "つ"))
+		(input.quantity === 1 &&
+			(label === quantityUnitLabel || label === inputUnitCodeLabels.unit))
 	) {
 		return null;
 	}
