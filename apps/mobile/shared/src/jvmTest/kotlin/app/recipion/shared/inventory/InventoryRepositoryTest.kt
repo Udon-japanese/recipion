@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.yield
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -446,7 +447,8 @@ class InventoryRepositoryTest {
 
             viewModel.groupBy(InventoryGroupBy.Kana)
             viewModel.setHideOutOfStock(true)
-            assertEquals(InventoryListSettings(InventoryGroupBy.Kana, hideOutOfStock = true), repository.listSettings())
+            // 保存は裏で行うので、書き終わるのを待つ。
+            while (repository.listSettings() != InventoryListSettings(InventoryGroupBy.Kana, hideOutOfStock = true)) yield()
             val reopened = open()
             reopened.refresh()
             reopened.state.first { !it.isLoading }

@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -58,6 +60,7 @@ class InventoryViewModel(
     private var items: List<InventoryItem>? = null
     private var loading: Job? = null
     private var arranging: Job? = null
+    private val savingSettings = Mutex()
 
     // 場所の中での並び。読み込んだとき・期限などを直したときに、決め直す（null）。
     private var ranks: Map<String, Int>? = null
@@ -128,7 +131,8 @@ class InventoryViewModel(
 
     private fun changeSettings(transform: (InventoryListSettings) -> InventoryListSettings) {
         change { it.copy(settings = transform(it.settings)) }
-        viewModelScope.launch { repository.rememberListSettings(state.value.settings) }
+        // 続けて変えても、古い設定が後から書かれないように、1つずつ、その時点の設定を書く。
+        viewModelScope.launch { savingSettings.withLock { repository.rememberListSettings(state.value.settings) } }
     }
 
     fun openPanel(itemId: String) {
