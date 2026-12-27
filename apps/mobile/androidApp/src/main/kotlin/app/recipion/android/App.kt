@@ -48,7 +48,7 @@ private enum class Tab(val label: String, val icon: String) {
 
 @Composable
 fun App(dependencies: AppDependencies) {
-    val session = viewModel { with(dependencies) { SessionViewModel(api, shoppingSyncer, purchaseSyncer, inventoryLoader) } }
+    val session = viewModel { with(dependencies) { SessionViewModel(api, shoppingSyncer, purchaseSyncer, inventoryRepository) } }
     val state by session.state.collectAsStateWithLifecycle()
     val updateRequired by session.updateRequired.collectAsStateWithLifecycle()
     val unsentCount by session.unsentCount.collectAsStateWithLifecycle()
@@ -122,7 +122,7 @@ private fun TabsFor(
                     OwnerScope.Guest -> InventoryGuestScreen(onLogin)
                     is OwnerScope.User -> InventoryScreen(
                         viewModel(key = "inventory:${ownerScope.key}") {
-                            InventoryViewModel(ownerScope, dependencies.inventoryLoader, dependencies.purchaseSyncer)
+                            InventoryViewModel(ownerScope, dependencies.inventoryRepository, dependencies.purchaseSyncer)
                         },
                         account = account,
                     )

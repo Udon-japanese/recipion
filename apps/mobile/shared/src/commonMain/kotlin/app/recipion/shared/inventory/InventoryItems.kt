@@ -1,8 +1,15 @@
 package app.recipion.shared.inventory
 
+import app.recipion.shared.quantity.round6
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import app.recipion.shared.api.gen.InventoryAdjustmentResult
 import app.recipion.shared.api.gen.InventoryExpiryKind as WireExpiryKind
 import app.recipion.shared.api.gen.InventoryListItem as WireInventoryListItem
 import app.recipion.shared.api.gen.InventoryLot as WireInventoryLot
@@ -37,12 +44,29 @@ data class InventoryLot(
     val createdAt: String,
 )
 
+internal val List<InventoryLot>.totalQuantity: Double get() = round6(sumOf { it.quantity })
+
+internal val InventoryItem.totalQuantity: Double get() = lots.totalQuantity
+
 // サーバーの応答には、アプリがまだ使わない欄もある。
 private val wireJson = Json { ignoreUnknownKeys = true }
 
 // サーバーの応答の JSON を、在庫の一覧にする（形が違えば、例外）。
 internal fun decodeInventoryItems(body: String): List<InventoryItem> =
     wireJson.decodeFromString<List<WireInventoryListItem>>(body).map { it.toDomain() }
+
+// 控えの JSON の1つの食材の量とロットを、増減の応答（形は契約のとおり）のものに替える。
+internal fun replaceStock(body: String, itemId: String, adjusted: String): String {
+    wireJson.decodeFromString<InventoryAdjustmentResult>(adjusted)
+    val stock = wireJson.parseToJsonElement(adjusted).jsonObject.filterKeys { it == "quantity" || it == "lots" }
+    val items = wireJson.parseToJsonElement(body).jsonArray.map { element ->
+        val item = element.jsonObject
+
+        if (item["inventoryItemId"]?.jsonPrimitive?.content == itemId) JsonObject(item + stock) else item
+    }
+
+    return JsonArray(items).toString()
+}
 
 private fun WireInventoryListItem.toDomain() = InventoryItem(
     id = inventoryItemId,

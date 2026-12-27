@@ -7,7 +7,7 @@ import app.recipion.shared.api.gen.Profile
 import app.recipion.shared.api.TestApi
 import app.recipion.shared.api.respondJson
 import app.recipion.shared.api.respondSession
-import app.recipion.shared.inventory.InventoryListLoader
+import app.recipion.shared.inventory.InventoryRepository
 import app.recipion.shared.inventory.InventoryPurchaseSyncer
 import app.recipion.shared.localdb.InventoryCacheRow
 import app.recipion.shared.localdb.LocalDatabase
@@ -76,7 +76,7 @@ class SessionViewModelTest {
                     else -> respondJson("""{"error":{"code":"X","message":"失敗しました"}}""", case.status)
                 }
             }
-            val session = SessionViewModel(test.api, ShoppingSyncer(store, test.api.shoppingSync), InventoryPurchaseSyncer(database, test.api.inventoryPurchases), InventoryListLoader(database, test.api.inventoryList))
+            val session = SessionViewModel(test.api, ShoppingSyncer(store, test.api.shoppingSync), InventoryPurchaseSyncer(database, test.api.inventoryPurchases), InventoryRepository(database, test.api.inventory))
             settle()
 
             assertEquals(case.expected, session.state.value, case.label)
@@ -94,7 +94,7 @@ class SessionViewModelTest {
                 else -> respondJson("{}", HttpStatusCode.ServiceUnavailable)
             }
         }
-        val session = SessionViewModel(test.api, ShoppingSyncer(store, test.api.shoppingSync), InventoryPurchaseSyncer(database, test.api.inventoryPurchases), InventoryListLoader(database, test.api.inventoryList))
+        val session = SessionViewModel(test.api, ShoppingSyncer(store, test.api.shoppingSync), InventoryPurchaseSyncer(database, test.api.inventoryPurchases), InventoryRepository(database, test.api.inventory))
         settle()
         store.put(user, listOf(item("a")))
         store.put(OwnerScope.Guest, listOf(item("g")))

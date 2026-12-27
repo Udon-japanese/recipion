@@ -48,38 +48,26 @@ fun formatQuantity(value: Double, allowFractions: Boolean = true, grouping: Bool
 }
 
 // 買うときの量（「2個」「1/3本」「1.5kg」）。重さ・体積は分数にせず、1,000g 以上は kg、1,000ml・1,000cc 以上は L で書く。
-fun formatAmountForUnit(value: Double, unitLabel: String?): String = amountPartsForUnit(value, unitLabel).toString()
-
-// 量の、数と単位（一覧で、数だけを大きく出すため）。
-data class AmountParts(val amount: String, val unitLabel: String) {
-    override fun toString(): String = amount + unitLabel
-}
-
-private fun amountPartsForUnit(value: Double, unitLabel: String?): AmountParts {
+fun formatAmountForUnit(value: Double, unitLabel: String?): String {
     val measure = findMeasureUnit(unitLabel)
 
     if (measure != null && !measure.isLarger && value.isFinite() && abs(value) >= quantityData.largerMeasureFactor) {
         // 元の単位の小数6桁までを 1000 で割っても、桁を失わないよう、9桁まで。
-        val larger = formatDecimal(value / quantityData.largerMeasureFactor, maximumFractionDigits = 9, grouping = true)
-
-        return AmountParts(larger, measure.counterpart)
+        return formatDecimal(value / quantityData.largerMeasureFactor, maximumFractionDigits = 9, grouping = true) + measure.counterpart
     }
 
-    return AmountParts(formatQuantity(value, allowFractions = measure == null), unitLabel ?: "")
+    return formatQuantity(value, allowFractions = measure == null) + (unitLabel ?: "")
 }
 
 // 在庫の単位での量を、丸めて書く（「約」は付けない）。個数は分数か小数第1位まで。g・ml は、10以上は整数、それ未満は小数第1位まで。
-fun formatStockAmount(value: Double, stockUnitCode: StockUnitCode, stockUnitLabel: String): String =
-    stockAmountParts(value, stockUnitCode, stockUnitLabel).toString()
-
-fun stockAmountParts(value: Double, stockUnitCode: StockUnitCode, stockUnitLabel: String): AmountParts {
+fun formatStockAmount(value: Double, stockUnitCode: StockUnitCode, stockUnitLabel: String): String {
     val tenths = floor(value * 10 + 0.5) / 10
 
     if (stockUnitCode == StockUnitCode.Count) {
         val text = formatQuantity(value)
 
-        return AmountParts(if ('.' in text) formatQuantity(tenths, allowFractions = false) else text, stockUnitLabel)
+        return (if ('.' in text) formatQuantity(tenths, allowFractions = false) else text) + stockUnitLabel
     }
 
-    return amountPartsForUnit(if (value >= 10) floor(value + 0.5) else tenths, stockUnitLabel)
+    return formatAmountForUnit(if (value >= 10) floor(value + 0.5) else tenths, stockUnitLabel)
 }

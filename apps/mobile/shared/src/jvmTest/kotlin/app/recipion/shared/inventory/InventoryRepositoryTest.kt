@@ -1,0 +1,166 @@
+package app.recipion.shared.inventory
+
+import androidx.lifecycle.viewModelScope
+import androidx.room.Room
+import app.recipion.shared.api.ApiException
+import app.recipion.shared.localdb.LocalDatabase
+import app.recipion.shared.localdb.buildLocalDatabase
+import app.recipion.shared.shopping.OwnerScope
+import app.recipion.shared.shopping.InventoryTrackingMode
+import app.recipion.shared.shopping.StockUnitCode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.SerializationException
+import java.io.IOException
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+private const val T = "2026-12-27T00:00:00.000Z"
+private val user = OwnerScope.User("u1")
+private val body = """[{"inventoryItemId":"i1","ingredientId":"g1","name":"卵","displayName":null,"art":null,"categoryId":null,
+    "quantity":0,"lots":[],"stockUnitCode":"count","stockUnitLabel":"個","trackingMode":"exact","defaultExpiryKind":null,
+    "defaultStorage":null,"updatedAt":"$T"}]"""
+
+class InventoryRepositoryTest {
+    private val database: LocalDatabase = buildLocalDatabase(Room.inMemoryDatabaseBuilder<LocalDatabase>())
+    private var respond: () -> String = { body }
+    private var respondToAdjust: (InventoryAdjustment) -> String = { error("増減しない") }
+    private val sentIds = mutableListOf<String>()
+    private val remote = object : InventoryRemote {
+        override suspend fun fetch(ownerScope: OwnerScope.User) = respond()
+
+        override suspend fun adjust(adjustment: InventoryAdjustment): String {
+            sentIds += adjustment.transactionId
+            return respondToAdjust(adjustment)
+        }
+    }
+    private val repository = InventoryRepository(database, remote)
+
+    @AfterTest
+    fun close() = database.close()
+
+    // 届かない・サーバーの失敗・読めない応答のときは控えを出し、ログインの問題のときは出さない。控えは、本人にだけ見せる。
+    @Test
+    fun fallsBackToCache() = runTest {
+        data class Case(val error: Exception, val isOffline: Boolean)
+
+        respond = { throw IOException() }
+        assertFailsWith<IOException> { repository.load(user) }
+
+        respond = { body }
+        val items = repository.load(user, now = T).items
+        assertEquals(listOf("卵"), items.map { it.name })
+
+        listOf(
+            Case(IOException(), isOffline = true),
+            Case(ApiException("INTERNAL", 500, "失敗"), isOffline = false),
+            Case(SerializationException("形が違う"), isOffline = false),
+        ).forEach { case ->
+            respond = { throw case.error }
+            assertEquals(LoadedInventory(items, cachedAt = T, isOffline = case.isOffline), repository.load(user), "$case")
+            assertFailsWith<Exception> { repository.load(OwnerScope.User("u2")) }
+        }
+
+        respond = { throw ApiException("AUTH_REQUIRED", 401, "ログインしてください") }
+        assertFailsWith<ApiException> { repository.load(user) }
+
+        repository.clear(user)
+        assertNull(repository.cached(user))
+    }
+
+    private fun adjustedBody(adjustment: InventoryAdjustment, quantity: Int) =
+        """{"status":"applied","transactionId":"${adjustment.transactionId}","quantity":$quantity,"lots":[{"id":"l1","quantity":$quantity,
+            "acquiredOn":"2026-12-27","storage":null,"expiresOn":null,"expiryKind":null,"expirySource":null,"purchaseUnit":null,"createdAt":"$T"}]}"""
+
+    // 増減の応答の量を、一覧と、端末の控えの両方に入れる。
+    @Test
+    fun adjustUpdatesCache() = runTest {
+        respondToAdjust = { adjustedBody(it, quantity = 6) }
+        repository.load(user, now = T)
+
+        val adjusted = repository.adjust(user, InventoryAdjustment("t1", "i1", 6.0, StockUnitCode.Count, InventoryOperation.Increase))
+
+        assertEquals(6.0, adjusted.single().totalQuantity)
+        assertEquals(LoadedInventory(adjusted, cachedAt = T), repository.cached(user))
+    }
+
+    // 届いたか分からない失敗のあと、同じ内容なら同じ取引 ID、内容を変えるか、断られるか、読み直したあとは、新しい取引 ID で送る。
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun retriesWithSameTransactionId() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+
+        var nextId = 0
+        val viewModel = InventoryViewModel(
+            user,
+            repository,
+            InventoryPurchaseSyncer(database) { _, _ -> },
+            computation = dispatcher,
+            createId = { "t${++nextId}" },
+        )
+
+        try {
+            suspend fun press(text: String) {
+                viewModel.changePanelQuantity(text)
+                viewModel.adjust(InventoryOperation.Increase)
+                viewModel.state.first { it.panel?.running == null }
+            }
+            suspend fun refresh() {
+                viewModel.refresh()
+                viewModel.state.first { !it.isLoading && it.itemCount != null }
+            }
+
+            refresh()
+            viewModel.openPanel("i1")
+
+            respondToAdjust = { throw IOException() }
+            press("2")
+            press("2")
+            press("3")
+            refresh()
+            press("3")
+            respondToAdjust = { throw ApiException("CONFLICT", 409, "在庫数量が不足しています") }
+            press("3")
+            press("3")
+
+            assertEquals(listOf("t1", "t1", "t3", "t4", "t4", "t6"), sentIds)
+            assertEquals("在庫数量を変更できませんでした。在庫数量が不足しています", viewModel.state.value.panel?.errorMessage)
+
+            respondToAdjust = { adjustedBody(it, quantity = 3) }
+            press("3")
+
+            assertEquals("3個", viewModel.state.value.panel?.stockLabel)
+            assertEquals("1", viewModel.state.value.panel?.quantityText)
+        } finally {
+            // 残った処理が、Main を戻したあとに動かないように、終わるまで待つ。
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
+            Dispatchers.resetMain()
+        }
+    }
+
+    // kg で打った量は g にして送る。「今ある分」は、打っている単位の数。読めない・0 の量は送らない。
+    @Test
+    fun panelConvertsLargerUnits() {
+        val lot = InventoryLot("l1", 1500.0, null, null, null, false, T)
+        val item = InventoryItem("i1", "米", null, null, listOf(lot), StockUnitCode.Gram, "g", InventoryTrackingMode.Estimated, null)
+        val panel = InventoryPanel(item, unitLabel = "kg")
+
+        assertEquals("約 1.5kg", panel.stockLabel)
+        assertEquals("1.5", panel.presets.first().text)
+        assertEquals(StockQuantityInput.Valid(500.0), panel.copy(quantityText = "0.5").stockQuantity())
+        assertIs<StockQuantityInput.Invalid>(panel.copy(quantityText = "").stockQuantity())
+        assertIs<StockQuantityInput.Invalid>(panel.copy(quantityText = "0").stockQuantity())
+    }
+}

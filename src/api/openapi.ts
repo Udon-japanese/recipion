@@ -6,6 +6,7 @@ import { clientMetaSchema } from "#/config/client-versions";
 import type { ErrorStatus } from "#/errors/error-codes";
 import { dishPlacementSchema } from "#/features/dish-art/domain/dish-cover";
 import {
+	inventoryAdjustmentResultSchema,
 	inventoryListItemSchema,
 	inventoryLotPurchaseUnitSchema,
 	inventoryLotSchema,
@@ -46,6 +47,7 @@ const openApiDefinitions = {
 	InventoryLotPurchaseUnit: inventoryLotPurchaseUnitSchema,
 	InventoryLot: inventoryLotSchema,
 	InventoryListItem: inventoryListItemSchema,
+	InventoryAdjustmentResult: inventoryAdjustmentResultSchema,
 	DishPlacement: dishPlacementSchema,
 	ShoppingItem: shoppingItemSchema,
 	ShoppingStore: shoppingStoreSchema,

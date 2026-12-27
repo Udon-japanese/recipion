@@ -9,7 +9,7 @@ import { inventoryTrackingModeSchema } from "../domain/inventory-tracking-mode";
 import { inventoryUnitCodeSchema } from "../domain/inventory-unit";
 import { expiryKindSchema, storageSchema } from "./inventory-lot-input";
 
-// 在庫の一覧の応答の形（API の契約。アプリの型は、ここから作る）。
+// 在庫の一覧と、増減の応答の形（API の契約。アプリの型は、ここから作る）。
 
 export const inventoryLotPurchaseUnitSchema = v.object({
 	label: v.string(),
@@ -55,4 +55,13 @@ export const inventoryListItemSchema = v.object({
 	// 作り置きの元のレシピに付けた絵（付けていなければ、なし）。在庫の絵に使う。
 	sourceRecipeCover: v.optional(v.array(dishPlacementSchema)),
 	updatedAt: v.string(),
+});
+
+export const inventoryAdjustmentResultSchema = v.object({
+	status: v.picklist(["applied", "already-applied"]),
+	transactionId: v.string(),
+	// 食材の数量（ロットの合計）。
+	quantity: v.number(),
+	// 操作後の、在庫のあるロット（期限の早い順）。
+	lots: v.array(inventoryLotSchema),
 });

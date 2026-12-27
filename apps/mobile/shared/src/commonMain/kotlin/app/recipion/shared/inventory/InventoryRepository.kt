@@ -11,9 +11,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 import kotlin.coroutines.cancellation.CancellationException
 
-fun interface InventoryListRemote {
+interface InventoryRemote {
     // 応答の JSON（GET /api/v1/inventory/items）。ログインが ownerScope の人でなければ、サーバーが断る。
     suspend fun fetch(ownerScope: OwnerScope.User): String
+
+    // 応答の JSON（POST /api/v1/inventory/adjustments）。
+    suspend fun adjust(adjustment: InventoryAdjustment): String
 }
 
 data class LoadedInventory(
@@ -23,8 +26,8 @@ data class LoadedInventory(
     val isOffline: Boolean = false,
 )
 
-// 在庫の一覧を読む。取れたら端末に控え、取れなければ控えを使う。
-class InventoryListLoader(database: LocalDatabase, private val remote: InventoryListRemote) {
+// 在庫の一覧を読み、増減する。読めたら端末に控え、読めなければ控えを使う。
+class InventoryRepository(database: LocalDatabase, private val remote: InventoryRemote) {
     private val dao = database.inventoryCache()
 
     // ログアウトで消したあとに、読み込み中だった一覧を書かない。
@@ -58,6 +61,18 @@ class InventoryListLoader(database: LocalDatabase, private val remote: Inventory
 
             cached(ownerScope)?.copy(isOffline = kind == FailureKind.Offline) ?: throw error
         }
+    }
+
+    // 増減して、控えも直す。戻り値は、増減したあとの一覧。
+    suspend fun adjust(ownerScope: OwnerScope.User, adjustment: InventoryAdjustment): List<InventoryItem> = mutex.withLock {
+        val adjusted = remote.adjust(adjustment)
+        val row = dao.cache(ownerScope.key)
+        // 控えがないのは、ログアウトで消したあとだけ。
+            ?: return@withLock emptyList()
+        val payload = replaceStock(row.payload, adjustment.inventoryItemId, adjusted)
+
+        dao.putCache(row.copy(payload = payload))
+        decodeInventoryItems(payload)
     }
 
     suspend fun clear(ownerScope: OwnerScope.User) = mutex.withLock { dao.deleteCache(ownerScope.key) }

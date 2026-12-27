@@ -1,9 +1,11 @@
+import type * as v from "valibot";
 import type { ApplyInventoryAdjustmentInput } from "../domain/apply-inventory-adjustment";
 import type {
 	InventoryLot,
 	InventoryLotAllocation,
 	InventoryLotInput,
 } from "../domain/inventory-lot";
+import type { inventoryAdjustmentResultSchema } from "./inventory-list-item-schema";
 
 export type InventoryAdjustmentCommand = Omit<
 	ApplyInventoryAdjustmentInput,
@@ -16,14 +18,9 @@ export type InventoryAdjustmentCommand = Omit<
 	lot?: InventoryLotInput;
 };
 
-export type InventoryAdjustmentRepositoryResult = {
-	status: "applied" | "already-applied";
-	transactionId: string;
-	// 食材の数量（ロットの合計）。
-	quantity: number;
-	// 操作後の、在庫のあるロット（期限の早い順）。
-	lots: InventoryLot[];
-};
+export type InventoryAdjustmentRepositoryResult = v.InferOutput<
+	typeof inventoryAdjustmentResultSchema
+>;
 
 export type UndoRecipeConsumptionResult = {
 	// undone: 戻した / already-undone: 対象は、すべて戻してある / nothing-to-undo: 戻す履歴がない。

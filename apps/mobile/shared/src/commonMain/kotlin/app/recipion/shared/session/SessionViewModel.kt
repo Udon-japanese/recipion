@@ -6,7 +6,7 @@ import app.recipion.shared.api.ApiException
 import app.recipion.shared.api.gen.Profile
 import app.recipion.shared.api.RecipionApi
 import app.recipion.shared.api.userMessageOf
-import app.recipion.shared.inventory.InventoryListLoader
+import app.recipion.shared.inventory.InventoryRepository
 import app.recipion.shared.inventory.InventoryPurchaseSyncer
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingSyncer
@@ -34,7 +34,7 @@ class SessionViewModel(
     private val api: RecipionApi,
     private val shopping: ShoppingSyncer,
     private val purchases: InventoryPurchaseSyncer,
-    private val inventory: InventoryListLoader,
+    private val inventory: InventoryRepository,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<SessionState>(SessionState.Checking)
 

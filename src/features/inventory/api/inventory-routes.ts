@@ -42,7 +42,10 @@ import {
 } from "../application/inventory-item-management-input";
 import type { InventoryItemManagementRepository } from "../application/inventory-item-management-repository";
 import type { InventoryItemResolver } from "../application/inventory-item-resolver";
-import { inventoryListItemSchema } from "../application/inventory-list-item-schema";
+import {
+	inventoryAdjustmentResultSchema,
+	inventoryListItemSchema,
+} from "../application/inventory-list-item-schema";
 import type { InventoryLotRepository } from "../application/inventory-lot-repository";
 import type { InventoryQueryRepository } from "../application/inventory-query-repository";
 import type { InventoryTrackingModeRepository } from "../application/inventory-tracking-mode-repository";
@@ -175,6 +178,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/adjustments",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"増減したあとの在庫（同じ取引 ID なら、2回目は増減しない）",
+							inventoryAdjustmentResultSchema,
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
 				validate("json", adjustInventoryInputSchema),
 				async (c) => {
 					const command = parseAdjustInventoryInput(c.req.valid("json"));

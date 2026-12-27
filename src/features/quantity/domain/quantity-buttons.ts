@@ -1,3 +1,4 @@
+import quantityData from "../../../../shared-data/quantity.json";
 import { formatQuantity } from "./format-quantity";
 import { parseQuantityInput } from "./parse-quantity-input";
 
@@ -7,31 +8,15 @@ import { parseQuantityInput } from "./parse-quantity-input";
 export type QuantityButton =
 	{ kind: "set"; value: string } | { kind: "add"; amount: number };
 
-const fractionSets = {
-	// 1玉・1株を切って使うことが多い。
-	wholeVegetable: ["1/4", "1/3", "1/2", "3/4"],
-	// 大根・にんじん・長ねぎなどの1本。
-	stick: ["1/3", "1/2", "2/3"],
-	// 玉ねぎ1/2個、トマト1/2個など。
-	piece: ["1/2"],
-	measure: ["1/4", "1/2", "3/4"],
-} as const;
-
-const buttonsByUnit: Record<string, readonly QuantityButton[]> = {
-	玉: fractionSets.wholeVegetable.map((value) => ({ kind: "set", value })),
-	株: fractionSets.wholeVegetable.map((value) => ({ kind: "set", value })),
-	本: fractionSets.stick.map((value) => ({ kind: "set", value })),
-	個: fractionSets.piece.map((value) => ({ kind: "set", value })),
-	丁: fractionSets.piece.map((value) => ({ kind: "set", value })),
-	// 作り置きのできあがり（レシピ1回分）。半分や1/3を使うことが多い。
-	回分: fractionSets.wholeVegetable.map((value) => ({ kind: "set", value })),
-	カップ: fractionSets.measure.map((value) => ({ kind: "set", value })),
-	g: [10, 50, 100, 200, 500].map((amount) => ({ kind: "add", amount })),
-	ml: [50, 100, 200, 500].map((amount) => ({ kind: "add", amount })),
-	kg: [0.1, 0.5, 1].map((amount) => ({ kind: "add", amount })),
-	// 単位は小文字で引く（L → l）。
-	l: [0.1, 0.5, 1].map((amount) => ({ kind: "add", amount })),
-};
+// 単位（小文字）ごとのボタン。アプリと同じデータを読む。
+const buttonsByUnit = new Map<string, readonly QuantityButton[]>(
+	Object.entries(quantityData.quantityButtons).map(([unit, buttons]) => [
+		unit,
+		"set" in buttons
+			? buttons.set.map((value) => ({ kind: "set", value }))
+			: buttons.add.map((amount) => ({ kind: "add", amount })),
+	]),
+);
 
 /** 端数のボタン（1/2 など）を持つ単位か。在庫の画面では、これらの単位に「今ある量の割合」のボタンを出す。 */
 export function hasFractionButtons(
@@ -39,12 +24,6 @@ export function hasFractionButtons(
 ): boolean {
 	return getQuantityButtons(unitLabel).some((button) => button.kind === "set");
 }
-
-const shareRatios = [
-	{ label: "半分", ratio: 1 / 2 },
-	{ label: "1/3", ratio: 1 / 3 },
-	{ label: "1/4", ratio: 1 / 4 },
-] as const;
 
 export type ShareQuantityPreset = {
 	label: string;
@@ -65,8 +44,8 @@ export function getShareQuantityPresets(
 		return [];
 	}
 
-	return shareRatios.flatMap(({ label, ratio }) => {
-		const value = formatQuantity(available * ratio, {
+	return quantityData.shares.flatMap(({ label, divisor }) => {
+		const value = formatQuantity(available / divisor, {
 			grouping: false,
 			allowFractions: true,
 		});
@@ -87,7 +66,7 @@ export function getQuantityButtons(
 ): readonly QuantityButton[] {
 	const unit = unitLabel?.trim().toLocaleLowerCase("ja-JP");
 
-	return (unit ? buttonsByUnit[unit] : undefined) ?? [];
+	return buttonsByUnit.get(unit ?? "") ?? [];
 }
 
 /**

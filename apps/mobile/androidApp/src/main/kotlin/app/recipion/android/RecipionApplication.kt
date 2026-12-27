@@ -5,7 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.recipion.shared.api.ApiSettings
 import app.recipion.shared.api.RecipionApi
-import app.recipion.shared.inventory.InventoryListLoader
+import app.recipion.shared.inventory.InventoryRepository
 import app.recipion.shared.inventory.InventoryPurchaseSyncer
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.createLocalDatabase
@@ -21,7 +21,7 @@ interface AppDependencies {
     val api: RecipionApi
     val shoppingSyncer: ShoppingSyncer
     val purchaseSyncer: InventoryPurchaseSyncer
-    val inventoryLoader: InventoryListLoader
+    val inventoryRepository: InventoryRepository
 }
 
 class RecipionApplication : Application(), AppDependencies {
@@ -55,8 +55,8 @@ class RecipionApplication : Application(), AppDependencies {
         InventoryPurchaseSyncer(localDatabase, api.inventoryPurchases)
     }
 
-    override val inventoryLoader: InventoryListLoader by lazy {
-        InventoryListLoader(localDatabase, api.inventoryList)
+    override val inventoryRepository: InventoryRepository by lazy {
+        InventoryRepository(localDatabase, api.inventory)
     }
 
     override fun onCreate() {

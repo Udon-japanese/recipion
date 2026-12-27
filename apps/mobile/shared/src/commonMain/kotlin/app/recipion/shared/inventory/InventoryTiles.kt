@@ -4,9 +4,8 @@ import app.recipion.shared.config.inventoryListData
 import app.recipion.shared.ingredient.findIngredientCatalogEntry
 import app.recipion.shared.itemcategory.inferItemCategory
 import app.recipion.shared.itemcategory.itemCategories
-import app.recipion.shared.quantity.AmountParts
+import app.recipion.shared.quantity.formatStockAmount
 import app.recipion.shared.quantity.round6
-import app.recipion.shared.quantity.stockAmountParts
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
 import app.recipion.shared.text.compareJapanese
@@ -79,13 +78,6 @@ data class InventoryTile(
     val key: String get() = "$itemId:$zone"
 
     val isOutOfStock: Boolean get() = quantity <= 0
-
-    // 量の数と単位。有無だけの食材は null。
-    val amount: AmountParts?
-        get() = if (trackingMode == InventoryTrackingMode.Presence) null else stockAmountParts(quantity, stockUnitCode, stockUnitLabel)
-
-    // 量に「約」を付ける。
-    val isApproximate: Boolean get() = trackingMode == InventoryTrackingMode.Estimated
 }
 
 // 冷凍→冷凍室、常温→机の上。ここから冷蔵（不明も）で、有無だけ→ドア、野菜・果物→野菜室、ほか→冷蔵室。
@@ -130,7 +122,7 @@ internal fun InventoryItem.toTiles(today: String): List<InventoryTile> {
             name = displayName ?: name,
             ingredientName = name,
             categoryId = category,
-            quantity = round6(lots.sumOf { it.quantity }),
+            quantity = lots.totalQuantity,
             trackingMode = trackingMode,
             stockUnitCode = stockUnitCode,
             stockUnitLabel = stockUnitLabel,
@@ -154,9 +146,17 @@ internal val inZone: Comparator<InventoryTile> = Comparator { a, b ->
 }
 
 // 「約 3個」「250g」「あり」。
-fun InventoryTile.quantityLabel(): String = when (val amount = amount) {
-    null -> if (isOutOfStock) "なし" else "あり"
-    else -> if (isApproximate) "約 $amount" else "$amount"
+fun InventoryTile.quantityLabel(): String = stockQuantityLabel(quantity, trackingMode, stockUnitCode, stockUnitLabel)
+
+internal fun stockQuantityLabel(
+    quantity: Double,
+    trackingMode: InventoryTrackingMode,
+    stockUnitCode: StockUnitCode,
+    stockUnitLabel: String,
+): String = when (trackingMode) {
+    InventoryTrackingMode.Presence -> if (quantity > 0) "あり" else "なし"
+    InventoryTrackingMode.Estimated -> "約 ${formatStockAmount(quantity, stockUnitCode, stockUnitLabel)}"
+    InventoryTrackingMode.Exact -> formatStockAmount(quantity, stockUnitCode, stockUnitLabel)
 }
 
 private val spokenUnitPattern = Regex("([0-9])(kg|g|ml|L)$")

@@ -226,6 +226,36 @@
           "updatedAt"
         ]
       },
+      "InventoryAdjustmentResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "applied",
+              "already-applied"
+            ],
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "lots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InventoryLot"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "transactionId",
+          "quantity",
+          "lots"
+        ]
+      },
       "VersionedShoppingRecord": {
         "allOf": [
           {
@@ -1760,6 +1790,246 @@
                   "inputQuantity",
                   "inputUnitCode",
                   "stockQuantityPerInputUnit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory/adjustments": {
+      "post": {
+        "operationId": "postApiV1InventoryAdjustments",
+        "responses": {
+          "200": {
+            "description": "増減したあとの在庫（同じ取引 ID なら、2回目は増減しない）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryAdjustmentResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "入力の誤り",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ログインが必要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "権限がない・停止中・ユーザーが違う",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "アプリ・画面の更新が要る",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "内部のエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "transactionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "inventoryItemId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "inputQuantity": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "inputUnitCode": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "stockQuantityPerInputUnit": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "operation": {
+                    "enum": [
+                      "increase",
+                      "decrease"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "enum": [
+                      "purchase",
+                      "recipe-consumption",
+                      "manual-adjustment"
+                    ],
+                    "type": "string"
+                  },
+                  "sourceType": {
+                    "enum": [
+                      "shopping-item",
+                      "recipe"
+                    ],
+                    "type": "string"
+                  },
+                  "sourceId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "lot": {
+                    "type": "object",
+                    "properties": {
+                      "acquiredOn": {
+                        "type": "string"
+                      },
+                      "storage": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/InventoryStorage"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expiresOn": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expiryKind": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/InventoryExpiryKind"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expirySource": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "entered",
+                              "estimated"
+                            ],
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "purchaseUnit": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 10
+                              },
+                              "quantity": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 1000000
+                              },
+                              "quantityUnitLabel": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 10
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "quantity",
+                              "quantityUnitLabel"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": []
+                  },
+                  "allocations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lotId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "lotId",
+                        "quantity"
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "transactionId",
+                  "inventoryItemId",
+                  "inputQuantity",
+                  "inputUnitCode",
+                  "stockQuantityPerInputUnit",
+                  "operation",
+                  "reason"
                 ]
               }
             }

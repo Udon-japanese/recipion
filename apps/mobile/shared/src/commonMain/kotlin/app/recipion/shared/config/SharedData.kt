@@ -32,8 +32,19 @@ internal data class QuantityData(
     val vulgarFractions: Map<String, String>,
     val fractionDenominators: List<Int>,
     val defaultStockUnitLabels: Map<StockUnitCode, String>,
+    // 単位（小文字）ごとの、量の欄のボタン。
+    val quantityButtons: Map<String, QuantityButtons>,
+    val shares: List<Share>,
     val errorMessages: ErrorMessages,
 ) {
+    // set は欄をその値にし、add は欄の値に足す（どちらか片方だけを持つ）。
+    @Serializable
+    data class QuantityButtons(val set: List<String> = emptyList(), val add: List<Double> = emptyList())
+
+    // 今ある量の、何分の1か。
+    @Serializable
+    data class Share(val label: String, val divisor: Int)
+
     @Serializable
     data class Measures(val weight: Measure, val volume: Measure)
 

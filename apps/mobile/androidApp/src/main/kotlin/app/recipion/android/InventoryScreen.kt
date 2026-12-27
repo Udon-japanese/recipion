@@ -1,5 +1,6 @@
 package app.recipion.android
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,8 +94,10 @@ fun InventoryScreen(viewModel: InventoryViewModel, account: @Composable () -> Un
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
         }
 
-        InventoryRows(state)
+        InventoryRows(state, onOpen = viewModel::openPanel)
     }
+
+    state.panel?.let { InventoryPanelSheet(it, state.isReadOnly, viewModel) }
 }
 
 // ログインしていないとき。
@@ -160,12 +163,12 @@ private fun CachedNotice(cachedAt: String, isOffline: Boolean) {
 }
 
 @Composable
-private fun InventoryRows(state: InventoryUiState) {
+private fun InventoryRows(state: InventoryUiState, onOpen: (itemId: String) -> Unit) {
     val itemCount = state.itemCount ?: return
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         if (state.arrangement.useSoon.isNotEmpty()) {
-            item(key = "use-soon") { UseSoon(state.arrangement.useSoon) }
+            item(key = "use-soon") { UseSoon(state.arrangement.useSoon, onOpen) }
         }
 
         state.arrangement.sections.forEach { section ->
@@ -177,7 +180,7 @@ private fun InventoryRows(state: InventoryUiState) {
                 )
             }
             items(section.tiles, key = { it.key }) { tile ->
-                InventoryRow(tile, showZone = state.by != InventoryGroupBy.Zone)
+                InventoryRow(tile, showZone = state.by != InventoryGroupBy.Zone, onOpen = { onOpen(tile.itemId) })
                 HorizontalDivider()
             }
         }
@@ -198,12 +201,16 @@ private fun InventoryRows(state: InventoryUiState) {
 }
 
 @Composable
-private fun UseSoon(tiles: List<InventoryTile>) {
+private fun UseSoon(tiles: List<InventoryTile>, onOpen: (itemId: String) -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("早めに使う", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+        Column(modifier = Modifier.padding(vertical = 12.dp)) {
+            Text(
+                "早めに使う",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
+            )
             tiles.forEach { tile ->
-                Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                Row(modifier = Modifier.clickable { onOpen(tile.itemId) }.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(tile.name, modifier = Modifier.weight(1f))
                     tile.expiry?.let { Text(it.useSoonLabel(), color = expiryColor(it.level)) }
                 }
@@ -213,10 +220,11 @@ private fun UseSoon(tiles: List<InventoryTile>) {
 }
 
 @Composable
-private fun InventoryRow(tile: InventoryTile, showZone: Boolean) {
+private fun InventoryRow(tile: InventoryTile, showZone: Boolean, onOpen: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onOpen)
             .clearAndSetSemantics { contentDescription = tile.spokenLabel() }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
