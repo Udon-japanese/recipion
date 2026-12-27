@@ -355,6 +355,19 @@ class RecipionApi(
 
         private fun publicIdBody(publicId: String) = JsonObject(mapOf("publicId" to JsonPrimitive(publicId)))
 
+        override suspend fun searchLinkableUsers(query: String): String = getOthers("linkable-users", "query" to query)
+
+        override suspend fun fetchUserRecipes(handle: String): String = getOthers("linkable-users/recipes", "handle" to handle)
+
+        // ほかの人の公開しているもの。ログインの人によらない。
+        private suspend fun getOthers(path: String, parameter: Pair<String, String>): String =
+            send("$RECIPES_PATH/$path") {
+                client.get(it) {
+                    withToken()
+                    parameter(parameter.first, parameter.second)
+                }
+            }.bodyAsText()
+
         override suspend fun searchPublic(query: String, tagIds: List<String>, cursor: String?): String =
             send("$RECIPES_PATH/public") {
                 client.get(it) {

@@ -22,6 +22,7 @@ import { describeError } from "#/errors/user-facing-error";
 import { DishCoverField } from "#/features/dish-art/components/dish-cover-field";
 import type { DishPlacement } from "#/features/dish-art/domain/dish-cover";
 import type { RecipeDetail } from "../application/recipe-repository";
+import { collectRecipeNames } from "../domain/collect-recipe-names";
 import {
 	collectIngredientIds,
 	createIngredientGroup,
@@ -74,7 +75,6 @@ import {
 	findGroupsConvertibleToIngredient,
 	type IngredientSyncState,
 	markGroupAsIngredient,
-	normalizeGroupName,
 } from "../domain/reconcile-recipe-ingredients";
 import { splitRecipeSections } from "../domain/split-recipe-sections";
 import { openRecipeText, reconcileFromText } from "../domain/sync-recipe-text";
@@ -143,17 +143,6 @@ const editorTabOptions = [
 	{ value: "input", label: "入力", icon: "edit" },
 	{ value: "preview", label: "プレビュー", icon: "eye" },
 ] as const;
-
-// 作り方・下準備の補完に使う、材料名とグループ名。
-function collectRecipeNames(
-	nodes: readonly RecipeEditorIngredientNode[],
-): string[] {
-	return nodes.flatMap((node) =>
-		node.type === "group"
-			? [normalizeGroupName(node.name), ...collectRecipeNames(node.children)]
-			: [stripLinkBrackets(node.name)],
-	);
-}
 
 const deletionToastId = "recipe-editor-deletion";
 

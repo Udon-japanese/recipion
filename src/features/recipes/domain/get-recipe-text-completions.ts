@@ -27,6 +27,7 @@ import {
 	type RecipeLinkTarget,
 	resolveLinkLabel,
 } from "./recipe-links";
+import { groupMarkPattern } from "./reconcile-recipe-ingredients";
 import {
 	classifyRecipeBlock,
 	parseRecipeHeading,
@@ -97,8 +98,12 @@ function foldToHiragana(text: string): string {
 }
 
 // 見出しの飾りの、開く側。これを打つと、見出しの候補を出す。
+// アプリの正規表現（Java・ICU）は、[ ] の中の [ を入れ子と読むため、文字のコードで書く。
 const headingOpenerPattern =
-	/^(\s*)[＜<【[［■□◆◇▼▽●○◎＃#《〈]\s*([^＞>】\]］》〉]*)$/u;
+	/^(\s*)[＜<【\u005b［■□◆◇▼▽●○◎＃#《〈]\s*([^＞>】\]］》〉]*)$/u;
+
+// カーソルの後ろが、見出しの文字（と、閉じ括弧）だけか。
+const headingRestPattern = /^([^＞>】\]］》〉]*)([＞>】\]］》〉])?$/u;
 
 const headingKinds: RecipeSectionKind[] = [
 	"preparations",
@@ -108,12 +113,34 @@ const headingKinds: RecipeSectionKind[] = [
 ];
 
 const bulletPattern = /^[・●◦•\-*]\s*/u;
-const groupSymbolPattern = /^[☆★◎○●◆◇■□▲△]/u;
 // 材料名の途中に現れない文字（ここから先は、分量や補足）。
 const nameBreakPattern = /[\s　:：0-9０-９]/u;
 // 作り方・下準備の文章で、材料名の始まりを探す範囲を区切る文字。
 const segmentBreakPattern = /[\s　、。，．,.（）()「」『』・:：0-9０-９]/u;
 const maxSegmentLength = 20;
+// 作り方・下準備で、材料名の候補を出し始める長さ。
+const minRecipeNameLength = 2;
+
+// アプリ（Kotlin）の補完にも渡す決まり。
+export const recipeCompletionRules = {
+	maxItems,
+	symbols: symbolReadings,
+	minSymbolReadingLength,
+	maxSymbolReadingLength,
+	headings: headingKinds.map((kind) => ({
+		kind,
+		label: recipeHeadingLabels[kind],
+		insert: formatHeading(kind),
+	})),
+	headingOpener: headingOpenerPattern,
+	headingRest: headingRestPattern,
+	bullet: bulletPattern,
+	groupMark: groupMarkPattern,
+	nameBreak: nameBreakPattern,
+	segmentBreak: segmentBreakPattern,
+	maxSegmentLength,
+	minRecipeNameLength,
+};
 
 // カーソルの行が、どの部分にあるか。見出しがあれば、直前の見出し。見出しが1つもなければ、空行で区切ったブロックの内容から判別する。
 function findSection(
@@ -284,8 +311,7 @@ function completeHeading(
 	includeExact: boolean,
 ): RecipeTextCompletion | null {
 	const match = before.match(headingOpenerPattern);
-	// カーソルの後ろは、見出しの文字（と、閉じ括弧）だけのとき。それ以外は、見出しではない。
-	const afterMatch = after.match(/^([^＞>】\]］》〉]*)([＞>】\]］》〉])?$/u);
+	const afterMatch = after.match(headingRestPattern);
 
 	if (!match || !afterMatch) {
 		return null;
@@ -322,7 +348,7 @@ function completeIngredientName(
 	const token = before
 		.trimStart()
 		.replace(bulletPattern, "")
-		.replace(groupSymbolPattern, "")
+		.replace(groupMarkPattern, "")
 		.trimStart();
 
 	if (token === "" || nameBreakPattern.test(token)) {
@@ -425,7 +451,11 @@ function completeRecipeName(
 		const terms = [foldedName, ...listIngredientSearchTerms(name)];
 
 		// カーソルの前後の文字が、名前・別名・読み仮名の始まりと一致する、いちばん長い部分。
-		for (const span of listTypedSpans(segment, afterSegment, 2)) {
+		for (const span of listTypedSpans(
+			segment,
+			afterSegment,
+			minRecipeNameLength,
+		)) {
 			const typed = foldIngredientSearchText(
 				segment.slice(segment.length - span.before) +
 					afterSegment.slice(0, span.after),

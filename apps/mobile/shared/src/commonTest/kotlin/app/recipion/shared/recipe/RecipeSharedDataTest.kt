@@ -67,7 +67,7 @@ private data class DatesCase(val title: String, val dates: RecipeDates, val expe
 class RecipeSharedDataTest {
     private val listCases = Json.decodeFromString<ListCases>(RECIPE_LIST_CASES_JSON)
     private val recipes = listCases.recipes.map {
-        RecipeSummary(it.name, it.name, "2人分", RecipeVisibility.Private, it.publicTags, it.personalTags)
+        RecipeSummary(it.name, it.name, "2人分", RecipeVisibility.Private, it.publicTags, it.personalTags, createdAt = "")
     }
 
     @Test

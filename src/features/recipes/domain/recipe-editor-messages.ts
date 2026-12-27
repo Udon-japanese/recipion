@@ -14,6 +14,16 @@ export const recipeEditorMessages = {
 	saveFailed: "レシピを保存できませんでした",
 	headingHint:
 		"＜下準備＞＜材料＞＜作り方＞＜メモ＞の見出しで区切ります。見出しがなければ、空行で区切った文章の内容から、材料と作り方を判別します。",
+	// 本文の [[@ で、候補がないときの理由。
+	otherLinks: {
+		searchingUsers: "ユーザーを探しています…",
+		noUsers:
+			"全体公開のレシピがある人が、見つかりません。自分のレシピは、@ を付けずに [[ だけで選べます。",
+		usersFailed: "ユーザーを探せませんでした。",
+		loadingRecipes: "レシピを読み込んでいます…",
+		noRecipes: "公開されているレシピが、見つかりません。",
+		recipesFailed: "レシピを読み込めませんでした。",
+	},
 	noIngredients: "材料はまだありません。",
 	unclassifiedTitle: "分類できなかった文章",
 	unclassifiedHint:

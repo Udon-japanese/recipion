@@ -42,6 +42,12 @@ const headingPattern = new RegExp(
 	"u",
 );
 
+// アプリ（Kotlin）にも渡す。
+export const recipeHeadingRules = {
+	pattern: headingPattern,
+	keywords: headingKeywords,
+};
+
 export type RecipeHeading = {
 	kind: RecipeSectionKind;
 	yieldText: string | null;

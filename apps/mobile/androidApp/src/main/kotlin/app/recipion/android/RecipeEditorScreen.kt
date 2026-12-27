@@ -3,6 +3,7 @@ package app.recipion.android
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,10 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -37,9 +40,12 @@ import app.recipion.shared.recipe.RecipeDraft
 import app.recipion.shared.recipe.RecipeEditorKind
 import app.recipion.shared.recipe.RecipeEditorUiState
 import app.recipion.shared.recipe.RecipeEditorViewModel
+import app.recipion.shared.recipe.RecipeLinkLookupViewModel
+import app.recipion.shared.recipe.RecipeLinkTarget
 import app.recipion.shared.recipe.RecipeSaveConfirmation
 import app.recipion.shared.recipe.label
 import app.recipion.shared.recipe.recipeEditorData
+import app.recipion.shared.recipe.withLink
 
 private enum class EditorPane(val label: String) {
     Write("入力"),
@@ -51,6 +57,8 @@ private enum class EditorPane(val label: String) {
 internal fun RecipeEditorScreen(
     viewModel: RecipeEditorViewModel,
     kind: RecipeEditorKind,
+    linkLookup: RecipeLinkLookupViewModel,
+    linkTargets: List<RecipeLinkTarget>,
     personalTagSuggestions: List<String>,
     onClose: () -> Unit,
     onSaved: (publicId: String) -> Unit,
@@ -127,7 +135,7 @@ internal fun RecipeEditorScreen(
             }
 
             when (pane) {
-                EditorPane.Write -> WritePane(draft, state, viewModel, personalTagSuggestions)
+                EditorPane.Write -> WritePane(draft, state, viewModel, linkLookup, linkTargets, personalTagSuggestions)
                 EditorPane.Check -> RecipeDraftPreview(draft, state, viewModel)
             }
         }
@@ -157,17 +165,21 @@ private fun SaveConfirmation(state: RecipeEditorUiState, viewModel: RecipeEditor
 }
 
 @Composable
-private fun WritePane(
+private fun ColumnScope.WritePane(
     draft: RecipeDraft,
     state: RecipeEditorUiState,
     viewModel: RecipeEditorViewModel,
+    linkLookup: RecipeLinkLookupViewModel,
+    linkTargets: List<RecipeLinkTarget>,
     personalTagSuggestions: List<String>,
 ) {
     val key = state.replacedCount
+    val body = rememberHeldText(draft.text, key)
+    var isWritingBody by remember { mutableStateOf(false) }
     val fieldModifier = Modifier.fillMaxWidth()
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         draft.notice?.let { Text(it) }
@@ -179,11 +191,11 @@ private fun WritePane(
             draft.text,
             { text -> viewModel.edit { it.copy(text = text) } },
             "本文",
-            fieldModifier,
-            key,
+            fieldModifier.onFocusChanged { isWritingBody = it.isFocused },
             singleLine = false,
             minLines = 12,
-            supportingText = recipeEditorData.messages.headingHint,
+            supportingText = "${recipeEditorData.messages.headingHint}\n${recipeEditorData.tips}",
+            held = body,
         )
         HeldTextField(
             draft.sourceUrl,
@@ -195,6 +207,13 @@ private fun WritePane(
         )
 
         RecipeDraftSettings(draft, state.canPublish, viewModel::edit, personalTagSuggestions)
+    }
+
+    if (isWritingBody) {
+        RecipeBodyCompletionBar(body.value, draft.linkViews, linkTargets, linkLookup) { changed, link ->
+            body.value = changed
+            viewModel.edit { draft -> draft.copy(text = changed.text).let { if (link == null) it else it.withLink(link) } }
+        }
     }
 }
 

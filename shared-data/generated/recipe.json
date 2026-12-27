@@ -421,6 +421,14 @@
 		"messages": {
 			"saveFailed": "レシピを保存できませんでした",
 			"headingHint": "＜下準備＞＜材料＞＜作り方＞＜メモ＞の見出しで区切ります。見出しがなければ、空行で区切った文章の内容から、材料と作り方を判別します。",
+			"otherLinks": {
+				"searchingUsers": "ユーザーを探しています…",
+				"noUsers": "全体公開のレシピがある人が、見つかりません。自分のレシピは、@ を付けずに [[ だけで選べます。",
+				"usersFailed": "ユーザーを探せませんでした。",
+				"loadingRecipes": "レシピを読み込んでいます…",
+				"noRecipes": "公開されているレシピが、見つかりません。",
+				"recipesFailed": "レシピを読み込めませんでした。"
+			},
 			"noIngredients": "材料はまだありません。",
 			"unclassifiedTitle": "分類できなかった文章",
 			"unclassifiedHint": "見出し（＜材料＞＜作り方＞など）を付けると、保存されます。いまは、保存されません。",
@@ -454,6 +462,193 @@
 				"title": "ほかの画面で、このレシピが保存されています",
 				"body": "別のタブや端末で、このレシピを開いたあとに保存されています。この画面の内容で上書きすると、そちらで保存した内容は消えます。やめると、この画面の入力はそのまま残ります（必要なら、本文をコピーしてから開き直してください）。",
 				"confirm": "上書きして保存"
+			}
+		},
+		"tips": "Tips\n・材料名・食材名は、入力すると補完が出ます\n・材料の「☆ソース」のような行の下はグループになり、--- の行でグループを終えられます\n・[[ で自分のレシピ、[[@ で他の人のレシピをリンクできます"
+	},
+	"completion": {
+		"maxItems": 6,
+		"symbols": [
+			{
+				"symbol": "☆",
+				"readings": [
+					"ほし",
+					"しろほし",
+					"すたー"
+				]
+			},
+			{
+				"symbol": "★",
+				"readings": [
+					"ほし",
+					"くろほし",
+					"すたー"
+				]
+			},
+			{
+				"symbol": "○",
+				"readings": [
+					"まる",
+					"しろまる"
+				]
+			},
+			{
+				"symbol": "●",
+				"readings": [
+					"まる",
+					"くろまる"
+				]
+			},
+			{
+				"symbol": "◎",
+				"readings": [
+					"にじゅうまる",
+					"まる"
+				]
+			},
+			{
+				"symbol": "◆",
+				"readings": [
+					"ひしがた",
+					"くろひしがた",
+					"だいや"
+				]
+			},
+			{
+				"symbol": "◇",
+				"readings": [
+					"ひしがた",
+					"しろひしがた",
+					"だいや"
+				]
+			},
+			{
+				"symbol": "■",
+				"readings": [
+					"しかく",
+					"くろしかく"
+				]
+			},
+			{
+				"symbol": "□",
+				"readings": [
+					"しかく",
+					"しろしかく"
+				]
+			},
+			{
+				"symbol": "▲",
+				"readings": [
+					"さんかく",
+					"くろさんかく"
+				]
+			},
+			{
+				"symbol": "△",
+				"readings": [
+					"さんかく",
+					"しろさんかく"
+				]
+			},
+			{
+				"symbol": "※",
+				"readings": [
+					"こめ",
+					"こめじるし",
+					"ちゅうい"
+				]
+			},
+			{
+				"symbol": "→",
+				"readings": [
+					"やじるし",
+					"みぎ"
+				]
+			},
+			{
+				"symbol": "♪",
+				"readings": [
+					"おんぷ"
+				]
+			},
+			{
+				"symbol": "♡",
+				"readings": [
+					"はーと"
+				]
+			}
+		],
+		"minSymbolReadingLength": 2,
+		"maxSymbolReadingLength": 6,
+		"headings": [
+			{
+				"kind": "preparations",
+				"label": "下準備",
+				"insert": "＜下準備＞"
+			},
+			{
+				"kind": "ingredients",
+				"label": "材料",
+				"insert": "＜材料＞"
+			},
+			{
+				"kind": "instructions",
+				"label": "作り方",
+				"insert": "＜作り方＞"
+			},
+			{
+				"kind": "note",
+				"label": "メモ",
+				"insert": "＜メモ＞"
+			}
+		],
+		"headingOpener": {
+			"source": "^(\\s*)[＜<【\\u005b［■□◆◇▼▽●○◎＃#《〈]\\s*([^＞>】\\]］》〉]*)$",
+			"ignoreCase": false
+		},
+		"headingRest": {
+			"source": "^([^＞>】\\]］》〉]*)([＞>】\\]］》〉])?$",
+			"ignoreCase": false
+		},
+		"bullet": {
+			"source": "^[・●◦•\\-*]\\s*",
+			"ignoreCase": false
+		},
+		"groupMark": {
+			"source": "^[☆★◎○●◆◇■□▲△]\\s*",
+			"ignoreCase": false
+		},
+		"nameBreak": {
+			"source": "[\\s　:：0-9０-９]",
+			"ignoreCase": false
+		},
+		"segmentBreak": {
+			"source": "[\\s　、。，．,.（）()「」『』・:：0-9０-９]",
+			"ignoreCase": false
+		},
+		"maxSegmentLength": 20,
+		"minRecipeNameLength": 2,
+		"groupEnd": {
+			"source": "^[-‐−ー―─]{3,}$",
+			"ignoreCase": false
+		},
+		"heading": {
+			"pattern": {
+				"source": "^[＜<【\\[［■□◆◇▼▽●○◎＃#《〈]*\\s*(材料|下準備|下ごしらえ|下処理|作り方|つくり方|手順|メモ|ポイント|コツ|備考)\\s*(?:[（(]([^）)]*)[）)])?\\s*[＞>】\\]］》〉]*\\s*[:：]?$",
+				"ignoreCase": false
+			},
+			"keywords": {
+				"材料": "ingredients",
+				"下準備": "preparations",
+				"下ごしらえ": "preparations",
+				"下処理": "preparations",
+				"作り方": "instructions",
+				"つくり方": "instructions",
+				"手順": "instructions",
+				"メモ": "note",
+				"ポイント": "note",
+				"コツ": "note",
+				"備考": "note"
 			}
 		}
 	},

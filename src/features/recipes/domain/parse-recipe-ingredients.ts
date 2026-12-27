@@ -91,7 +91,7 @@ function resolveLines(lines: readonly string[]): ParsedRecipeIngredientItem[] {
 
 // グループの終わりの行（「---」。ハイフン・長音・ダッシュなどを3つ以上）。これより後ろの材料は、グループに入れない。
 // 1つの「-」は、箇条書きの印として外すので、使わない。
-const groupEndPattern = /^[-‐−ー―─]{3,}$/u;
+export const groupEndPattern = /^[-‐−ー―─]{3,}$/u;
 
 export function isIngredientGroupEndLine(line: string): boolean {
 	return groupEndPattern.test(line.normalize("NFKC").trim());

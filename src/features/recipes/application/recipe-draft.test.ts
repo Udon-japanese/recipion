@@ -96,6 +96,21 @@ describe("アプリのレシピの下書き", () => {
 		});
 	});
 
+	it("本文から消したリンクは、保存しない", () => {
+		const { draft } = createSavedDraft();
+		const { document } = readRecipeDraft({
+			...draft,
+			text: `${draft.text}\n[[使う]]`,
+			linkViews: [
+				...draft.linkViews,
+				{ label: "使う", target: { publicId: "used", name: "使う" } },
+				{ label: "消した", target: { publicId: "removed", name: "消した" } },
+			],
+		});
+
+		expect(document.links.map(({ label }) => label)).toEqual(["たれ", "使う"]);
+	});
+
 	it("プレビューでの手直しは、文章を書き足しても残る", () => {
 		const first = checkRecipeDraft(newDraft);
 		const [groupId] = first.convertibleGroupIds;

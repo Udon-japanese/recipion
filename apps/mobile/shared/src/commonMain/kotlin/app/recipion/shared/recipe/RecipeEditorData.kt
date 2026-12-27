@@ -1,6 +1,8 @@
 package app.recipion.shared.recipe
 
+import app.recipion.shared.config.Pattern
 import app.recipion.shared.config.recipeData
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // エディタの初めの内容・上限・文（正本は Web の TS）。
@@ -12,6 +14,8 @@ data class RecipeEditorData(
     val tagLimits: TagLimits,
     internal val personalTagMessages: PersonalTagMessages,
     val messages: Messages,
+    // 本文の書き方の案内。
+    val tips: String,
 ) {
     @Serializable
     data class NewYieldTexts(val default: String, val household: String)
@@ -26,6 +30,7 @@ data class RecipeEditorData(
     data class Messages(
         val saveFailed: String,
         val headingHint: String,
+        val otherLinks: OtherLinks,
         val noIngredients: String,
         val unclassifiedTitle: String,
         val unclassifiedHint: String,
@@ -41,6 +46,17 @@ data class RecipeEditorData(
         val overwrite: Overwrite,
     )
 
+    // 本文の [[@ で、候補がないときの理由。
+    @Serializable
+    data class OtherLinks(
+        val searchingUsers: String,
+        val noUsers: String,
+        val usersFailed: String,
+        val loadingRecipes: String,
+        val noRecipes: String,
+        val recipesFailed: String,
+    )
+
     @Serializable
     data class LabelWithHint(val label: String, val hint: String)
 
@@ -54,6 +70,51 @@ data class RecipeEditorData(
 
     @Serializable
     data class Overwrite(val title: String, val body: String, val confirm: String)
+}
+
+// 本文の補完の決まり（正本は Web の get-recipe-text-completions.ts と split-recipe-sections.ts）。
+@Serializable
+internal data class RecipeCompletionRules(
+    val maxItems: Int,
+    val symbols: List<SymbolReading>,
+    val minSymbolReadingLength: Int,
+    val maxSymbolReadingLength: Int,
+    val headings: List<Heading>,
+    val headingOpener: Pattern,
+    val headingRest: Pattern,
+    val bullet: Pattern,
+    val groupMark: Pattern,
+    val nameBreak: Pattern,
+    val segmentBreak: Pattern,
+    val maxSegmentLength: Int,
+    val minRecipeNameLength: Int,
+    val groupEnd: Pattern,
+    val heading: HeadingLine,
+) {
+    @Serializable
+    data class SymbolReading(val symbol: String, val readings: List<String>)
+
+    @Serializable
+    data class Heading(val kind: RecipeSection, val label: String, val insert: String)
+
+    // 見出しの行。keywords は、見出しの言葉 → 部分。
+    @Serializable
+    data class HeadingLine(val pattern: Pattern, val keywords: Map<String, RecipeSection>)
+}
+
+@Serializable
+internal enum class RecipeSection {
+    @SerialName("ingredients")
+    Ingredients,
+
+    @SerialName("preparations")
+    Preparations,
+
+    @SerialName("instructions")
+    Instructions,
+
+    @SerialName("note")
+    Note,
 }
 
 val recipeEditorData: RecipeEditorData get() = recipeData.editor

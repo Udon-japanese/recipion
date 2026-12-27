@@ -50,16 +50,15 @@ function flatten(
 	return entries;
 }
 
-// ☆ ★ や A などの印を除いた、グループ名の比較用の文字列。
 function normalizeIngredientName(name: string): string {
 	return name.normalize("NFKC").trim();
 }
 
+export const groupMarkPattern = /^[☆★◎○●◆◇■□▲△]\s*/u;
+
+// ☆ ★ などの印を除いた、グループ名の比較用の文字列。
 export function normalizeGroupName(name: string): string {
-	return name
-		.normalize("NFKC")
-		.replace(/^[☆★◎○●◆◇■□▲△]\s*/u, "")
-		.trim();
+	return name.normalize("NFKC").replace(groupMarkPattern, "").trim();
 }
 
 function removeNode(

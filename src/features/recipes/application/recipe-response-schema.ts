@@ -225,6 +225,20 @@ export const publicRecipeSummarySchema = v.object({
 	authorHandle: v.string(),
 });
 
+// リンクできる他の人と、その人のレシピ（GET /recipes/linkable-users と /recipes）。
+export const linkableUserSchema = v.object({
+	handle: v.string(),
+	name: v.string(),
+});
+
+export const linkableRecipeSchema = v.object({
+	publicId: v.string(),
+	name: v.string(),
+	createdAt: v.string(),
+	authorName: v.string(),
+	authorHandle: v.string(),
+});
+
 export const publicRecipePageSchema = v.object({
 	recipes: v.array(publicRecipeSummarySchema),
 	nextCursor: v.nullable(v.string()),

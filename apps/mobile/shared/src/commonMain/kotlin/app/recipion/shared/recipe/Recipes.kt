@@ -38,6 +38,8 @@ data class RecipeSummary(
     // 公開用のタグの ID。知らないもの（アプリより新しい語）も入る。
     val publicTags: List<String>,
     val personalTags: List<String>,
+    // 登録した日時（ISO 8601）。
+    val createdAt: String,
 )
 
 // 語の一覧にないタグは、名前が分からないので null。
@@ -175,6 +177,7 @@ internal fun decodeRecipeSummaries(body: String): List<RecipeSummary> =
             visibility = RecipeVisibility.entries.first { it.id == wire.visibility.value },
             publicTags = wire.publicTags,
             personalTags = wire.personalTags,
+            createdAt = wire.createdAt,
         )
     }
 
@@ -188,6 +191,10 @@ internal fun decodeRecipeCookPlan(body: String): RecipeCookPlan = wireJson.decod
 internal fun decodeCheckedRecipeDraft(body: String): CheckedRecipeDraft = wireJson.decodeFromString(body)
 
 internal fun decodePublicRecipePage(body: String): PublicRecipePage = wireJson.decodeFromString(body)
+
+internal fun decodeLinkableUsers(body: String): List<LinkableUser> = wireJson.decodeFromString(body)
+
+internal fun decodeOtherRecipes(body: String): List<OtherRecipeTarget> = wireJson.decodeFromString(body)
 
 internal fun decodeRecipeCookPage(body: String): RecipeCookPage = wireJson.decodeFromString(body)
 

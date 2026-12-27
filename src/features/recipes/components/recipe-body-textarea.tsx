@@ -42,6 +42,7 @@ import {
 	type OtherRecipeTarget,
 	parseOtherLinkQuery,
 } from "../domain/other-recipe-links";
+import { recipeEditorMessages } from "../domain/recipe-editor-messages";
 import {
 	formatLink,
 	type RecipeLinkReference,
@@ -80,6 +81,8 @@ type RecipeBodyTextareaProps = {
 	// 覚えている他の人のレシピの検索結果を捨てる（リンクを選ぶシートの「更新」）。
 	onRefreshOthers?: () => void;
 };
+
+const otherLinkMessages = recipeEditorMessages.otherLinks;
 
 // レシピの本文の入力欄。入力欄の下に、補完の候補を出す。
 // 候補は、↑↓ で選び、Tab（または、選んだあとの Enter）で決定する。選んでいないときの Enter は、ふつうの改行。Esc で閉じる。
@@ -179,7 +182,7 @@ export function RecipeBodyTextarea({
 				.catch((error: unknown) => {
 					if (!isCancelled) {
 						setOtherUsers([]);
-						setOtherError(describeError(error, "ユーザーを探せませんでした。"));
+						setOtherError(describeError(error, otherLinkMessages.usersFailed));
 						setIsSearchingUsers(false);
 					}
 				});
@@ -208,7 +211,7 @@ export function RecipeBodyTextarea({
 			})
 			.catch((error: unknown) => {
 				// 取れなかったら、控えには残らないので、次の入力で、もう一度試される。
-				setOtherError(describeError(error, "レシピを読み込めませんでした。"));
+				setOtherError(describeError(error, otherLinkMessages.recipesFailed));
 			});
 	}, [recipesHandle]);
 
@@ -255,11 +258,11 @@ export function RecipeBodyTextarea({
 			? (otherError ??
 				(otherLinkQuery.stage === "users"
 					? isSearchingUsers
-						? "ユーザーを探しています…"
-						: "全体公開のレシピがある人が、見つかりません。自分のレシピは、@ を付けずに [[ だけで選べます。"
+						? otherLinkMessages.searchingUsers
+						: otherLinkMessages.noUsers
 					: otherRecipes[otherLinkQuery.handle] === undefined
-						? "レシピを読み込んでいます…"
-						: "公開されているレシピが、見つかりません。"))
+						? otherLinkMessages.loadingRecipes
+						: otherLinkMessages.noRecipes))
 			: null;
 	const isNoticeOpen =
 		isFocused &&

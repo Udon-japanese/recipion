@@ -30,6 +30,8 @@ const usedApiPaths = [
 	"/api/v1/recipes/shopping-plan",
 	"/api/v1/recipes/cook-plan",
 	"/api/v1/recipes/makeable",
+	"/api/v1/recipes/linkable-users",
+	"/api/v1/recipes/linkable-users/recipes",
 	"/api/v1/recipes/public",
 	"/api/v1/recipes/unlock",
 	"/api/v1/recipes/passphrase",

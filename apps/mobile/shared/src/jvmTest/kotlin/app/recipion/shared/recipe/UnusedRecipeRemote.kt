@@ -42,6 +42,10 @@ open class UnusedRecipeRemote : RecipeRemote {
 
     override suspend fun searchPublic(query: String, tagIds: List<String>, cursor: String?): String = error("使わない")
 
+    override suspend fun searchLinkableUsers(query: String): String = error("使わない")
+
+    override suspend fun fetchUserRecipes(handle: String): String = error("使わない")
+
     override suspend fun unlock(publicId: String, passphrase: String): String = error("使わない")
 
     override suspend fun fetchCooks(ownerScope: OwnerScope.User, cursor: String?): String = error("使わない")

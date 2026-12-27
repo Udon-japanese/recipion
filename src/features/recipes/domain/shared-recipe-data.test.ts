@@ -17,9 +17,11 @@ import {
 	parseOwnRecipeTagFilters,
 } from "./filter-own-recipes";
 import { formatRecipeTemplateText } from "./format-recipe-editor-text";
+import { recipeCompletionRules } from "./get-recipe-text-completions";
 import { newRecipeYieldTexts } from "./household-size";
 import { linkedRecipeRules } from "./link-ingredient-needs";
 import { leadingUnits } from "./merge-recipe-needs";
+import { groupEndPattern } from "./parse-recipe-ingredients";
 import {
 	maxSearchQueryLength,
 	maxSearchTermLength,
@@ -40,10 +42,12 @@ import {
 	publicRecipeTagCategories,
 	recipeTagLimits,
 } from "./recipe-tags";
+import { buildRecipeTips, formatRecipeTips } from "./recipe-tips";
 import { recipeVisibilityLabels } from "./recipe-visibility-label";
 import { recipeYieldRules } from "./recipe-yield";
 import { scaledAmountUnits } from "./scale-amount";
 import { scaleWeightOptions } from "./scale-weight";
+import { recipeHeadingRules } from "./split-recipe-sections";
 import {
 	recipeUnlockMessages,
 	unlistedShareRules,
@@ -100,6 +104,14 @@ describe("アプリと共有するレシピのデータ", () => {
 						},
 						personalTagMessages,
 						messages: recipeEditorMessages,
+						tips: formatRecipeTips(
+							buildRecipeTips({ canLinkOwn: true, canLinkOthers: true }),
+						),
+					},
+					completion: {
+						...recipeCompletionRules,
+						groupEnd: groupEndPattern,
+						heading: recipeHeadingRules,
 					},
 					parentMerge: {
 						choices: conflictChoiceOptions,

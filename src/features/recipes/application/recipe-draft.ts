@@ -11,7 +11,7 @@ import {
 	type RecipeEditorDocument,
 } from "../domain/recipe-editor-document";
 import { recipeDraftProblems } from "../domain/recipe-editor-messages";
-import { maxLinksPerRecipe } from "../domain/recipe-links";
+import { extractLinkLabels, maxLinksPerRecipe } from "../domain/recipe-links";
 import {
 	type RecipeSnapshot,
 	recipeSnapshotSchema,
@@ -186,6 +186,7 @@ function toDocument(
 	createId?: CreateId,
 ): RecipeEditorDocument {
 	const sections = splitRecipeSections(draft.text);
+	const usedLabels = new Set(extractLinkLabels([draft.text]));
 
 	return {
 		...createRecipeEditorDocument(
@@ -202,8 +203,11 @@ function toDocument(
 				cover,
 				publicTags: draft.publicTags,
 				personalTags: draft.personalTags,
+				// 本文から消したリンクは、保存しない。
 				links: draft.linkViews.flatMap(({ label, target }) =>
-					target ? [{ label, targetPublicId: target.publicId }] : [],
+					target && usedLabels.has(label)
+						? [{ label, targetPublicId: target.publicId }]
+						: [],
 				),
 			},
 			createId,

@@ -28,6 +28,8 @@ import {
 } from "../application/recipe-parent-changes";
 import {
 	checkedRecipeDraftSchema,
+	linkableRecipeSchema,
+	linkableUserSchema,
 	linkedRecipesSchema,
 	makeableRecipeSchema,
 	publicRecipePageSchema,
@@ -508,6 +510,15 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 			)
 			.get(
 				"/linkable-users",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"リンクできる他の人",
+							v.array(linkableUserSchema),
+						),
+						...errorResponses(...sessionErrorStatuses, 429),
+					},
+				}),
 				validate("query", linkableUsersQuerySchema),
 				async (c) => {
 					const { query } = c.req.valid("query");
@@ -520,6 +531,15 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 			)
 			.get(
 				"/linkable-users/recipes",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"その人の、全体公開のレシピ",
+							v.array(linkableRecipeSchema),
+						),
+						...errorResponses(...sessionErrorStatuses, 429),
+					},
+				}),
 				validate("query", userRecipesQuerySchema),
 				async (c) => {
 					const { handle } = c.req.valid("query");

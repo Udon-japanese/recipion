@@ -1,0 +1,496 @@
+{
+	"targets": [
+		{
+			"publicId": "a",
+			"name": "カレー",
+			"createdAt": "2026-10-01T01:00:00.000Z"
+		},
+		{
+			"publicId": "b",
+			"name": "カレー",
+			"createdAt": "2026-10-05T15:30:00.000Z"
+		},
+		{
+			"publicId": "c",
+			"name": "カレー",
+			"createdAt": "2026-10-05T16:05:00.000Z"
+		},
+		{
+			"publicId": "d",
+			"name": "豚汁",
+			"createdAt": "2026-10-01T01:00:00.000Z"
+		},
+		{
+			"publicId": "e",
+			"name": "豚汁",
+			"createdAt": "2026-10-02T01:00:00.000Z"
+		},
+		{
+			"publicId": "f",
+			"name": "カレーうどん[改]",
+			"createdAt": "2026-10-02T01:00:00.000Z"
+		},
+		{
+			"publicId": "g",
+			"name": "夏のトマト煮",
+			"createdAt": "2026-10-02T01:00:00.000Z"
+		}
+	],
+	"links": [
+		{
+			"label": "豚汁",
+			"targetPublicId": "e"
+		}
+	],
+	"users": [
+		{
+			"handle": "taro",
+			"name": "たろう"
+		},
+		{
+			"handle": "hanako",
+			"name": "タロットさん"
+		}
+	],
+	"recipes": [
+		{
+			"publicId": "r1",
+			"name": "煮物",
+			"createdAt": "2026-10-01T01:00:00.000Z",
+			"authorName": "たろう",
+			"authorHandle": "taro"
+		},
+		{
+			"publicId": "r2",
+			"name": "玉ねぎの煮物",
+			"createdAt": "2026-10-02T01:00:00.000Z",
+			"authorName": "たろう",
+			"authorHandle": "taro"
+		},
+		{
+			"publicId": "r3",
+			"name": "煮物",
+			"createdAt": "2026-10-03T01:00:00.000Z",
+			"authorName": "タロットさん",
+			"authorHandle": "hanako"
+		}
+	],
+	"names": {
+		"text": "＜下準備＞\n- 卵を割る\n＜材料（2人分）＞\n・玉ねぎ 1個\n☆ソース\nしょうゆ 大さじ1\n酒 少々\n---\n[[豚汁]] 1杯\n鶏もも肉（大） 2枚\n＜作り方＞\n1. 混ぜる",
+		"expected": [
+			"玉ねぎ",
+			"ソース",
+			"しょうゆ",
+			"酒",
+			"豚汁 1杯",
+			"鶏もも肉(大)"
+		]
+	},
+	"cases": [
+		{
+			"title": "見出しの飾りだけで、4つの見出し",
+			"text": "＜|",
+			"expected": {
+				"labels": [
+					"＜下準備＞",
+					"＜材料＞",
+					"＜作り方＞",
+					"＜メモ＞"
+				],
+				"applied": "＜下準備＞\n|",
+				"link": null
+			}
+		},
+		{
+			"title": "半角の角括弧でも",
+			"text": "[|",
+			"expected": {
+				"labels": [
+					"＜下準備＞",
+					"＜材料＞",
+					"＜作り方＞",
+					"＜メモ＞"
+				],
+				"applied": "＜下準備＞\n|",
+				"link": null
+			}
+		},
+		{
+			"title": "見出しを絞り込み、次の行へ移る",
+			"text": "＜作|",
+			"expected": {
+				"labels": [
+					"＜作り方＞"
+				],
+				"applied": "＜作り方＞\n|",
+				"link": null
+			}
+		},
+		{
+			"title": "次の行がすでにあれば、そこへ移る",
+			"text": "＜|＞\n卵 1個",
+			"expected": {
+				"labels": [
+					"＜下準備＞",
+					"＜材料＞",
+					"＜作り方＞",
+					"＜メモ＞"
+				],
+				"applied": "＜下準備＞\n|卵 1個",
+				"link": null
+			}
+		},
+		{
+			"title": "書き終えた見出しでは出さない",
+			"text": "＜材料|＞",
+			"expected": {
+				"labels": [],
+				"applied": null,
+				"link": null
+			}
+		},
+		{
+			"title": "変換中は、書き終えた見出しも出す",
+			"text": "＜材料|＞",
+			"isComposing": true,
+			"expected": {
+				"labels": [
+					"＜材料＞"
+				],
+				"applied": "＜材料＞\n|",
+				"link": null
+			}
+		},
+		{
+			"title": "見出しの後ろに文章が続けば出さない",
+			"text": "＜作| メモ",
+			"expected": {
+				"labels": [],
+				"applied": null,
+				"link": null
+			}
+		},
+		{
+			"title": "材料：読み仮名で、行の先頭から置き換える",
+			"text": "＜材料＞\n・たまね| 1個",
+			"expected": {
+				"labels": [
+					"玉ねぎ",
+					"冷凍玉ねぎ(みじん切り)",
+					"冷凍玉ねぎ(短冊)"
+				],
+				"applied": "＜材料＞\n・玉ねぎ| 1個",
+				"link": null
+			}
+		},
+		{
+			"title": "材料：グループの印は残す",
+			"text": "＜材料＞\n☆たまね|",
+			"expected": {
+				"labels": [
+					"玉ねぎ",
+					"冷凍玉ねぎ(みじん切り)",
+					"冷凍玉ねぎ(短冊)"
+				],
+				"applied": "＜材料＞\n☆玉ねぎ|",
+				"link": null
+			}
+		},
+		{
+			"title": "材料：カーソルの後ろの文字も置き換える",
+			"text": "【材料】\nたま|ね 1個",
+			"expected": {
+				"labels": [
+					"玉ねぎ",
+					"冷凍玉ねぎ(みじん切り)",
+					"冷凍玉ねぎ(短冊)"
+				],
+				"applied": "【材料】\n玉ねぎ| 1個",
+				"link": null
+			}
+		},
+		{
+			"title": "材料：分量を打ち始めたら出さない",
+			"text": "＜材料＞\n玉ねぎ 1|",
+			"expected": {
+				"labels": [],
+				"applied": null,
+				"link": null
+			}
+		},
+		{
+			"title": "材料：書き終えた名前は、ほかの候補だけ",
+			"text": "＜材料＞\nにんにく|",
+			"expected": {
+				"labels": [
+					"にんにくチューブ"
+				],
+				"applied": "＜材料＞\nにんにくチューブ|",
+				"link": null
+			}
+		},
+		{
+			"title": "材料：変換中は、書き終えた名前も出す",
+			"text": "＜材料＞\nにんにく|",
+			"isComposing": true,
+			"expected": {
+				"labels": [
+					"にんにく",
+					"にんにくチューブ"
+				],
+				"applied": "＜材料＞\nにんにく|",
+				"link": null
+			}
+		},
+		{
+			"title": "作り方：文章の途中の、材料の名前",
+			"text": "＜作り方＞\n1. フライパンでたま|を炒める",
+			"names": [
+				"玉ねぎ",
+				"豚ひき肉"
+			],
+			"expected": {
+				"labels": [
+					"玉ねぎ"
+				],
+				"applied": "＜作り方＞\n1. フライパンで玉ねぎ|を炒める",
+				"link": null
+			}
+		},
+		{
+			"title": "作り方：同じ名前がすでに書いてあっても",
+			"text": "＜作り方＞\n玉ねぎをた|まねで",
+			"names": [
+				"玉ねぎ"
+			],
+			"expected": {
+				"labels": [
+					"玉ねぎ"
+				],
+				"applied": "＜作り方＞\n玉ねぎを玉ねぎ|で",
+				"link": null
+			}
+		},
+		{
+			"title": "作り方：カタログにない名前は、かなの違いだけ",
+			"text": "＜手順＞\nぷりぷ|",
+			"names": [
+				"プリプリ海老"
+			],
+			"expected": {
+				"labels": [
+					"プリプリ海老"
+				],
+				"applied": "＜手順＞\nプリプリ海老|",
+				"link": null
+			}
+		},
+		{
+			"title": "作り方：長く合うものを先に",
+			"text": "＜作り方＞\nとまとそ|",
+			"names": [
+				"ソース",
+				"トマト",
+				"トマトソース"
+			],
+			"expected": {
+				"labels": [
+					"トマトソース"
+				],
+				"applied": "＜作り方＞\nトマトソース|",
+				"link": null
+			}
+		},
+		{
+			"title": "作り方：書き終えた名前では出さない",
+			"text": "＜作り方＞\n1. 玉ねぎ|",
+			"names": [
+				"玉ねぎ"
+			],
+			"expected": {
+				"labels": [],
+				"applied": null,
+				"link": null
+			}
+		},
+		{
+			"title": "作り方：1文字では出さない",
+			"text": "＜作り方＞\n1. 玉|",
+			"names": [
+				"玉ねぎ"
+			],
+			"expected": {
+				"labels": [],
+				"applied": null,
+				"link": null
+			}
+		},
+		{
+			"title": "メモでは、食材名を出さない",
+			"text": "＜メモ＞\n玉ね|",
+			"names": [
+				"玉ねぎ"
+			],
+			"expected": {
+				"labels": [],
+				"applied": null,
+				"link": null
+			}
+		},
+		{
+			"title": "記号は、どこでも読み仮名から",
+			"text": "＜メモ＞\nこめ|",
+			"expected": {
+				"labels": [
+					"※（こめ）"
+				],
+				"applied": "＜メモ＞\n※|",
+				"link": null
+			}
+		},
+		{
+			"title": "記号を先に、食材名を続ける",
+			"text": "＜材料＞\nスター|",
+			"expected": {
+				"labels": [
+					"☆（ほし）",
+					"★（ほし）",
+					"ウスターソース",
+					"オイスターソース"
+				],
+				"applied": "＜材料＞\n☆|",
+				"link": null
+			}
+		},
+		{
+			"title": "リンク：同じ名前は、日付か時刻で見分ける",
+			"text": "[[かれ|",
+			"expected": {
+				"labels": [
+					"カレー ・ 10/1 登録",
+					"カレー ・ 10/6 00:30 登録",
+					"カレー ・ 10/6 01:05 登録",
+					"カレーうどん[改]"
+				],
+				"applied": "[[カレー]]|",
+				"link": {
+					"label": "カレー",
+					"targetPublicId": "a"
+				}
+			}
+		},
+		{
+			"title": "リンク：使っているラベルが別のレシピなら、番号を付ける",
+			"text": "1. [[豚汁|]] を温める",
+			"expected": {
+				"labels": [
+					"豚汁 ・ 10/1 登録",
+					"豚汁 ・ 10/2 登録"
+				],
+				"applied": "1. [[豚汁（2）]]| を温める",
+				"link": {
+					"label": "豚汁（2）",
+					"targetPublicId": "d"
+				}
+			}
+		},
+		{
+			"title": "リンク：部分一致と、閉じ括弧1つ",
+			"text": "[[とま|] を煮る",
+			"expected": {
+				"labels": [
+					"夏のトマト煮"
+				],
+				"applied": "[[夏のトマト煮]]| を煮る",
+				"link": {
+					"label": "夏のトマト煮",
+					"targetPublicId": "g"
+				}
+			}
+		},
+		{
+			"title": "リンク：ラベルに使えない括弧は除く",
+			"text": "[[うどん|",
+			"expected": {
+				"labels": [
+					"カレーうどん[改]"
+				],
+				"applied": "[[カレーうどん 改]]|",
+				"link": {
+					"label": "カレーうどん 改",
+					"targetPublicId": "f"
+				}
+			}
+		},
+		{
+			"title": "リンク：後ろの文章は置き換えない",
+			"text": "[[カレーう| を煮る",
+			"expected": {
+				"labels": [
+					"カレーうどん[改]"
+				],
+				"applied": "[[カレーうどん 改]]| を煮る",
+				"link": {
+					"label": "カレーうどん 改",
+					"targetPublicId": "f"
+				}
+			}
+		},
+		{
+			"title": "リンク：閉じたあとは出さない",
+			"text": "[[豚汁]]|",
+			"expected": {
+				"labels": [],
+				"applied": null,
+				"link": null
+			}
+		},
+		{
+			"title": "他の人：ハンドルか表示名の前方一致",
+			"text": "煮る [[@たろ|",
+			"expected": {
+				"labels": [
+					"たろう（@taro）",
+					"タロットさん（@hanako）"
+				],
+				"applied": "煮る [[@taro/|",
+				"link": null
+			}
+		},
+		{
+			"title": "他の人：全角の印でも",
+			"text": "[[＠ha|",
+			"expected": {
+				"labels": [
+					"タロットさん（@hanako）"
+				],
+				"applied": "[[@hanako/|",
+				"link": null
+			}
+		},
+		{
+			"title": "他の人：選んだ人のレシピ（前方一致を先に）",
+			"text": "[[@taro/煮|",
+			"expected": {
+				"labels": [
+					"煮物",
+					"玉ねぎの煮物"
+				],
+				"applied": "[[たろうの煮物]]|",
+				"link": {
+					"label": "たろうの煮物",
+					"targetPublicId": "r1"
+				}
+			}
+		},
+		{
+			"title": "他の人：見つからなければ出さない",
+			"text": "[[@jiro/|",
+			"expected": {
+				"labels": [],
+				"applied": null,
+				"link": null
+			}
+		}
+	]
+}

@@ -24,6 +24,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +42,8 @@ import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeListUiState
 import app.recipion.shared.recipe.RecipeEditorKind
 import app.recipion.shared.recipe.RecipeEditorViewModel
+import app.recipion.shared.recipe.RecipeLinkLookupViewModel
+import app.recipion.shared.recipe.RecipeLinkTarget
 import app.recipion.shared.recipe.RecipeListViewModel
 import app.recipion.shared.recipe.RecipeOwnerViewModel
 import app.recipion.shared.recipe.RecipeParentChangesViewModel
@@ -100,7 +103,10 @@ fun RecipesTab(
     val current = opened.lastOrNull()
 
     editing?.let { target ->
-        val ownTags by own.state.collectAsStateWithLifecycle()
+        val ownList by own.state.collectAsStateWithLifecycle()
+
+        // エディタを開いたままアプリが終わっていたら、一覧をまだ読んでいない。
+        LaunchedEffect(own) { if (own.state.value.recipes == null) own.refresh() }
 
         if (target.isComparing) {
             RecipeParentChangesScreen(
@@ -118,7 +124,12 @@ fun RecipesTab(
                     RecipeEditorViewModel(ownerScope, target.kind, target.recipeId, repository)
                 },
                 kind = target.kind,
-                personalTagSuggestions = ownTags.tags.filterIsInstance<RecipeTagFilter.Personal>().map { it.label },
+                linkLookup = viewModel(key = "recipe-link-lookup:${ownerScope.key}") { RecipeLinkLookupViewModel(repository) },
+                // 書いているレシピ自身には、リンクできない。
+                linkTargets = ownList.recipes.orEmpty()
+                    .filter { target.kind == RecipeEditorKind.Fork || it.publicId != target.recipeId }
+                    .map { RecipeLinkTarget(it.publicId, it.name, it.createdAt) },
+                personalTagSuggestions = ownList.tags.filterIsInstance<RecipeTagFilter.Personal>().map { it.label },
                 onClose = { editing = null },
                 onSaved = {
                     editing = null
