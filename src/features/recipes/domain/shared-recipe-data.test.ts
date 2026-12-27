@@ -16,6 +16,8 @@ import {
 	filterOwnRecipes,
 	parseOwnRecipeTagFilters,
 } from "./filter-own-recipes";
+import { formatRecipeTemplateText } from "./format-recipe-editor-text";
+import { newRecipeYieldTexts } from "./household-size";
 import { linkedRecipeRules } from "./link-ingredient-needs";
 import { leadingUnits } from "./merge-recipe-needs";
 import {
@@ -23,12 +25,14 @@ import {
 	maxSearchTermLength,
 	maxSearchTerms,
 } from "./public-recipe-search";
+import { recipeEditorMessages } from "./recipe-editor-messages";
 import { recipeLinkRules } from "./recipe-links";
 import { recipeListMessages } from "./recipe-list-messages";
 import { recipeOwnerMessages } from "./recipe-owner-messages";
 import { recipeSnapshotSectionLabels } from "./recipe-snapshot";
 import {
 	isPublicRecipeTag,
+	personalTagMessages,
 	publicRecipeTagCategories,
 	recipeTagLimits,
 } from "./recipe-tags";
@@ -82,6 +86,17 @@ describe("アプリと共有するレシピのデータ", () => {
 					unlistedShare: unlistedShareRules,
 					unlockMessages: recipeUnlockMessages,
 					ownerMessages: recipeOwnerMessages,
+					editor: {
+						templateText: formatRecipeTemplateText(),
+						newYieldTexts: newRecipeYieldTexts,
+						tagLimits: {
+							maxPublicTags: recipeTagLimits.maxPublicTags,
+							maxPersonalTags: recipeTagLimits.maxPersonalTags,
+							personalTagMaxLength: recipeTagLimits.personalTagMaxLength,
+						},
+						personalTagMessages,
+						messages: recipeEditorMessages,
+					},
 					listMessages: recipeListMessages,
 					snapshotSectionLabels: recipeSnapshotSectionLabels,
 					yield: recipeYieldRules,

@@ -14,6 +14,7 @@ import {
 	planRecipeShopping,
 } from "../application/plan-recipe-shopping";
 import type { PreparedRecipeForStorage } from "../application/prepare-recipe-for-storage";
+import { openRecipeDraft } from "../application/recipe-draft";
 import { standInLabel } from "../domain/can-make-with-stock";
 import {
 	parseRecipeSearchTerms,
@@ -262,7 +263,14 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 		// 自分のレシピだけ（編集の画面）。内容と、いまの版。存在しない・他の人のレシピは、どちらも null。
 		getOwn: (publicId: string) => repository.getForEdit(publicId),
 
-		async create(recipe: PreparedRecipeForStorage) {
+		// アプリのエディタで開く、自分のレシピの下書き。存在しない・他の人のレシピは、どちらも null。
+		async openDraft(publicId: string) {
+			const own = await repository.getForEdit(publicId);
+
+			return own && openRecipeDraft(own.recipe, own.revision);
+		},
+
+		async create(recipe: PreparedRecipeForStorage, publicId?: string) {
 			const publication = await guardRecipePublication(db, userId, recipe);
 			const passphraseCipher = await resolvePassphraseCipher(
 				db,
@@ -270,7 +278,11 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 				recipe.visibility,
 				null,
 			);
-			const created = await repository.create({ ...recipe, passphraseCipher });
+			const created = await repository.create({
+				...recipe,
+				passphraseCipher,
+				publicId,
+			});
 
 			await publication.recordFlag(created.publicId);
 

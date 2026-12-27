@@ -36,16 +36,12 @@ import {
 	setIngredientScaleWeight,
 	updateIngredientItem,
 } from "../domain/edit-recipe-ingredients";
-import {
-	formatRecipeEditorText,
-	formatRecipeTemplateText,
-} from "../domain/format-recipe-editor-text";
+import { formatRecipeTemplateText } from "../domain/format-recipe-editor-text";
 import { createLinkLookupCache } from "../domain/link-lookup-cache";
 import type {
 	LinkableUser,
 	OtherRecipeTarget,
 } from "../domain/other-recipe-links";
-import { parseRecipeIngredients } from "../domain/parse-recipe-ingredients";
 import { parseRecipeInstructions } from "../domain/parse-recipe-instructions";
 import { parseRecipePreparations } from "../domain/parse-recipe-preparations";
 import {
@@ -53,6 +49,10 @@ import {
 	type RecipeEditorDocument,
 	type RecipeEditorIngredientNode,
 } from "../domain/recipe-editor-document";
+import {
+	recipeDraftProblems,
+	recipeEditorMessages,
+} from "../domain/recipe-editor-messages";
 import { findRecipeLimitViolation } from "../domain/recipe-limits";
 import type { RecipeVisibility } from "../domain/recipe-link-permission";
 import {
@@ -64,21 +64,20 @@ import {
 } from "../domain/recipe-links";
 import { isRecipeChangedElsewhereError } from "../domain/recipe-revision";
 import type { PublicRecipeTag } from "../domain/recipe-tags";
+import { recipeVisibilityLabels } from "../domain/recipe-visibility-label";
 import {
 	defaultRecipeYieldText,
 	maxRecipeYieldLength,
 	stepRecipeYield,
 } from "../domain/recipe-yield";
 import {
-	createIngredientSyncState,
-	emptyIngredientSyncState,
 	findGroupsConvertibleToIngredient,
 	type IngredientSyncState,
 	markGroupAsIngredient,
 	normalizeGroupName,
-	reconcileRecipeIngredients,
 } from "../domain/reconcile-recipe-ingredients";
 import { splitRecipeSections } from "../domain/split-recipe-sections";
+import { openRecipeText, reconcileFromText } from "../domain/sync-recipe-text";
 import {
 	readTemplatePreference,
 	writeTemplatePreference,
@@ -145,23 +144,6 @@ const editorTabOptions = [
 	{ value: "preview", label: "プレビュー", icon: "eye" },
 ] as const;
 
-function reconcileFromText(
-	sync: IngredientSyncState,
-	text: string,
-): IngredientSyncState {
-	const ingredientText = splitRecipeSections(text).ingredientText;
-	// 材料と決めた行は、本文にまだ残っているものだけ覚える（行を書き換えたら、推定に戻る）。
-	const presentLines = new Set(
-		ingredientText.split(/\r?\n/u).map((line) => line.trim()),
-	);
-	const plainLines = sync.plainLines.filter((line) => presentLines.has(line));
-
-	return reconcileRecipeIngredients(
-		{ ...sync, plainLines },
-		parseRecipeIngredients(ingredientText, { plainLines }),
-	);
-}
-
 // 作り方・下準備の補完に使う、材料名とグループ名。
 function collectRecipeNames(
 	nodes: readonly RecipeEditorIngredientNode[],
@@ -171,30 +153,6 @@ function collectRecipeNames(
 			? [normalizeGroupName(node.name), ...collectRecipeNames(node.children)]
 			: [stripLinkBrackets(node.name)],
 	);
-}
-
-function createInitialState(
-	initialDocument: RecipeEditorDocument | undefined,
-): {
-	text: string;
-	sync: IngredientSyncState;
-} {
-	// 新規登録は、サーバーとブラウザで同じ表示になるよう、雛形ありで始める。端末に保存した設定は、表示のあとに反映する。
-	if (!initialDocument) {
-		const text = formatRecipeTemplateText();
-
-		return { text, sync: reconcileFromText(emptyIngredientSyncState, text) };
-	}
-
-	const text = formatRecipeEditorText(initialDocument);
-
-	return {
-		text,
-		sync: reconcileFromText(
-			createIngredientSyncState(initialDocument.ingredients),
-			text,
-		),
-	};
 }
 
 const deletionToastId = "recipe-editor-deletion";
@@ -221,7 +179,7 @@ export function RecipeEditor({
 	// 中身が入った状態で始めるか（編集・もとにして作る）。保存済みのレシピの編集かは、isEditing。
 	const hasInitialContent = initialDocument !== undefined;
 	const isEditing = hasInitialContent && forkedFrom === undefined;
-	const [initialState] = useState(() => createInitialState(initialDocument));
+	const [initialState] = useState(() => openRecipeText(initialDocument));
 	const [title, setTitle] = useState(initialDocument?.name ?? "");
 	const [isTitleEditing, setIsTitleEditing] = useState(false);
 	const [yieldText, setYieldText] = useState(
@@ -624,15 +582,13 @@ export function RecipeEditor({
 		setErrorMessage(null);
 
 		if (title.trim() === "") {
-			setErrorMessage("レシピ名を入力してください。");
+			setErrorMessage(recipeDraftProblems.nameRequired);
 			setIsTitleEditing(true);
 			return;
 		}
 
 		if (hasEmptyIngredientGroup(ingredients)) {
-			setErrorMessage(
-				"材料のないグループがあります。材料を移すか、グループを削除してください。",
-			);
+			setErrorMessage(recipeDraftProblems.emptyGroup);
 			return;
 		}
 
@@ -690,7 +646,7 @@ export function RecipeEditor({
 				return false;
 			}
 
-			setErrorMessage(describeError(error, "レシピを保存できませんでした"));
+			setErrorMessage(describeError(error, recipeEditorMessages.saveFailed));
 
 			return false;
 		}
@@ -830,9 +786,7 @@ export function RecipeEditor({
 							</div>
 						)}
 
-						<p className={styles.hint}>
-							＜下準備＞＜材料＞＜作り方＞＜メモ＞の見出しで区切ります。見出しがなければ、空行で区切った文章の内容から、材料と作り方を判別します。
-						</p>
+						<p className={styles.hint}>{recipeEditorMessages.headingHint}</p>
 					</div>
 
 					<div className={styles.preview} data-active={activeTab === "preview"}>
@@ -858,7 +812,9 @@ export function RecipeEditor({
 
 						<h4 className={styles.previewSectionTitle}>材料</h4>
 						{ingredients.length === 0 ? (
-							<p className={styles.hint}>材料はまだありません。</p>
+							<p className={styles.hint}>
+								{recipeEditorMessages.noIngredients}
+							</p>
 						) : null}
 						<ul className={styles.ingredientCard}>
 							{ingredients.map((node) => (
@@ -946,11 +902,9 @@ export function RecipeEditor({
 						{sections.unclassifiedBlocks.length > 0 ? (
 							<div className={styles.unclassified}>
 								<h4 className={styles.previewSectionTitle}>
-									分類できなかった文章
+									{recipeEditorMessages.unclassifiedTitle}
 								</h4>
-								<p>
-									見出し（＜材料＞＜作り方＞など）を付けると、保存されます。いまは、保存されません。
-								</p>
+								<p>{recipeEditorMessages.unclassifiedHint}</p>
 								{sections.unclassifiedBlocks.map((block) => (
 									<p className={styles.note} key={block}>
 										{block}
@@ -993,20 +947,25 @@ export function RecipeEditor({
 
 			<ConfirmDialog
 				open={isConfirmingPublish}
-				title={`${visibility === "public" ? "全体公開" : "限定公開"}で保存しますか？`}
+				title={recipeEditorMessages.publish.title.replace(
+					"{visibility}",
+					recipeVisibilityLabels[visibility],
+				)}
 				cancelLabel="やめる"
-				confirmLabel="公開して保存"
+				confirmLabel={recipeEditorMessages.publish.confirm}
 				onCancel={() => setIsConfirmingPublish(false)}
 				onConfirm={() => {
 					setIsConfirmingPublish(false);
 					void saveAction.run(() => save());
 				}}
 			>
-				自分で考えたか、自分の言葉で書いたレシピだけを公開してください。レシピと一緒に、アバター・表示名・ハンドルも公開されます（メールアドレスは見えません。
+				{recipeEditorMessages.publishNotes.ownWords}
+				{recipeEditorMessages.publishNotes.profile}
+				（メールアドレスは見えません。
 				<Link to="/profile" target="_blank" rel="noreferrer">
 					プロフィール
 				</Link>
-				で変えられます）。内容は公開の前に自動で確認します（
+				で変えられます）。{recipeEditorMessages.publishNotes.moderation}（
 				<Link to="/terms" target="_blank" rel="noreferrer">
 					利用規約
 				</Link>
@@ -1015,9 +974,9 @@ export function RecipeEditor({
 
 			<ConfirmDialog
 				open={isConfirmingOverwrite}
-				title="ほかの画面で、このレシピが保存されています"
+				title={recipeEditorMessages.overwrite.title}
 				cancelLabel="やめる"
-				confirmLabel="上書きして保存"
+				confirmLabel={recipeEditorMessages.overwrite.confirm}
 				danger
 				onCancel={() => setIsConfirmingOverwrite(false)}
 				onConfirm={() => {
@@ -1025,7 +984,7 @@ export function RecipeEditor({
 					void saveAction.run(() => save({ overwrite: true }));
 				}}
 			>
-				別のタブや端末で、このレシピを開いたあとに保存されています。この画面の内容で上書きすると、そちらで保存した内容は消えます。やめると、この画面の入力はそのまま残ります（必要なら、本文をコピーしてから開き直してください）。
+				{recipeEditorMessages.overwrite.body}
 			</ConfirmDialog>
 
 			{openedLinkPublicId !== null && loadLinkedRecipe && renderOpenLink ? (

@@ -400,7 +400,7 @@ export function createDrizzleRecipeRepository(
 					.insert(recipe)
 					.values({
 						userId,
-						publicId: createPublicId(),
+						publicId: command.publicId ?? createPublicId(),
 						name: command.name,
 						yieldText: command.yieldText,
 						note: command.note,

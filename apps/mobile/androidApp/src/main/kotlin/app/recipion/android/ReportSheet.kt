@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,10 +60,11 @@ internal fun ReportSheet(viewModel: ReportViewModel) {
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = state.detail,
-                    onValueChange = viewModel::writeDetail,
-                    label = { Text("詳しい内容（なくてもよい）") },
+                HeldTextField(
+                    state.detail,
+                    viewModel::writeDetail,
+                    label = "詳しい内容（なくてもよい）",
+                    singleLine = false,
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                 )

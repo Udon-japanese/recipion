@@ -28,7 +28,7 @@ private enum class OwnerDialog { Delete, Regenerate }
 
 // 自分のレシピの操作（削除と、限定公開のパスフレーズ）。
 @Composable
-internal fun RecipeOwnerActions(recipe: Recipe, viewModel: RecipeOwnerViewModel, onDeleted: () -> Unit) {
+internal fun RecipeOwnerActions(recipe: Recipe, viewModel: RecipeOwnerViewModel, onEdit: () -> Unit, onDeleted: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var dialog by rememberSaveable { mutableStateOf<OwnerDialog?>(null) }
     val isUnlisted = recipe.visibility == RecipeVisibility.Unlisted
@@ -51,8 +51,11 @@ internal fun RecipeOwnerActions(recipe: Recipe, viewModel: RecipeOwnerViewModel,
             PassphraseSection(recipe, state.passphrase, isEnabled = !state.isWorking, onRegenerate = { dialog = OwnerDialog.Regenerate })
         }
 
-        TextButton(onClick = { dialog = OwnerDialog.Delete }, enabled = !state.isWorking) {
-            Text("削除", color = MaterialTheme.colorScheme.error)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onEdit, enabled = !state.isWorking) { Text("編集") }
+            TextButton(onClick = { dialog = OwnerDialog.Delete }, enabled = !state.isWorking) {
+                Text("削除", color = MaterialTheme.colorScheme.error)
+            }
         }
 
         state.message?.let { Text(it) }
@@ -81,15 +84,24 @@ private fun PassphraseSection(recipe: Recipe, passphrase: String?, isEnabled: Bo
     }
 }
 
-// 元に戻せない操作の確認。
+// 元に戻せない操作（isDestructive）や、公開の確認。
 @Composable
-internal fun ConfirmDialog(title: String, body: String, confirmLabel: String, onClose: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmDialog(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    onClose: () -> Unit,
+    onConfirm: () -> Unit,
+    isDestructive: Boolean = true,
+) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(title) },
         text = { Text(body) },
         confirmButton = {
-            TextButton(onClick = { onClose(); onConfirm() }) { Text(confirmLabel, color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = { onClose(); onConfirm() }) {
+                Text(confirmLabel, color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            }
         },
         dismissButton = { TextButton(onClick = onClose) { Text("やめる") } },
     )

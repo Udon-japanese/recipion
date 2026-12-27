@@ -176,6 +176,14 @@ export function togglePublicRecipeTag(
 	return sortPublicRecipeTags([...tags, tag]);
 }
 
+// アプリにも渡す。
+export const personalTagMessages = {
+	empty: "タグを入れてください",
+	tooLong: `タグは1つ${recipeTagLimits.personalTagMaxLength}文字までです`,
+	duplicate: "同じタグがすでにあります",
+	tooMany: `個人用のタグは${recipeTagLimits.maxPersonalTags}個までです`,
+};
+
 // 個人用のタグを足す。足せないときは、画面に出す文。
 export function addPersonalRecipeTag(
 	tags: readonly string[],
@@ -186,24 +194,24 @@ export function addPersonalRecipeTag(
 	const tag = normalizePersonalTag(text);
 
 	if (tag === null) {
-		return { status: "rejected", message: "タグを入れてください" };
+		return { status: "rejected", message: personalTagMessages.empty };
 	}
 
 	if ([...tag].length > recipeTagLimits.personalTagMaxLength) {
 		return {
 			status: "rejected",
-			message: `タグは1つ${recipeTagLimits.personalTagMaxLength}文字までです`,
+			message: personalTagMessages.tooLong,
 		};
 	}
 
 	if (tags.includes(tag)) {
-		return { status: "rejected", message: "同じタグがすでにあります" };
+		return { status: "rejected", message: personalTagMessages.duplicate };
 	}
 
 	if (tags.length >= recipeTagLimits.maxPersonalTags) {
 		return {
 			status: "rejected",
-			message: `個人用のタグは${recipeTagLimits.maxPersonalTags}個までです`,
+			message: personalTagMessages.tooMany,
 		};
 	}
 

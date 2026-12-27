@@ -9,10 +9,18 @@ export const minHouseholdSize = 1;
 export const maxHouseholdSize = 20;
 
 // 新しく登録するレシピの、できあがりの量の初期値（うちの人数がなければ、2人分）。
+const householdYieldText = "{count}人分";
+
+// アプリにも渡す。
+export const newRecipeYieldTexts = {
+	default: defaultRecipeYieldText,
+	household: householdYieldText,
+};
+
 export function newRecipeYieldText(householdSize: number | null): string {
 	return householdSize === null
 		? defaultRecipeYieldText
-		: `${householdSize}人分`;
+		: householdYieldText.replace("{count}", String(householdSize));
 }
 
 // うちの人数を使うレシピか（できあがりの単位が「人分」で、量を変えられる）。

@@ -3,6 +3,7 @@ import { Button } from "#/components/button/button";
 import { Chip, ChipGroup } from "#/components/chip/chip";
 import { Field, TextInput } from "#/components/field/field";
 import { useMediaQuery } from "#/components/use-media-query";
+import { recipeEditorMessages } from "../domain/recipe-editor-messages";
 import {
 	addPersonalRecipeTag,
 	type PublicRecipeTag,
@@ -89,11 +90,7 @@ export function RecipeTagDialog({
 							{publicTags.length}／{recipeTagLimits.maxPublicTags}
 						</span>
 					</div>
-					<p className={styles.hint}>
-						公開したとき、みんなのレシピで探せます。
-						{recipeTagLimits.maxPublicTags}
-						つまで選べます。
-					</p>
+					<p className={styles.hint}>{recipeEditorMessages.publicTagsHint}</p>
 					<PublicRecipeTagChips
 						selected={publicTags}
 						max={recipeTagLimits.maxPublicTags}
@@ -112,9 +109,7 @@ export function RecipeTagDialog({
 							{personalTags.length}／{recipeTagLimits.maxPersonalTags}
 						</span>
 					</div>
-					<p className={styles.hint}>
-						自分だけに見えます（「昼ご飯」「お弁当」など）。
-					</p>
+					<p className={styles.hint}>{recipeEditorMessages.personalTagsHint}</p>
 					{personalTags.length > 0 ? (
 						<ChipGroup label="付けた個人用のタグ">
 							{personalTags.map((tag) => (

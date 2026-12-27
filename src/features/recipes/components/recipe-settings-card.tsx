@@ -5,6 +5,7 @@ import { Card } from "#/components/card/card";
 import { Checkbox } from "#/components/checkbox/checkbox";
 import { SelectBox } from "#/components/field/field";
 import { Note } from "#/components/note/note";
+import { recipeEditorMessages } from "../domain/recipe-editor-messages";
 import type { RecipeVisibility } from "../domain/recipe-link-permission";
 import {
 	type PublicRecipeTag,
@@ -29,12 +30,6 @@ type RecipeSettingsCardProps = {
 	personalTags: readonly string[];
 	onPersonalTagsChange: (tags: string[]) => void;
 	personalTagSuggestions?: readonly string[];
-};
-
-const visibilityHints: Record<RecipeVisibility, string> = {
-	private: "自分だけが見られます",
-	unlisted: "パスフレーズを知っている人が見られます",
-	public: "ログインした人なら誰でも見られます",
 };
 
 const visibilityOrder: readonly RecipeVisibility[] = [
@@ -92,7 +87,9 @@ export function RecipeSettingsCard({
 							<label className={styles.label} htmlFor={visibilityId}>
 								公開範囲
 							</label>
-							<span className={styles.hint}>{visibilityHints[visibility]}</span>
+							<span className={styles.hint}>
+								{recipeEditorMessages.visibilityHints[visibility]}
+							</span>
 						</div>
 						<div className={styles.select}>
 							<SelectBox
@@ -119,15 +116,15 @@ export function RecipeSettingsCard({
 					<li className={styles.row}>
 						<div className={styles.text}>
 							<label className={styles.label} htmlFor={stocksId} aria-hidden>
-								作り置き
+								{recipeEditorMessages.stocksWhenMade.label}
 							</label>
 							<span className={styles.hint}>
-								つくったとき、できあがりを在庫に入れる
+								{recipeEditorMessages.stocksWhenMade.hint}
 							</span>
 						</div>
 						<Checkbox
 							id={stocksId}
-							label="作り置き"
+							label={recipeEditorMessages.stocksWhenMade.label}
 							checked={stocksWhenMade}
 							onChange={(event) => onStocksWhenMadeChange(event.target.checked)}
 						/>
@@ -135,15 +132,15 @@ export function RecipeSettingsCard({
 					<li className={styles.row}>
 						<div className={styles.text}>
 							<label className={styles.label} htmlFor={fixedId} aria-hidden>
-								この分量で作る
+								{recipeEditorMessages.fixedAmount.label}
 							</label>
 							<span className={styles.hint}>
-								見る人が量を変えられないようにする（他のレシピから使うときも、いつも1回分）
+								{recipeEditorMessages.fixedAmount.hint}
 							</span>
 						</div>
 						<Checkbox
 							id={fixedId}
-							label="この分量で作る"
+							label={recipeEditorMessages.fixedAmount.label}
 							checked={!scalable}
 							onChange={(event) => onScalableChange(!event.target.checked)}
 						/>
@@ -179,20 +176,21 @@ export function RecipeSettingsCard({
 			/>
 
 			{hasSourceUrl ? (
-				<Note tone="warn">引用元のURLがあるレシピは公開できません。</Note>
+				<Note tone="warn">
+					{recipeEditorMessages.sourceUrlBlocksPublishing}
+				</Note>
 			) : null}
 			{visibility === "unlisted" ? (
-				<p className={styles.note}>
-					保存するとパスフレーズが作られ、レシピの画面で確認できます。
-				</p>
+				<p className={styles.note}>{recipeEditorMessages.unlistedHint}</p>
 			) : null}
 			{visibility !== "private" ? (
 				<Note tone="info">
-					自分で考えたか、自分の言葉で書いたレシピだけを公開してください。レシピと一緒に、アバター・表示名・ハンドルも公開されます（
+					{recipeEditorMessages.publishNotes.ownWords}
+					{recipeEditorMessages.publishNotes.profile}（
 					<Link to="/profile" target="_blank" rel="noreferrer">
 						プロフィール
 					</Link>
-					で変えられます）。内容は公開の前に自動で確認します（
+					で変えられます）。{recipeEditorMessages.publishNotes.moderation}（
 					<Link to="/terms" target="_blank" rel="noreferrer">
 						利用規約
 					</Link>

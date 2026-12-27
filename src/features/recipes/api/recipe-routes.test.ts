@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createTestApiApp } from "#/api/testing/create-test-api-app";
 import { UserFacingError } from "#/errors/user-facing-error";
 import { createRecipeEditorDocument } from "../domain/recipe-editor-document";
+import { RECIPE_CHANGED_ELSEWHERE_MESSAGE } from "../domain/recipe-revision";
 import {
 	createRecipeSnapshot,
 	PARENT_CHANGED_AGAIN_MESSAGE,
@@ -52,6 +53,7 @@ function createOperations(
 		listUserPublicRecipes: vi.fn(async () => []),
 		parentMergeSource: vi.fn(async () => null),
 		dismissParentChanges: vi.fn(async () => ({ dismissed: true as const })),
+		openDraft: vi.fn(async () => null),
 		create: vi.fn(async () => ({ id: "id-1", publicId: "new-1" })),
 		update: vi.fn(async () => ({ publicId: "recipe-1", revision: "r2" })),
 		delete: vi.fn(async () => ({ deleted: true as const })),
@@ -136,6 +138,112 @@ describe("レシピの API", () => {
 
 		expect(response.status).toBe(401);
 		expect(operations.create).not.toHaveBeenCalled();
+	});
+
+	// アプリの下書きの保存。新規登録の送り直しは、2件目を作らず、できているレシピに書く。
+	it.each<{
+		label: string;
+		revision: string | null;
+		overwrite?: boolean;
+		exists?: boolean;
+		conflict?: boolean;
+		expected: {
+			created: number;
+			expectedRevision?: string | null;
+			result: string;
+		};
+	}>([
+		{
+			label: "新規登録",
+			revision: null,
+			expected: { created: 1, result: "saved" },
+		},
+		{
+			label: "新規登録の送り直し",
+			revision: null,
+			exists: true,
+			expected: { created: 0, expectedRevision: null, result: "saved" },
+		},
+		{
+			label: "編集",
+			revision: "r1",
+			expected: { created: 0, expectedRevision: "r1", result: "saved" },
+		},
+		{
+			label: "先に保存されていた",
+			revision: "r1",
+			conflict: true,
+			expected: {
+				created: 0,
+				expectedRevision: "r1",
+				result: "changed-elsewhere",
+			},
+		},
+		{
+			label: "上書き",
+			revision: "r1",
+			overwrite: true,
+			expected: { created: 0, expectedRevision: null, result: "saved" },
+		},
+	])("下書きの保存（$label）", async ({ expected, ...input }) => {
+		const publicId = "A".repeat(21);
+		const { app, operations } = createApp({
+			operations: createOperations({
+				getOwn: vi.fn(async () =>
+					input.exists
+						? {
+								recipe: { ...createDocument(), publicId, linkViews: [] },
+								revision: "r1",
+							}
+						: null,
+				),
+				update: vi.fn(async () => {
+					if (input.conflict) {
+						throw new UserFacingError(RECIPE_CHANGED_ELSEWHERE_MESSAGE, {
+							code: "CONFLICT",
+						});
+					}
+
+					return { publicId, revision: "r2" };
+				}),
+			}),
+		});
+		const response = await post(app, "/draft/save", {
+			draft: {
+				publicId,
+				revision: input.revision,
+				name: "卵焼き",
+				yieldText: "2人分",
+				sourceUrl: "",
+				text: "＜材料＞\n卵 2個",
+				visibility: "private",
+				stocksWhenMade: false,
+				scalable: true,
+				publicTags: [],
+				personalTags: [],
+				linkViews: [],
+				carried: "",
+			},
+			overwrite: input.overwrite ?? false,
+		});
+
+		expect(await response.json()).toEqual({ result: expected.result });
+		expect(operations.create).toHaveBeenCalledTimes(expected.created);
+
+		if (expected.created > 0) {
+			expect(operations.create).toHaveBeenCalledWith(
+				expect.objectContaining({ name: "卵焼き" }),
+				publicId,
+			);
+			expect(operations.update).not.toHaveBeenCalled();
+		} else {
+			expect(operations.update).toHaveBeenCalledWith(
+				expect.objectContaining({
+					publicId,
+					expectedRevision: expected.expectedRevision,
+				}),
+			);
+		}
 	});
 
 	it("作成：文書を確かめ、保存の形にしてから渡す", async () => {

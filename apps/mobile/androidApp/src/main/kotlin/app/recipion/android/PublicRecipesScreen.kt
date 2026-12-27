@@ -93,11 +93,10 @@ internal fun PublicRecipes(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedTextField(
-                value = state.typedQuery,
-                onValueChange = viewModel::type,
-                label = { Text("レシピ名・材料で探す") },
-                singleLine = true,
+            HeldTextField(
+                state.typedQuery,
+                viewModel::type,
+                label = "レシピ名・材料で探す",
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { search() }),
                 modifier = Modifier.weight(1f),
@@ -166,6 +165,27 @@ private fun PublicRecipeRow(recipe: PublicRecipeSummary, onOpen: (publicId: Stri
     }
 }
 
+// 公開用のタグを、種類ごとに並べて選ぶ。
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PublicTagChoices(selected: Set<RecipeTagFilter.Public>, max: Int, onChange: (Set<RecipeTagFilter.Public>) -> Unit) {
+    publicTagCategories.forEach { category ->
+        Text(category.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            category.tags.forEach { tag ->
+                val isSelected = tag in selected
+
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onChange(if (isSelected) selected - tag else selected + tag) },
+                    enabled = isSelected || selected.size < max,
+                    label = { Text(tag.label) },
+                )
+            }
+        }
+    }
+}
+
 // 選んだタグは、「この条件で探す」を押すまで使わない。
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -178,21 +198,7 @@ private fun TagSheet(current: Set<RecipeTagFilter.Public>, onClose: () -> Unit, 
             Text("選んだタグを、すべて持つレシピを探します（${maxPublicSearchTags}つまで）。", style = MaterialTheme.typography.bodySmall)
 
             Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
-                publicTagCategories.forEach { category ->
-                    Text(category.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        category.tags.forEach { tag ->
-                            val isSelected = tag in selected
-
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { selected = if (isSelected) selected - tag else selected + tag },
-                                enabled = isSelected || selected.size < maxPublicSearchTags,
-                                label = { Text(tag.label) },
-                            )
-                        }
-                    }
-                }
+                PublicTagChoices(selected, maxPublicSearchTags, onChange = { selected = it })
             }
 
             Button(onClick = { onClose(); onChoose(selected) }, modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {

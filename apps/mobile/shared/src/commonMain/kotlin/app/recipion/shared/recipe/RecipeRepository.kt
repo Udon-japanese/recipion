@@ -17,6 +17,7 @@ import app.recipion.shared.shopping.isoTimestampNow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 
 // ログインが ownerScope の人でなければ、サーバーが断る。戻り値は、応答の JSON。
 interface RecipeRemote {
@@ -43,6 +44,15 @@ interface RecipeRemote {
 
     // POST /api/v1/recipes/cooks/cancel（同じ）
     suspend fun cancelCook(recipePublicId: String, sourceId: String): String
+
+    // GET /api/v1/recipes/draft（なければ null）
+    suspend fun openDraft(ownerScope: OwnerScope.User, publicId: String): String
+
+    // POST /api/v1/recipes/draft/check
+    suspend fun checkDraft(ownerScope: OwnerScope.User, request: RecipeDraftCheckRequest): String
+
+    // POST /api/v1/recipes/draft/save の result（saved・changed-elsewhere）
+    suspend fun saveDraft(ownerScope: OwnerScope.User, request: RecipeDraftSaveRequest): String
 
     // GET /api/v1/recipes/passphrase（限定公開でなければ null）
     suspend fun fetchPassphrase(publicId: String): String?
@@ -75,6 +85,9 @@ interface RecipeRemote {
 // 一覧と、うちの人数の控えの行。
 private const val LIST_ID = ""
 private const val HOUSEHOLD_SIZE_ID = "household-size"
+
+// 書きかけの行。後ろに、レシピの公開 ID（新しいレシピは空）が付く。
+private const val DRAFT_ID_PREFIX = "draft:"
 
 private const val KEEPS_SCREEN_ON_KEY = "recipe.keepsScreenOn"
 private const val SHOPPING_AMOUNT_MODE_KEY = "recipe.shoppingAmountMode"
@@ -113,7 +126,7 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
                 dao.putCache(RecipeCacheRow(ownerScope.key, LIST_ID, cachedAt = now, payload = body))
                 // ほかの端末で消したレシピの控えも消す。
                 val keptIds = recipes.mapTo(mutableSetOf(LIST_ID, HOUSEHOLD_SIZE_ID)) { it.publicId }
-                dao.cachedIds(ownerScope.key).filterNot(keptIds::contains).forEach { dao.deleteCache(ownerScope.key, it) }
+                dao.cachedIds(ownerScope.key).filterNot { it in keptIds || it.startsWith(DRAFT_ID_PREFIX) }.forEach { dao.deleteCache(ownerScope.key, it) }
 
                 recipes
             }
@@ -207,7 +220,29 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
     internal suspend fun deleteRecipe(ownerScope: OwnerScope.User, publicId: String) = mutex.withLock {
         remote.delete(publicId)
         dao.deleteCache(ownerScope.key, publicId)
+        dao.deleteCache(ownerScope.key, draftId(publicId))
     }
+
+    private fun draftId(publicId: String?) = DRAFT_ID_PREFIX + publicId.orEmpty()
+
+    // 端末に残した書きかけ（publicId が null なら、新しいレシピの）。
+    internal suspend fun keptDraft(ownerScope: OwnerScope.User, publicId: String?): StoredRecipeDraft? =
+        cached(ownerScope, draftId(publicId)) { Json.decodeFromString<StoredRecipeDraft>(it) }?.value
+
+    internal suspend fun keepDraft(ownerScope: OwnerScope.User, publicId: String?, draft: StoredRecipeDraft, now: String = isoTimestampNow()) =
+        dao.putCache(RecipeCacheRow(ownerScope.key, draftId(publicId), cachedAt = now, payload = Json.encodeToString(draft)))
+
+    internal suspend fun discardDraft(ownerScope: OwnerScope.User, publicId: String?) = dao.deleteCache(ownerScope.key, draftId(publicId))
+
+    internal suspend fun openDraft(ownerScope: OwnerScope.User, publicId: String): RecipeDraft? =
+        Json.decodeFromString(remote.openDraft(ownerScope, publicId))
+
+    internal suspend fun checkDraft(ownerScope: OwnerScope.User, draft: RecipeDraft, edit: RecipeDraftEdit?): CheckedRecipeDraft =
+        decodeCheckedRecipeDraft(remote.checkDraft(ownerScope, RecipeDraftCheckRequest(draft, edit)))
+
+    // 戻り値は、保存したか（ほかの画面で先に保存されていれば、保存せずに false）。
+    internal suspend fun saveDraft(ownerScope: OwnerScope.User, draft: RecipeDraft, overwrite: Boolean): Boolean =
+        remote.saveDraft(ownerScope, RecipeDraftSaveRequest(draft, overwrite)) == "saved"
 
     // 限定公開のレシピを、パスフレーズで開ける。戻り値は、サーバーの結果。
     internal suspend fun unlock(publicId: String, passphrase: String): String = remote.unlock(publicId, passphrase)

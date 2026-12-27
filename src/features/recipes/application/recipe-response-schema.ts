@@ -13,6 +13,7 @@ import type {
 import { recipeEditorDocumentSchema } from "../domain/validate-recipe-editor-document";
 import type { RecipeCookPlan } from "./plan-recipe-cook";
 import type { RecipeShoppingPlan } from "./plan-recipe-shopping";
+import type { checkRecipeDraft } from "./recipe-draft";
 import type { RecipeDetail, RecipeSummary } from "./recipe-repository";
 
 // レシピの応答の形（API の契約）。
@@ -48,6 +49,23 @@ const recipeDetailSchema = v.object({
 	unknown,
 	Omit<RecipeDetail, "publicTags"> & { publicTags?: string[] }
 >;
+
+type CheckedRecipe = ReturnType<typeof checkRecipeDraft>;
+type CheckedRecipeDraft = Omit<CheckedRecipe, "recipe"> & {
+	recipe: Omit<CheckedRecipe["recipe"], "publicTags"> & {
+		publicTags?: string[];
+	};
+};
+
+// POST /recipes/draft/check の応答。
+export const checkedRecipeDraftSchema = v.object({
+	carried: v.string(),
+	recipe: recipeDetailSchema,
+	convertibleGroupIds: v.array(v.string()),
+	unclassifiedBlocks: v.array(v.string()),
+	headingYieldText: v.nullable(v.string()),
+	problem: v.nullable(v.string()),
+}) satisfies v.GenericSchema<unknown, CheckedRecipeDraft>;
 
 // GET /recipes/view の応答のうち、アプリが読む欄。
 export const viewableRecipeSchema = v.object({

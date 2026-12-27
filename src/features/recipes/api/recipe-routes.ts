@@ -15,6 +15,14 @@ import type { ResolvedSession } from "#/integrations/better-auth/resolve-session
 import { recipeShoppingLimits } from "../application/plan-recipe-shopping";
 import { prepareRecipeForStorage } from "../application/prepare-recipe-for-storage";
 import {
+	checkRecipeDraft,
+	checkRecipeDraftInputSchema,
+	readRecipeDraft,
+	recipeDraftSchema,
+	saveRecipeDraftInputSchema,
+} from "../application/recipe-draft";
+import {
+	checkedRecipeDraftSchema,
 	linkedRecipesSchema,
 	makeableRecipeSchema,
 	publicRecipePageSchema,
@@ -28,6 +36,7 @@ import {
 import { maxHouseholdSize, minHouseholdSize } from "../domain/household-size";
 import { linkedRecipeRules } from "../domain/link-ingredient-needs";
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
+import { isRecipeChangedElsewhereError } from "../domain/recipe-revision";
 import { recipeSnapshotSchema } from "../domain/recipe-snapshot";
 import { maxRecipeYieldLength, maxWantedYield } from "../domain/recipe-yield";
 import {
@@ -551,6 +560,95 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 						await (await operationsFor(c)).update({ ...rest, recipe }),
 						200,
 					);
+				},
+			)
+			// アプリのエディタ。文章の解析は、サーバーで行う（recipe-draft.ts）。
+			.get(
+				"/draft",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"自分のレシピの下書き（なければ null）",
+							v.nullable(recipeDraftSchema),
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate("query", withExpectedUserId({ publicId: publicIdSchema })),
+				async (c) => {
+					const { publicId, expectedUserId } = c.req.valid("query");
+
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).openDraft(publicId),
+						200,
+					);
+				},
+			)
+			.post(
+				"/draft/check",
+				describeRoute({
+					responses: {
+						200: jsonResponse("保存前の確認", checkedRecipeDraftSchema),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
+				validate(
+					"json",
+					checkRecipeDraftInputSchema,
+					INVALID_RECIPE_DOCUMENT_MESSAGE,
+				),
+				async (c) => {
+					const { draft, edit, expectedUserId } = c.req.valid("json");
+
+					await operationsFor(c, expectedUserId);
+
+					return c.json(checkRecipeDraft(draft, edit), 200);
+				},
+			)
+			.post(
+				"/draft/save",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"保存したか（ほかの画面で先に保存されていれば、保存せずに changed-elsewhere）",
+							v.object({ result: v.picklist(["saved", "changed-elsewhere"]) }),
+						),
+						...errorResponses(...sessionErrorStatuses, 404, 409),
+					},
+				}),
+				validate(
+					"json",
+					saveRecipeDraftInputSchema,
+					INVALID_RECIPE_DOCUMENT_MESSAGE,
+				),
+				async (c) => {
+					const { draft, overwrite, expectedUserId } = c.req.valid("json");
+					const operations = await operationsFor(c, expectedUserId);
+					const recipe = toStorage(readRecipeDraft(draft));
+					const { publicId, revision } = draft;
+
+					// 新規登録の送り直し（前の保存は済んだが、応答が届かなかった）は、できているレシピに書く。
+					if (revision === null && !(await operations.getOwn(publicId))) {
+						await operations.create(recipe, publicId);
+
+						return c.json({ result: "saved" as const }, 200);
+					}
+
+					try {
+						await operations.update({
+							publicId,
+							recipe,
+							expectedRevision: overwrite ? null : revision,
+						});
+					} catch (error) {
+						if (isRecipeChangedElsewhereError(error)) {
+							return c.json({ result: "changed-elsewhere" as const }, 200);
+						}
+
+						throw error;
+					}
+
+					return c.json({ result: "saved" as const }, 200);
 				},
 			)
 			.post(

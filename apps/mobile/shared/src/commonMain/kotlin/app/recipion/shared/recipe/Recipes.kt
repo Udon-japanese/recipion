@@ -185,6 +185,8 @@ internal fun decodeHouseholdSize(body: String): Double? = wireJson.decodeFromStr
 
 internal fun decodeRecipeCookPlan(body: String): RecipeCookPlan = wireJson.decodeFromString(body)
 
+internal fun decodeCheckedRecipeDraft(body: String): CheckedRecipeDraft = wireJson.decodeFromString(body)
+
 internal fun decodePublicRecipePage(body: String): PublicRecipePage = wireJson.decodeFromString(body)
 
 internal fun decodeRecipeCookPage(body: String): RecipeCookPage = wireJson.decodeFromString(body)

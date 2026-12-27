@@ -22,6 +22,8 @@ import app.recipion.shared.inventory.SetInventoryItemCategory
 import app.recipion.shared.inventory.UpdateInventoryLot
 import app.recipion.shared.recipe.RecipeCookRecord
 import app.recipion.shared.recipe.RecipeCookRequest
+import app.recipion.shared.recipe.RecipeDraftCheckRequest
+import app.recipion.shared.recipe.RecipeDraftSaveRequest
 import app.recipion.shared.recipe.RecipeRemote
 import app.recipion.shared.recipe.RecipeShoppingRequest
 import app.recipion.shared.report.ReportRemote
@@ -308,6 +310,18 @@ class RecipionApi(
 
         override suspend fun cancelCook(recipePublicId: String, sourceId: String): String =
             post("$RECIPES_PATH/cooks/cancel", json.encodeToJsonElement(mapOf("recipePublicId" to recipePublicId, "sourceId" to sourceId)))
+
+        override suspend fun openDraft(ownerScope: OwnerScope.User, publicId: String): String =
+            get("$RECIPES_PATH/draft", ownerScope, "publicId" to publicId)
+
+        override suspend fun checkDraft(ownerScope: OwnerScope.User, request: RecipeDraftCheckRequest): String =
+            post("$RECIPES_PATH/draft/check", ownerScope, json.encodeToJsonElement(request))
+
+        override suspend fun saveDraft(ownerScope: OwnerScope.User, request: RecipeDraftSaveRequest): String {
+            val body = post("$RECIPES_PATH/draft/save", ownerScope, json.encodeToJsonElement(request))
+
+            return json.parseToJsonElement(body).jsonObject.getValue("result").jsonPrimitive.content
+        }
 
         override suspend fun fetchPassphrase(publicId: String): String? =
             passphraseOf(send("$RECIPES_PATH/passphrase") { client.get(it) { withToken(); parameter("publicId", publicId) } }.bodyAsText())

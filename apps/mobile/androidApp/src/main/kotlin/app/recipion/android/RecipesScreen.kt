@@ -18,7 +18,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -40,10 +39,12 @@ import app.recipion.shared.recipe.RecipeCookLogViewModel
 import app.recipion.shared.recipe.RecipeCookViewModel
 import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeListUiState
+import app.recipion.shared.recipe.RecipeEditorViewModel
 import app.recipion.shared.recipe.RecipeListViewModel
 import app.recipion.shared.recipe.RecipeOwnerViewModel
 import app.recipion.shared.recipe.RecipeShoppingViewModel
 import app.recipion.shared.recipe.RecipeSummary
+import app.recipion.shared.recipe.RecipeTagFilter
 import app.recipion.shared.recipe.RecipeVisibility
 import app.recipion.shared.recipe.label
 import app.recipion.shared.recipe.makeableFilterLabel
@@ -71,6 +72,8 @@ fun RecipesTab(
     var opened by rememberSaveable { mutableStateOf(emptyList<OpenedRecipe>()) }
     // レシピを見て戻っても、一覧の位置を保つ。
     val listState = rememberLazyListState()
+    // 書いているレシピ（空は、新しいレシピ）。
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var showsCookLog by rememberSaveable { mutableStateOf(false) }
     val cookLogState = rememberLazyListState()
     var source by rememberSaveable { mutableStateOf(RecipeSource.Mine) }
@@ -80,6 +83,23 @@ fun RecipesTab(
     // リンク先を見て戻っても、下のレシピのチェックと位置を保つ。
     val screens = rememberSaveableStateHolder()
     val current = opened.lastOrNull()
+
+    editing?.let { target ->
+        val publicId = target.ifEmpty { null }
+        val ownTags by own.state.collectAsStateWithLifecycle()
+
+        RecipeEditorScreen(
+            viewModel(key = "recipe-editor:${ownerScope.key}:$target") { RecipeEditorViewModel(ownerScope, publicId, repository) },
+            isNew = publicId == null,
+            personalTagSuggestions = ownTags.tags.filterIsInstance<RecipeTagFilter.Personal>().map { it.label },
+            onClose = { editing = null },
+            onSaved = {
+                editing = null
+                if (publicId == null) opened = listOf(OpenedRecipe(it))
+            },
+        )
+        return
+    }
 
     if (current == null && showsCookLog) {
         BackHandler { showsCookLog = false }
@@ -112,6 +132,7 @@ fun RecipesTab(
                     own,
                     listState,
                     onOpen = { opened = listOf(OpenedRecipe(it)) },
+                    onCreate = { editing = "" },
                     onOpenCookLog = { showsCookLog = true },
                 )
                 RecipeSource.Public -> PublicRecipes(
@@ -148,6 +169,7 @@ fun RecipesTab(
                 onOpen = { publicId, wantedYield ->
                     if (publicId != current.publicId) opened = opened + OpenedRecipe(publicId, wantedYield)
                 },
+                onEdit = { editing = current.publicId },
                 onBack = ::goBack,
             )
         }
@@ -159,6 +181,7 @@ private fun OwnRecipes(
     viewModel: RecipeListViewModel,
     listState: LazyListState,
     onOpen: (publicId: String) -> Unit,
+    onCreate: () -> Unit,
     onOpenCookLog: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -171,11 +194,10 @@ private fun OwnRecipes(
     Column(modifier = Modifier.fillMaxSize()) {
         if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = viewModel::search,
-            label = { Text("自分のレシピを探す") },
-            singleLine = true,
+        HeldTextField(
+            state.query,
+            viewModel::search,
+            label = "自分のレシピを探す",
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
 
@@ -200,7 +222,10 @@ private fun OwnRecipes(
                 onClick = { viewModel.setMakeableOnly(!state.isMakeableOnly) },
                 label = { Text(makeableFilterLabel) },
             )
-            TextButton(onClick = onOpenCookLog) { Text("つくった記録") }
+            Row {
+                TextButton(onClick = onOpenCookLog) { Text("つくった記録") }
+                TextButton(onClick = onCreate) { Text("登録") }
+            }
         }
 
         state.cachedAt?.let { CachedNotice("レシピ", it, state.isOffline) }

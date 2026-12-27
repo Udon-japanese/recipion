@@ -20,6 +20,12 @@ open class UnusedRecipeRemote : RecipeRemote {
 
     override suspend fun cancelCook(recipePublicId: String, sourceId: String): String = error("使わない")
 
+    override suspend fun openDraft(ownerScope: OwnerScope.User, publicId: String): String = error("使わない")
+
+    override suspend fun checkDraft(ownerScope: OwnerScope.User, request: RecipeDraftCheckRequest): String = error("使わない")
+
+    override suspend fun saveDraft(ownerScope: OwnerScope.User, request: RecipeDraftSaveRequest): String = error("使わない")
+
     override suspend fun fetchPassphrase(publicId: String): String? = error("使わない")
 
     override suspend fun regeneratePassphrase(publicId: String): String? = error("使わない")

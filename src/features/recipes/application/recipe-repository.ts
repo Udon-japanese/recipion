@@ -8,6 +8,8 @@ import type { PreparedRecipeForStorage } from "./prepare-recipe-for-storage";
 
 // passphraseCipher: 限定公開のパスフレーズ（暗号化したもの）。undefined は、いまのまま。null は、なし（限定公開でなくなる）。
 export type CreateRecipeCommand = PreparedRecipeForStorage & {
+	// 省略すると、新しく作る。
+	publicId?: string;
 	passphraseCipher?: string | null;
 	// もとにしたレシピ（「このレシピをもとに作る」）と、そのときの親の中身。
 	parent?: { recipeId: string; snapshot: RecipeSnapshot };

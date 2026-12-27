@@ -17,7 +17,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -75,6 +74,7 @@ fun RecipeDetailScreen(
     owner: RecipeOwnerViewModel,
     onOpenShopping: () -> Unit,
     onOpen: OpenRecipe,
+    onEdit: () -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,7 +117,7 @@ fun RecipeDetailScreen(
                 state,
                 viewModel,
                 cookStatsLabel = cookState.stats?.label(),
-                bottomAction = { if (it.isOwn) RecipeOwnerActions(it.recipe, owner, onDeleted = onBack) else ReportActions(it, report::open) },
+                bottomAction = { if (it.isOwn) RecipeOwnerActions(it.recipe, owner, onEdit, onDeleted = onBack) else ReportActions(it, report::open) },
                 cookAction = { CookAction(it, state.yieldControl?.current, cookState, cook) },
                 onAddToShopping = {
                     shopping.open(state.yieldControl?.current)
@@ -135,13 +135,12 @@ private fun UnlockForm(unlock: RecipeUnlock, viewModel: RecipeDetailViewModel) {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(unlock.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         Text(unlock.hint)
-        OutlinedTextField(
-            value = unlock.text,
-            onValueChange = viewModel::typePassphrase,
-            label = { Text("パスフレーズ") },
-            singleLine = true,
+        HeldTextField(
+            unlock.text,
+            viewModel::typePassphrase,
+            label = "パスフレーズ",
             isError = unlock.errorMessage != null,
-            supportingText = unlock.errorMessage?.let { { Text(it) } },
+            supportingText = unlock.errorMessage,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { viewModel.unlock() }),
             modifier = Modifier.fillMaxWidth(),
@@ -351,7 +350,7 @@ internal fun RecipeSection(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MarkedLine(mark: String, text: String, recipe: Recipe, onOpen: OpenRecipe) {
+internal fun MarkedLine(mark: String, text: String, recipe: Recipe, onOpen: OpenRecipe) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(mark)
         RecipeText(text, recipe, onOpen)

@@ -401,6 +401,62 @@
 			"regenerateFailed": "作り直せませんでした。もう一度お試しください"
 		}
 	},
+	"editor": {
+		"templateText": "＜下準備＞\n\n＜材料＞\n\n＜作り方＞\n\n＜メモ＞\n",
+		"newYieldTexts": {
+			"default": "2人分",
+			"household": "{count}人分"
+		},
+		"tagLimits": {
+			"maxPublicTags": 5,
+			"maxPersonalTags": 10,
+			"personalTagMaxLength": 20
+		},
+		"personalTagMessages": {
+			"empty": "タグを入れてください",
+			"tooLong": "タグは1つ20文字までです",
+			"duplicate": "同じタグがすでにあります",
+			"tooMany": "個人用のタグは10個までです"
+		},
+		"messages": {
+			"saveFailed": "レシピを保存できませんでした",
+			"headingHint": "＜下準備＞＜材料＞＜作り方＞＜メモ＞の見出しで区切ります。見出しがなければ、空行で区切った文章の内容から、材料と作り方を判別します。",
+			"noIngredients": "材料はまだありません。",
+			"unclassifiedTitle": "分類できなかった文章",
+			"unclassifiedHint": "見出し（＜材料＞＜作り方＞など）を付けると、保存されます。いまは、保存されません。",
+			"visibilityHints": {
+				"private": "自分だけが見られます",
+				"unlisted": "パスフレーズを知っている人が見られます",
+				"public": "ログインした人なら誰でも見られます"
+			},
+			"sourceUrlBlocksPublishing": "引用元のURLがあるレシピは公開できません。",
+			"unlistedHint": "保存するとパスフレーズが作られ、レシピの画面で確認できます。",
+			"stocksWhenMade": {
+				"label": "作り置き",
+				"hint": "つくったとき、できあがりを在庫に入れる"
+			},
+			"fixedAmount": {
+				"label": "この分量で作る",
+				"hint": "見る人が量を変えられないようにする（他のレシピから使うときも、いつも1回分）"
+			},
+			"publicTagsHint": "公開したとき、みんなのレシピで探せます。5つまで選べます。",
+			"personalTagsHint": "自分だけに見えます（「昼ご飯」「お弁当」など）。",
+			"publishNotes": {
+				"ownWords": "自分で考えたか、自分の言葉で書いたレシピだけを公開してください。",
+				"profile": "レシピと一緒に、アバター・表示名・ハンドルも公開されます",
+				"moderation": "内容は公開の前に自動で確認します"
+			},
+			"publish": {
+				"title": "{visibility}で保存しますか？",
+				"confirm": "公開して保存"
+			},
+			"overwrite": {
+				"title": "ほかの画面で、このレシピが保存されています",
+				"body": "別のタブや端末で、このレシピを開いたあとに保存されています。この画面の内容で上書きすると、そちらで保存した内容は消えます。やめると、この画面の入力はそのまま残ります（必要なら、本文をコピーしてから開き直してください）。",
+				"confirm": "上書きして保存"
+			}
+		}
+	},
 	"listMessages": {
 		"noQueryMatch": "「{query}」に合うレシピは見つかりませんでした。",
 		"noConditionMatch": "選んだ条件に合うレシピは見つかりませんでした。",
