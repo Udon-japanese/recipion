@@ -1,6 +1,11 @@
+import type * as v from "valibot";
 import type { DishPlacement } from "#/features/dish-art/domain/dish-cover";
 import type { ItemCategoryId } from "#/features/item-category/domain/item-category";
-import type { InventoryLot } from "../domain/inventory-lot";
+import type {
+	changeStockUnitResultSchema,
+	renameInventoryItemResultSchema,
+	setInventoryItemCategoryResultSchema,
+} from "./inventory-list-item-schema";
 
 export type RenameInventoryItemCommand = {
 	inventoryItemId: string;
@@ -8,10 +13,9 @@ export type RenameInventoryItemCommand = {
 	displayName: string | null;
 };
 
-export type RenameInventoryItemResult = {
-	inventoryItemId: string;
-	displayName: string | null;
-};
+export type RenameInventoryItemResult = v.InferOutput<
+	typeof renameInventoryItemResultSchema
+>;
 
 export type SetInventoryItemArtCommand = {
 	inventoryItemId: string;
@@ -27,7 +31,9 @@ export type SetInventoryItemCategoryCommand = {
 	categoryId: ItemCategoryId | null;
 };
 
-export type SetInventoryItemCategoryResult = SetInventoryItemCategoryCommand;
+export type SetInventoryItemCategoryResult = v.InferOutput<
+	typeof setInventoryItemCategoryResultSchema
+>;
 
 export type ChangeStockUnitCommand = {
 	inventoryItemId: string;
@@ -39,14 +45,9 @@ export type ChangeStockUnitCommand = {
 	lotQuantities?: { lotId: string; quantity: number }[];
 };
 
-export type ChangeStockUnitResult = {
-	inventoryItemId: string;
-	stockUnitCode: "count" | "g" | "ml";
-	stockUnitLabel: string;
-	// 変更後の、食材の数量（ロットの合計）と、在庫のあるロット。
-	quantity: number;
-	lots: InventoryLot[];
-};
+export type ChangeStockUnitResult = v.InferOutput<
+	typeof changeStockUnitResultSchema
+>;
 
 export interface InventoryItemManagementRepository {
 	// 在庫の単位を変える（食材の単位が変わり、ロットの数量は換算される）。有無だけの食材は変えられない。
@@ -71,5 +72,3 @@ export interface InventoryItemManagementRepository {
 		command: SetInventoryItemCategoryCommand,
 	): Promise<SetInventoryItemCategoryResult>;
 }
-
-export const maxInventoryDisplayNameLength = 50;

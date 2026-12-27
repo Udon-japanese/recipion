@@ -135,12 +135,19 @@ internal data class InventoryData(
     val unconvertibleAmountMessage: String,
     // 数え方の呼び方（並びは、選ぶ欄の順）。
     val trackingModeLabels: Map<InventoryTrackingMode, String>,
+    // 数え方の違いの説明。
+    val trackingModeHints: Map<InventoryTrackingMode, String>,
+    val displayName: DisplayNameRules,
     // 自分で決める、在庫の単位の呼び名の長さ。
     val maxStockUnitLabelLength: Int,
     val registration: Registration,
     val purchaseUnit: PurchaseUnitRules,
     val purchaseSyncMessages: PurchaseSyncMessages,
 ) {
+    // 在庫の一覧に出す呼び名。
+    @Serializable
+    data class DisplayNameRules(val maxLength: Int, val tooLongMessage: String)
+
     // 入れた期限から覚える日数（食材ごとに、直近の maxEntries 件。maxDays より先は、入力ミスとみなす）。
     @Serializable
     data class LearnedExpiryRules(val maxEntries: Int, val maxDays: Int)

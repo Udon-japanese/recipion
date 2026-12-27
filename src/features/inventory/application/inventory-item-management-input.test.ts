@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import inventoryData from "../../../../shared-data/inventory.json";
 import {
 	parseChangeStockUnitInput,
 	parseDeleteInventoryItemInput,
 	parseRenameInventoryItemInput,
 	parseSetInventoryItemArtInput,
 } from "./inventory-item-management-input";
-import { maxInventoryDisplayNameLength } from "./inventory-item-management-repository";
 
 const inventoryItemId = "6b1d4f0e-0a0e-4c85-9a3f-111111111111";
 
@@ -31,7 +31,7 @@ describe("parseRenameInventoryItemInput", () => {
 		expect(() =>
 			parseRenameInventoryItemInput({
 				inventoryItemId,
-				displayName: "あ".repeat(maxInventoryDisplayNameLength + 1),
+				displayName: "あ".repeat(inventoryData.displayName.maxLength + 1),
 			}),
 		).toThrow();
 		expect(() =>

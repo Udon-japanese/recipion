@@ -1,5 +1,6 @@
-import type { InventoryLot } from "../domain/inventory-lot";
+import type * as v from "valibot";
 import type { InventoryTrackingMode } from "../domain/inventory-tracking-mode";
+import type { changeInventoryTrackingModeResultSchema } from "./inventory-list-item-schema";
 
 export type ChangeInventoryTrackingModeCommand = {
 	inventoryItemId: string;
@@ -9,13 +10,9 @@ export type ChangeInventoryTrackingModeCommand = {
 	currentQuantity?: number;
 };
 
-export type ChangeInventoryTrackingModeResult = {
-	inventoryItemId: string;
-	trackingMode: InventoryTrackingMode;
-	// 操作後の、食材の数量（ロットの合計）と、在庫のあるロット。
-	quantity: number;
-	lots: InventoryLot[];
-};
+export type ChangeInventoryTrackingModeResult = v.InferOutput<
+	typeof changeInventoryTrackingModeResultSchema
+>;
 
 export interface InventoryTrackingModeRepository {
 	changeTrackingMode(

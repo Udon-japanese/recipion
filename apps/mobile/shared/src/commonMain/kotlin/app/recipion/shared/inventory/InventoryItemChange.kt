@@ -1,0 +1,87 @@
+package app.recipion.shared.inventory
+
+import app.recipion.shared.config.inventoryData
+import app.recipion.shared.config.quantityData
+import app.recipion.shared.quantity.parseQuantityInput
+import app.recipion.shared.shopping.InventoryTrackingMode
+import kotlinx.serialization.Serializable
+
+// 在庫の食材を変える操作。サーバーは、一覧の項目のうち、変わった欄だけを返す。
+sealed interface InventoryItemChange
+
+// POST /api/v1/inventory/items/rename
+@Serializable
+data class RenameInventoryItem(val inventoryItemId: String, val displayName: String?) : InventoryItemChange
+
+// POST /api/v1/inventory/items/category
+@Serializable
+data class SetInventoryItemCategory(val inventoryItemId: String, val categoryId: String?) : InventoryItemChange
+
+// POST /api/v1/inventory/items/tracking-mode
+@Serializable
+data class ChangeTrackingMode(
+    val inventoryItemId: String,
+    val trackingMode: InventoryTrackingMode,
+    // 数えない食材は量を持たないので、数え始めるときに、いまの量を送る。
+    val currentQuantity: Double? = null,
+) : InventoryItemChange
+
+// 食材のパネルで、量の代わりに開くフォーム。
+sealed interface InventoryItemForm {
+    // 空なら、食材の名前に戻す。
+    data class Rename(val text: String) : InventoryItemForm
+
+    data class Category(val categoryId: String?) : InventoryItemForm
+
+    data class Tracking(val mode: InventoryTrackingMode, val quantityText: String = "") : InventoryItemForm {
+        val hint: String get() = inventoryData.trackingModeHints.getValue(mode)
+
+        fun asksQuantity(item: InventoryItem): Boolean =
+            item.trackingMode == InventoryTrackingMode.Presence && mode != InventoryTrackingMode.Presence
+    }
+}
+
+fun InventoryItem.renameForm() = InventoryItemForm.Rename(displayName.orEmpty())
+
+fun InventoryItem.categoryForm() = InventoryItemForm.Category(resolvedCategoryId)
+
+fun InventoryItem.trackingForm() = InventoryItemForm.Tracking(trackingMode)
+
+internal sealed interface InventoryItemFormResult {
+    data class Valid(val change: InventoryItemChange) : InventoryItemFormResult
+
+    data class Invalid(val message: String) : InventoryItemFormResult
+}
+
+internal fun InventoryItemForm.toChange(item: InventoryItem): InventoryItemFormResult {
+    val change = when (this) {
+        is InventoryItemForm.Rename -> {
+            val rules = inventoryData.displayName
+            val name = text.trim()
+
+            if (name.length > rules.maxLength) {
+                return InventoryItemFormResult.Invalid(rules.tooLongMessage.replace("{max}", "${rules.maxLength}"))
+            }
+            RenameInventoryItem(item.id, name.ifEmpty { null })
+        }
+        is InventoryItemForm.Category -> SetInventoryItemCategory(item.id, categoryId)
+        is InventoryItemForm.Tracking -> {
+            val quantity = when {
+                !asksQuantity(item) -> null
+                quantityText.isBlank() -> 0.0
+                else -> parseQuantityInput(quantityText) ?: return InventoryItemFormResult.Invalid(quantityData.errorMessages.unreadable)
+            }
+
+            ChangeTrackingMode(item.id, mode, quantity)
+        }
+    }
+
+    return InventoryItemFormResult.Valid(change)
+}
+
+internal val InventoryItemForm.failureMessage: String
+    get() = when (this) {
+        is InventoryItemForm.Rename -> "名前を変更できませんでした。"
+        is InventoryItemForm.Category -> "カテゴリを変更できませんでした。"
+        is InventoryItemForm.Tracking -> "数え方を変更できませんでした。"
+    }

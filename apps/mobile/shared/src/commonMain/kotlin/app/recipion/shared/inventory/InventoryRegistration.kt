@@ -106,7 +106,7 @@ data class InventoryRegistrationDraft(
 
     val categoryId: String?
         get() = when {
-            existing != null -> existing.categoryId ?: inferItemCategory(existing.name)
+            existing != null -> existing.resolvedCategoryId
             isCategoryChosen -> chosenCategoryId
             else -> inferItemCategory(name)
         }

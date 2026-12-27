@@ -65,3 +65,35 @@ export const inventoryAdjustmentResultSchema = v.object({
 	// 操作後の、在庫のあるロット（期限の早い順）。
 	lots: v.array(inventoryLotSchema),
 });
+
+// 食材を変える操作の応答。一覧の項目のうち、変わる欄だけを返す（量は、変えたあとのロットの合計）。
+export const renameInventoryItemResultSchema = v.pick(inventoryListItemSchema, [
+	"inventoryItemId",
+	"displayName",
+]);
+
+export const setInventoryItemCategoryResultSchema = v.pick(
+	inventoryListItemSchema,
+	["inventoryItemId", "categoryId"],
+);
+
+export const changeInventoryTrackingModeResultSchema = v.pick(
+	inventoryListItemSchema,
+	["inventoryItemId", "trackingMode", "quantity", "lots"],
+);
+
+export const changeStockUnitResultSchema = v.pick(inventoryListItemSchema, [
+	"inventoryItemId",
+	"stockUnitCode",
+	"stockUnitLabel",
+	"quantity",
+	"lots",
+]);
+
+export const updateInventoryLotResultSchema = v.pick(inventoryListItemSchema, [
+	"inventoryItemId",
+	"quantity",
+	"lots",
+	"defaultExpiryKind",
+	"defaultStorage",
+]);

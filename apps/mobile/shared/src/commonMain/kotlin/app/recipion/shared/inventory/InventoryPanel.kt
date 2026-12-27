@@ -46,11 +46,13 @@ data class InventoryPanel(
     val quantityText: String = initialQuantityInput(unitLabel),
     // 「今ある分」・割合のチップで入れた文字（そのまま押したら、打った量として覚えない）。
     private val fixedText: String? = null,
-    // 送っている操作。
-    val running: InventoryOperation? = null,
+    // 食材を変えるフォーム。開いている間は、量の代わりに出す。
+    val form: InventoryItemForm? = null,
+    val isRunning: Boolean = false,
     val errorMessage: String? = null,
 ) {
-    val name: String get() = item.displayName ?: item.name
+    // 呼び名を付けていたら、「呼び名（食材の名前）」。
+    val title: String get() = item.displayName?.let { "$it（${item.name}）" } ?: item.name
 
     val total: Double get() = item.totalQuantity
 

@@ -7,10 +7,14 @@ import app.recipion.shared.api.gen.auth.SignInWithEmailOTPRequest
 import app.recipion.shared.attestation.SendCodeAttestation
 import app.recipion.shared.attestation.sendCodeRequestHash
 import app.recipion.shared.auth.authErrorMessage
+import app.recipion.shared.inventory.ChangeTrackingMode
 import app.recipion.shared.inventory.InventoryAdjustment
+import app.recipion.shared.inventory.InventoryItemChange
 import app.recipion.shared.inventory.InventoryRegistration
 import app.recipion.shared.inventory.InventoryRemote
 import app.recipion.shared.inventory.InventoryPurchaseSender
+import app.recipion.shared.inventory.RenameInventoryItem
+import app.recipion.shared.inventory.SetInventoryItemCategory
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.ShoppingPushRecord
 import app.recipion.shared.shopping.ShoppingPushResult
@@ -204,6 +208,25 @@ class RecipionApi(
                 client.post(path) {
                     withToken()
                     jsonBody(adjustment)
+                }
+            }.bodyAsText()
+
+        override suspend fun change(change: InventoryItemChange): String =
+            when (change) {
+                is RenameInventoryItem -> postItem("rename", change)
+                is SetInventoryItemCategory -> postItem("category", change)
+                is ChangeTrackingMode -> postItem("tracking-mode", change)
+            }
+
+        override suspend fun delete(inventoryItemId: String) {
+            postItem("delete", mapOf("inventoryItemId" to inventoryItemId))
+        }
+
+        private suspend inline fun <reified T> postItem(operation: String, body: T): String =
+            send("$INVENTORY_ITEMS_PATH/$operation") { path ->
+                client.post(path) {
+                    withToken()
+                    jsonBody(body)
                 }
             }.bodyAsText()
 

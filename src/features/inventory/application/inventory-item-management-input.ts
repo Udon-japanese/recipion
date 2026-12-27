@@ -2,13 +2,15 @@ import * as v from "valibot";
 import { dishPlacementsSchema } from "#/features/dish-art/domain/dish-cover";
 import { maxStockUnitLabelLength } from "#/features/ingredients/domain/list-stock-unit-options";
 import { itemCategoryIdSchema } from "#/features/item-category/domain/item-category";
-import {
-	type ChangeStockUnitCommand,
-	maxInventoryDisplayNameLength,
-	type RenameInventoryItemCommand,
-	type SetInventoryItemArtCommand,
-	type SetInventoryItemCategoryCommand,
+import inventoryData from "../../../../shared-data/inventory.json";
+import type {
+	ChangeStockUnitCommand,
+	RenameInventoryItemCommand,
+	SetInventoryItemArtCommand,
+	SetInventoryItemCategoryCommand,
 } from "./inventory-item-management-repository";
+
+const { displayName } = inventoryData;
 
 const inventoryItemIdSchema = v.pipe(
 	v.string(),
@@ -26,8 +28,11 @@ export const renameInventoryItemInputSchema = v.object({
 			v.string(),
 			v.trim(),
 			v.maxLength(
-				maxInventoryDisplayNameLength,
-				`名前は${maxInventoryDisplayNameLength}文字までにしてください`,
+				displayName.maxLength,
+				displayName.tooLongMessage.replace(
+					"{max}",
+					String(displayName.maxLength),
+				),
 			),
 		),
 	),

@@ -15,6 +15,12 @@ const usedApiPaths = [
 	"/api/v1/shopping/sync/pull",
 	"/api/v1/inventory/adjustments",
 	"/api/v1/inventory/items",
+	"/api/v1/inventory/items/tracking-mode",
+	"/api/v1/inventory/items/delete",
+	"/api/v1/inventory/items/rename",
+	"/api/v1/inventory/items/category",
+	"/api/v1/inventory/items/stock-unit",
+	"/api/v1/inventory/lots/update",
 	"/api/v1/inventory/purchases",
 	"/api/v1/me/profile",
 ];

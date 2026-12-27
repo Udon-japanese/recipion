@@ -1,5 +1,6 @@
 package app.recipion.shared.inventory
 
+import app.recipion.shared.itemcategory.inferItemCategory
 import app.recipion.shared.quantity.round6
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
@@ -10,7 +11,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import app.recipion.shared.api.gen.InventoryAdjustmentResult
 import app.recipion.shared.api.gen.InventoryExpiryKind as WireExpiryKind
 import app.recipion.shared.api.gen.InventoryListItem as WireInventoryListItem
 import app.recipion.shared.api.gen.InventoryLot as WireInventoryLot
@@ -55,6 +55,9 @@ data class InventoryLot(
 @Serializable
 data class PurchaseUnit(val label: String, val quantity: Double, val quantityUnitLabel: String)
 
+// 保存したカテゴリがなければ、名前から推定する。
+internal val InventoryItem.resolvedCategoryId: String? get() = categoryId ?: inferItemCategory(name)
+
 internal val List<InventoryLot>.totalQuantity: Double get() = round6(sumOf { it.quantity })
 
 internal val InventoryItem.totalQuantity: Double get() = lots.totalQuantity
@@ -66,18 +69,19 @@ private val wireJson = Json { ignoreUnknownKeys = true }
 internal fun decodeInventoryItems(body: String): List<InventoryItem> =
     wireJson.decodeFromString<List<WireInventoryListItem>>(body).map { it.toDomain() }
 
-// 控えの JSON の1つの食材の量とロットを、増減の応答（形は契約のとおり）のものに替える。
-internal fun replaceStock(body: String, itemId: String, adjusted: String): String {
-    wireJson.decodeFromString<InventoryAdjustmentResult>(adjusted)
-    val stock = wireJson.parseToJsonElement(adjusted).jsonObject.filterKeys { it == "quantity" || it == "lots" }
-    val items = wireJson.parseToJsonElement(body).jsonArray.map { element ->
-        val item = element.jsonObject
+// 控えの JSON の1つの食材を、増減や変更の応答で直す（応答は、一覧の項目と同じ名前の欄で、変わったものを返す）。
+internal fun updateItemJson(body: String, itemId: String, response: String): String {
+    val changed = wireJson.parseToJsonElement(response).jsonObject
 
-        if (item["inventoryItemId"]?.jsonPrimitive?.content == itemId) JsonObject(item + stock) else item
-    }
-
-    return JsonArray(items).toString()
+    return mapItemsJson(body) { item -> if (item.inventoryItemId == itemId) JsonObject(item + changed.filterKeys { it in item }) else item }
 }
+
+internal fun removeItemJson(body: String, itemId: String): String = mapItemsJson(body) { item -> item.takeIf { it.inventoryItemId != itemId } }
+
+private fun mapItemsJson(body: String, transform: (JsonObject) -> JsonObject?): String =
+    JsonArray(wireJson.parseToJsonElement(body).jsonArray.mapNotNull { transform(it.jsonObject) }).toString()
+
+private val JsonObject.inventoryItemId: String? get() = get("inventoryItemId")?.jsonPrimitive?.content
 
 private fun WireInventoryListItem.toDomain() = InventoryItem(
     id = inventoryItemId,

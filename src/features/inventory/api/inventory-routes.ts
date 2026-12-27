@@ -43,8 +43,13 @@ import {
 import type { InventoryItemManagementRepository } from "../application/inventory-item-management-repository";
 import type { InventoryItemResolver } from "../application/inventory-item-resolver";
 import {
+	changeInventoryTrackingModeResultSchema,
+	changeStockUnitResultSchema,
 	inventoryAdjustmentResultSchema,
 	inventoryListItemSchema,
+	renameInventoryItemResultSchema,
+	setInventoryItemCategoryResultSchema,
+	updateInventoryLotResultSchema,
 } from "../application/inventory-list-item-schema";
 import type { InventoryLotRepository } from "../application/inventory-lot-repository";
 import type { InventoryQueryRepository } from "../application/inventory-query-repository";
@@ -207,6 +212,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/items/tracking-mode",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"数え方を変えたあとの食材（変わった欄だけ）",
+							changeInventoryTrackingModeResultSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
 				validate("json", changeInventoryTrackingModeInputSchema),
 				async (c) => {
 					const command = parseChangeInventoryTrackingModeInput(
@@ -219,6 +233,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/items/delete",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"在庫から消した（すでになければ false）",
+							v.boolean(),
+						),
+						...errorResponses(...sessionErrorStatuses),
+					},
+				}),
 				validate("json", deleteInventoryItemInputSchema),
 				async (c) => {
 					const { inventoryItemId } = parseDeleteInventoryItemInput(
@@ -231,6 +254,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/items/rename",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"呼び名を変えたあとの食材（変わった欄だけ）",
+							renameInventoryItemResultSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
 				validate("json", renameInventoryItemInputSchema),
 				async (c) => {
 					const command = parseRenameInventoryItemInput(c.req.valid("json"));
@@ -251,6 +283,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/items/category",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"カテゴリを変えたあとの食材（変わった欄だけ）",
+							setInventoryItemCategoryResultSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
 				validate("json", setInventoryItemCategoryInputSchema),
 				async (c) => {
 					const command = parseSetInventoryItemCategoryInput(
@@ -263,6 +304,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/items/stock-unit",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"単位を変えたあとの食材（変わった欄だけ）",
+							changeStockUnitResultSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
 				validate("json", changeStockUnitInputSchema),
 				async (c) => {
 					const command = parseChangeStockUnitInput(c.req.valid("json"));
@@ -273,6 +323,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/lots/update",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"入れた分を直したあとの食材（変わった欄だけ）",
+							updateInventoryLotResultSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
 				validate("json", updateInventoryLotInputSchema),
 				async (c) => {
 					const command = parseUpdateInventoryLotInput(c.req.valid("json"));

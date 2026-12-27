@@ -4,6 +4,12 @@
 	"learnedExpiry": { "maxEntries": 5, "maxDays": 730 },
 	"unconvertibleAmountMessage": "{from}から{to}に直せませんでした。{to}で打ってください",
 	"trackingModeLabels": { "estimated": "だいたい", "exact": "正確", "presence": "数えない" },
+	"trackingModeHints": {
+		"estimated": "使った量が在庫より多くても、0 で止めます。",
+		"exact": "在庫より多くは、減らせません。",
+		"presence": "量は記録せず、あれば「足りている」とします。いまの量の記録は残りません。"
+	},
+	"displayName": { "maxLength": 50, "tooLongMessage": "名前は{max}文字までにしてください" },
 	"maxStockUnitLabelLength": 10,
 	"registration": {
 		"commonCountLabels": ["個", "本", "枚", "袋", "パック", "束", "玉", "缶", "瓶"],

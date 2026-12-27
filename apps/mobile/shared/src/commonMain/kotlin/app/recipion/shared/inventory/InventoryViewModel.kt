@@ -60,8 +60,8 @@ class InventoryViewModel(
     private var loading: Job? = null
     private var arranging: Job? = null
 
-    // 食材ごとの、送っている操作。
-    private val running = mutableMapOf<String, InventoryOperation>()
+    // 操作を送っている食材。
+    private val running = mutableSetOf<String>()
 
     // 食材ごとの、届いたか分からない増減。同じ内容で押し直したら、同じ取引 ID で送る（二重に減らさない）。
     private val unconfirmed = mutableMapOf<String, InventoryAdjustment>()
@@ -127,7 +127,7 @@ class InventoryViewModel(
             val memory = repository.amountMemory(ownerScope, ingredientName)
             val item = items?.find { it.id == itemId } ?: return@launch
 
-            mutableState.update { it.copy(panel = InventoryPanel(item, memory, running = running[itemId])) }
+            mutableState.update { it.copy(panel = InventoryPanel(item, memory, isRunning = itemId in running)) }
         }
     }
 
@@ -182,28 +182,70 @@ class InventoryViewModel(
         val created = InventoryAdjustment(createId(), itemId, quantity, panel.item.stockUnitCode, operation)
         val adjustment = unconfirmed[itemId]?.takeIf { created.copy(transactionId = it.transactionId) == it } ?: created
 
-        running[itemId] = operation
-        changePanel { it.copy(running = operation, errorMessage = null) }
+        run(
+            itemId,
+            failureMessage = "在庫数量を変更できませんでした。",
+            onFailure = { kind ->
+                if (kind == FailureKind.Offline || kind == FailureKind.Server) unconfirmed[itemId] = adjustment else unconfirmed.remove(itemId)
+            },
+        ) {
+            val adjusted = repository.adjust(ownerScope, adjustment, panel.amountToRemember())
+
+            unconfirmed.remove(itemId)
+            show(adjusted)
+            changePanel(itemId) { it.copy(quantityText = initialQuantityInput(it.unitLabel)) }
+            refreshMemory(panel.item)
+        }
+    }
+
+    // 1つの食材の操作を送る。終わるまで、その食材のほかの操作は受け付けない。
+    private fun run(itemId: String, failureMessage: String, onFailure: (FailureKind) -> Unit = {}, block: suspend () -> Unit) {
+        running += itemId
+        changePanel { it.copy(isRunning = true, errorMessage = null) }
         viewModelScope.launch {
             try {
-                val adjusted = repository.adjust(ownerScope, adjustment, panel.amountToRemember())
-
-                unconfirmed.remove(itemId)
-                show(adjusted)
-                changePanel(itemId) { it.copy(quantityText = initialQuantityInput(it.unitLabel)) }
-                refreshMemory(panel.item)
+                block()
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
-
-                val kind = failureKindOf(error)
-
-                if (kind == FailureKind.Offline || kind == FailureKind.Server) unconfirmed[itemId] = adjustment else unconfirmed.remove(itemId)
-                changePanel(itemId) { it.copy(errorMessage = "在庫数量を変更できませんでした。${userMessageOf(error)}") }
+                onFailure(failureKindOf(error))
+                changePanel(itemId) { it.copy(errorMessage = failureMessage + userMessageOf(error)) }
             } finally {
-                running.remove(itemId)
-                changePanel(itemId) { it.copy(running = null) }
+                running -= itemId
+                changePanel(itemId) { it.copy(isRunning = false) }
             }
         }
+    }
+
+    // null は、フォームを閉じる。
+    fun showItemForm(form: InventoryItemForm?) = changePanel { it.copy(form = form, errorMessage = null) }
+
+    fun submitItemForm() {
+        val panel = state.value.panel ?: return
+        val form = panel.form ?: return
+        val itemId = panel.item.id
+
+        if (itemId in running || state.value.isReadOnly) return
+
+        val change = when (val result = form.toChange(panel.item)) {
+            is InventoryItemFormResult.Invalid -> return changePanel { it.copy(errorMessage = result.message) }
+            is InventoryItemFormResult.Valid -> result.change
+        }
+
+        run(itemId, form.failureMessage) {
+            show(repository.change(ownerScope, itemId, change))
+            // 量の意味が変わるので、このあとの増減は、新しい操作。
+            unconfirmed.remove(itemId)
+            changePanel(itemId) { it.copy(form = null) }
+        }
+    }
+
+    fun deleteItem() {
+        val itemId = state.value.panel?.item?.id ?: return
+
+        if (itemId in running || state.value.isReadOnly) return
+
+        // 一覧から消えるので、パネルも閉じる。
+        run(itemId, "在庫を削除できませんでした。") { show(repository.delete(ownerScope, itemId)) }
     }
 
     fun openRegistration() = changeRegistration { it.copy(isOpen = true) }

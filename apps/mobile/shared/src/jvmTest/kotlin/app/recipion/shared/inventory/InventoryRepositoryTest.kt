@@ -42,6 +42,9 @@ class InventoryRepositoryTest {
     private var respondToAdjust: (InventoryAdjustment) -> String = { error("増減しない") }
     private val sentIds = mutableListOf<String>()
     private var respondToRegister: () -> Unit = {}
+    private var respondToChange: (InventoryItemChange) -> String = { error("変えない") }
+    private val changes = mutableListOf<InventoryItemChange>()
+    private val deletedIds = mutableListOf<String>()
     private val registered = mutableListOf<InventoryRegistration>()
     private val remote = object : InventoryRemote {
         override suspend fun fetch(ownerScope: OwnerScope.User) = respond()
@@ -49,6 +52,15 @@ class InventoryRepositoryTest {
         override suspend fun adjust(adjustment: InventoryAdjustment): String {
             sentIds += adjustment.transactionId
             return respondToAdjust(adjustment)
+        }
+
+        override suspend fun change(change: InventoryItemChange): String {
+            changes += change
+            return respondToChange(change)
+        }
+
+        override suspend fun delete(inventoryItemId: String) {
+            deletedIds += inventoryItemId
         }
 
         override suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) {
@@ -126,7 +138,7 @@ class InventoryRepositoryTest {
             suspend fun press(text: String) {
                 viewModel.changePanelQuantity(text)
                 viewModel.adjust(InventoryOperation.Increase)
-                viewModel.state.first { it.panel?.running == null }
+                viewModel.state.first { it.panel?.isRunning != true }
             }
             suspend fun refresh() {
                 viewModel.refresh()
@@ -219,6 +231,66 @@ class InventoryRepositoryTest {
 
             viewModel.closeRegistration()
             assertEquals(InventoryRegistrationSheet(), viewModel.state.value.registration)
+        } finally {
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
+            Dispatchers.resetMain()
+        }
+    }
+
+    // 食材を変えると、一覧と控えの、応答にある欄だけが変わる。誤りは送らず、失敗したらフォームを残す。消すと、パネルも閉じる。
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun changesItem() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+
+        val viewModel = InventoryViewModel(user, repository, InventoryPurchaseSyncer(database) { _, _ -> }, computation = dispatcher)
+        val panel = { viewModel.state.value.panel }
+
+        try {
+            suspend fun submit(form: InventoryItemForm) {
+                viewModel.showItemForm(form)
+                viewModel.submitItemForm()
+                viewModel.state.first { it.panel?.isRunning != true }
+            }
+
+            viewModel.refresh()
+            viewModel.state.first { !it.isLoading && it.itemCount != null }
+            viewModel.openPanel("i1")
+            viewModel.state.first { it.panel != null }
+
+            submit(InventoryItemForm.Rename("あ".repeat(51)))
+            assertEquals("名前は50文字までにしてください", panel()?.errorMessage)
+            assertEquals(emptyList<InventoryItemChange>(), changes)
+
+            respondToChange = { throw IOException() }
+            submit(InventoryItemForm.Category("other"))
+            assertEquals(InventoryItemForm.Category("other"), panel()?.form)
+
+            respondToChange = { """{"inventoryItemId":"i1","displayName":"平飼いの卵"}""" }
+            submit(InventoryItemForm.Rename(" 平飼いの卵 "))
+            respondToChange = { """{"inventoryItemId":"i1","trackingMode":"presence","quantity":1,"lots":[]}""" }
+            submit(InventoryItemForm.Tracking(InventoryTrackingMode.Presence, quantityText = "読めない"))
+            respondToChange = { """{"inventoryItemId":"i1","trackingMode":"exact","quantity":6,"lots":[]}""" }
+            submit(InventoryItemForm.Tracking(InventoryTrackingMode.Exact, quantityText = "6"))
+
+            assertEquals(
+                listOf(
+                    SetInventoryItemCategory("i1", "other"),
+                    RenameInventoryItem("i1", "平飼いの卵"),
+                    ChangeTrackingMode("i1", InventoryTrackingMode.Presence),
+                    ChangeTrackingMode("i1", InventoryTrackingMode.Exact, currentQuantity = 6.0),
+                ),
+                changes,
+            )
+            assertNull(panel()?.form)
+            assertEquals(panel()?.item, repository.cached(user)?.items?.single())
+            assertEquals("平飼いの卵" to InventoryTrackingMode.Exact, panel()?.item?.let { it.displayName to it.trackingMode })
+
+            viewModel.deleteItem()
+            viewModel.state.first { it.panel == null && it.itemCount == 0 }
+            assertEquals(listOf("i1"), deletedIds)
+            assertEquals(emptyList(), repository.cached(user)?.items)
         } finally {
             viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
             Dispatchers.resetMain()

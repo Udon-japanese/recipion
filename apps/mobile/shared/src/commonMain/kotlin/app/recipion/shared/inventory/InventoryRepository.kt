@@ -34,6 +34,12 @@ interface InventoryRemote {
     // 応答の JSON（POST /api/v1/inventory/adjustments）。
     suspend fun adjust(adjustment: InventoryAdjustment): String
 
+    // 応答の JSON（変わった欄だけ）。
+    suspend fun change(change: InventoryItemChange): String
+
+    // 在庫から消す（POST /api/v1/inventory/items/delete。すでになくても、成功）。
+    suspend fun delete(inventoryItemId: String)
+
     // 在庫に追加する（POST /api/v1/inventory/items）。応答の中身は使わない。
     suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration)
 }
@@ -92,14 +98,34 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
         typed: TypedAmount? = null,
     ): List<InventoryItem> = mutex.withLock {
         val adjusted = remote.adjust(adjustment)
-        val row = dao.cache(ownerScope.key)
+
+        updateCache(ownerScope) { updateItemJson(it, adjustment.inventoryItemId, adjusted) }.also {
+            typed?.let { remember(ownerScope, it) }
+        }
+    }
+
+    // 食材を変えて、控えも直す。戻り値は、変えたあとの一覧。
+    internal suspend fun change(ownerScope: OwnerScope.User, itemId: String, change: InventoryItemChange): List<InventoryItem> = mutex.withLock {
+        val changed = remote.change(change)
+
+        updateCache(ownerScope) { updateItemJson(it, itemId, changed) }
+    }
+
+    internal suspend fun delete(ownerScope: OwnerScope.User, itemId: String): List<InventoryItem> = mutex.withLock {
+        remote.delete(itemId)
+        updateCache(ownerScope) { removeItemJson(it, itemId) }
+    }
+
+    private suspend fun updateCache(ownerScope: OwnerScope.User, transform: (String) -> String): List<InventoryItem> {
         // 控えがないのは、ログアウトで消したあとだけ。
-            ?: return@withLock emptyList()
-        val payload = replaceStock(row.payload, adjustment.inventoryItemId, adjusted)
+        val row = dao.cache(ownerScope.key) ?: return emptyList()
+        val payload = transform(row.payload)
+        // 読めない応答は、控えに書かない。
+        val items = decodeInventoryItems(payload)
 
         dao.putCache(row.copy(payload = payload))
-        typed?.let { remember(ownerScope, it) }
-        decodeInventoryItems(payload)
+
+        return items
     }
 
     // 在庫に追加し、入れた期限を覚える。足したあとの一覧は、呼んだ側が読み直す。

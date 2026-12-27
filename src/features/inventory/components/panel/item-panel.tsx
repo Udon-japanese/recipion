@@ -31,6 +31,7 @@ import { getItemCategoryLabel } from "#/features/item-category/domain/item-categ
 import { QuantityInput } from "#/features/quantity/components/quantity-input";
 import { formatStockAmountWithUnit } from "#/features/quantity/domain/format-quantity";
 import { preferMeasureUnit } from "#/features/quantity/infrastructure/measure-unit-preference-storage";
+import inventoryData from "../../../../../shared-data/inventory.json";
 import type { InventoryListItem } from "../../application/inventory-query-repository";
 import {
 	expiryKindLabels,
@@ -380,7 +381,7 @@ export function ItemPanel({
 							{...control}
 							aria-label={`${item.name}の呼び名`}
 							value={panel.renameForm.value}
-							maxLength={50}
+							maxLength={inventoryData.displayName.maxLength}
 							placeholder={item.name}
 							onChange={(event) =>
 								panel.renameForm.setValue(event.target.value)
@@ -388,7 +389,10 @@ export function ItemPanel({
 						/>
 					)}
 				</Field>
-				<p className={styles.counter}>{panel.renameForm.value.length} / 50</p>
+				<p className={styles.counter}>
+					{panel.renameForm.value.length} /{" "}
+					{inventoryData.displayName.maxLength}
+				</p>
 			</div>
 		);
 		bar = (

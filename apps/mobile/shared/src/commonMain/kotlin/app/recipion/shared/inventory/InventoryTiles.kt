@@ -2,7 +2,6 @@ package app.recipion.shared.inventory
 
 import app.recipion.shared.config.inventoryListData
 import app.recipion.shared.ingredient.findIngredientCatalogEntry
-import app.recipion.shared.itemcategory.inferItemCategory
 import app.recipion.shared.itemcategory.itemCategories
 import app.recipion.shared.quantity.formatStockAmount
 import app.recipion.shared.quantity.round6
@@ -106,7 +105,7 @@ private fun expiryBadgeOf(lot: InventoryLot, expiresOn: String, today: String): 
 // 食材を、置き場所ごとの行にする。ロットのない食材も、保存方法の初期値で決まる場所に1行出す。
 internal fun InventoryItem.toTiles(today: String): List<InventoryTile> {
     val catalog = findIngredientCatalogEntry(name)
-    val category = categoryId ?: inferItemCategory(name)
+    val category = resolvedCategoryId
     val fallbackStorage = itemCategories.find { it.id == category }?.storage ?: defaultStorage ?: catalog?.expiry?.defaultStorage
     val isProduce = catalog?.categoryId == "produce"
     val lotsByZone = lots.filter { it.quantity > 0 }

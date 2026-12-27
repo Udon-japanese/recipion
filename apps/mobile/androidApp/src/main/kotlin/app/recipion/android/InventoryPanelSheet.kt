@@ -1,5 +1,6 @@
 package app.recipion.android
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,10 +39,16 @@ import app.recipion.shared.quantity.formatQuantity
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InventoryPanelSheet(panel: InventoryPanel, isReadOnly: Boolean, viewModel: InventoryViewModel) {
+    val form = panel.form
+
     ModalBottomSheet(
         onDismissRequest = viewModel::closePanel,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = form == null),
     ) {
+        // フォームを開いている間の「戻る」は、シートを閉じずに、量の画面に戻す。
+        BackHandler(enabled = form != null) { viewModel.showItemForm(null) }
+
         Column(
             modifier = Modifier
                 .imePadding()
@@ -48,17 +56,20 @@ fun InventoryPanelSheet(panel: InventoryPanel, isReadOnly: Boolean, viewModel: I
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-                Text(panel.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(panel.stockLabel, style = MaterialTheme.typography.titleMedium)
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Text(panel.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(panel.stockLabel, style = MaterialTheme.typography.titleMedium)
+                }
+                if (form == null) InventoryItemMenu(panel, isReadOnly, viewModel)
             }
 
             if (isReadOnly) Text("通信できないため、いまは変更できません。")
 
-            if (panel.isPresence) {
-                PresenceButton(panel, isReadOnly, viewModel)
-            } else {
-                QuantityControls(panel, isReadOnly, viewModel)
+            when {
+                form != null -> InventoryItemFormFields(form, panel, isReadOnly, viewModel)
+                panel.isPresence -> PresenceButton(panel, isReadOnly, viewModel)
+                else -> QuantityControls(panel, isReadOnly, viewModel)
             }
 
             panel.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -72,14 +83,14 @@ private fun PresenceButton(panel: InventoryPanel, isReadOnly: Boolean, viewModel
 
     Button(
         onClick = { viewModel.adjust(if (isPresent) InventoryOperation.Decrease else InventoryOperation.Increase) },
-        enabled = !isReadOnly && panel.running == null,
+        enabled = !isReadOnly && !panel.isRunning,
         modifier = Modifier.fillMaxWidth(),
     ) { Text(if (isPresent) "なくなった" else "ある") }
 }
 
 @Composable
 private fun QuantityControls(panel: InventoryPanel, isReadOnly: Boolean, viewModel: InventoryViewModel) {
-    val canRun = !isReadOnly && panel.running == null
+    val canRun = !isReadOnly && !panel.isRunning
 
     OutlinedTextField(
         value = panel.quantityText,

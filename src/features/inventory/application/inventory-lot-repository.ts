@@ -1,10 +1,11 @@
+import type * as v from "valibot";
 import type {
 	InventoryExpiryKind,
 	InventoryExpirySource,
-	InventoryLot,
 	InventoryLotPurchaseUnit,
 	InventoryStorage,
 } from "../domain/inventory-lot";
+import type { updateInventoryLotResultSchema } from "./inventory-list-item-schema";
 
 export type UpdateInventoryLotCommand = {
 	lotId: string;
@@ -20,14 +21,9 @@ export type UpdateInventoryLotCommand = {
 	purchaseUnit?: InventoryLotPurchaseUnit | null;
 };
 
-export type UpdateInventoryLotResult = {
-	inventoryItemId: string;
-	// 食材の数量（ロットの合計）と、操作後の、在庫のあるロット。
-	quantity: number;
-	lots: InventoryLot[];
-	defaultExpiryKind: InventoryExpiryKind | null;
-	defaultStorage: InventoryStorage | null;
-};
+export type UpdateInventoryLotResult = v.InferOutput<
+	typeof updateInventoryLotResultSchema
+>;
 
 export interface InventoryLotRepository {
 	updateLot(

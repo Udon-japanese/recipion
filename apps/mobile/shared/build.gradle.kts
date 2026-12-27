@@ -111,7 +111,6 @@ val generateApiModels = registerOpenApiModels(
         "InventoryLotPurchaseUnit",
         "InventoryLot",
         "InventoryListItem",
-        "InventoryAdjustmentResult",
         "DishPlacement",
         "ShoppingItem",
         "ShoppingStore",
