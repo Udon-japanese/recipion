@@ -251,9 +251,18 @@ export function findNearestExpiry(
 	};
 }
 
-// 期限の近い順（期限なしは最後）、同じなら読み仮名の順。有無だけ（ドア）は、読み仮名の順のまま。
+// 1つの場所の中の並び：期限の近い順。有無だけ（ドア）は、読み仮名の順のまま。
 export function compareTiles(a: InventoryTile, b: InventoryTile): number {
-	if (a.zone !== "door" && a.sortExpiresOn !== b.sortExpiresOn) {
+	return a.zone === "door" ? compareReading(a, b) : compareExpiry(a, b);
+}
+
+function compareReading(a: InventoryTile, b: InventoryTile): number {
+	return a.sortReading.localeCompare(b.sortReading, "ja");
+}
+
+// 期限の近い順（期限なしは最後）、同じなら読み仮名の順。場所の違うものを並べるときは、こちらを使う。
+export function compareExpiry(a: InventoryTile, b: InventoryTile): number {
+	if (a.sortExpiresOn !== b.sortExpiresOn) {
 		if (a.sortExpiresOn === null) {
 			return 1;
 		}
@@ -265,7 +274,7 @@ export function compareTiles(a: InventoryTile, b: InventoryTile): number {
 		return a.sortExpiresOn < b.sortExpiresOn ? -1 : 1;
 	}
 
-	return a.sortReading.localeCompare(b.sortReading, "ja");
+	return compareReading(a, b);
 }
 
 // 並び順に使う「いちばん近い期限」は、近さの段階にかかわらず、日付で比べる。

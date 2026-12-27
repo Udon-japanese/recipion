@@ -111,6 +111,29 @@ describe("compareTilesFor", () => {
 		]);
 	});
 
+	it.each(["expiry", "category"] as const)(
+		"%s は、ドアのものも、期限の近い順に並べる",
+		(by) => {
+			const sorted = [
+				tile({ sortReading: "しお" }),
+				tile({
+					sortReading: "みそ",
+					zone: "door",
+					sortExpiresOn: "2026-10-31",
+				}),
+				tile({ sortReading: "からし", zone: "door" }),
+				tile({ sortReading: "ぶたにく", sortExpiresOn: "2026-11-01" }),
+			].sort(compareTilesFor(by));
+
+			expect(sorted.map((t) => t.sortReading)).toEqual([
+				"みそ",
+				"ぶたにく",
+				"からし",
+				"しお",
+			]);
+		},
+	);
+
 	it.each([
 		{
 			name: "新しく入れた順",
