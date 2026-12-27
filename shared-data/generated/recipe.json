@@ -329,6 +329,13 @@
 			}
 		]
 	},
+	"cookMessages": {
+		"invalidQuantity": "量を確かめてください（例：2、0.5、1/2）。使わなかったときは「使わなかった」を押してください",
+		"notConvertible": "{unit}から{stockUnit}に直せませんでした。{stockUnit}で打ってください",
+		"overStock": "在庫は{amount}までです",
+		"corrected": "{amount}から直しました",
+		"unreturnedProduction": "{name}は、すでに使っていたため、{batches}回分は、在庫から減らせませんでした。"
+	},
 	"snapshotSectionLabels": {
 		"yieldText": "できあがり",
 		"ingredients": "材料",

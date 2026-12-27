@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -80,12 +81,31 @@ internal fun updateItemJson(body: String, itemId: String, response: String): Str
 
 internal fun removeItemJson(body: String, itemId: String): String = mapItemsJson(body) { item -> item.takeIf { it.inventoryItemId != itemId } }
 
+internal fun decodeConsumedQuantity(body: String): Double =
+    wireJson.parseToJsonElement(body).jsonObject.getValue("consumedQuantity").jsonPrimitive.double
+
+// items は、戻した食材の ID と、控えを直すための応答。
+internal data class UndoneConsumption(val items: List<Item>, val unreturnedProduction: Double) {
+    data class Item(val id: String, val body: String)
+}
+
+internal fun decodeConsumptionUndo(body: String): UndoneConsumption {
+    val response = wireJson.parseToJsonElement(body).jsonObject
+
+    return UndoneConsumption(
+        items = response.getValue("items").jsonArray.map { item ->
+            UndoneConsumption.Item(item.jsonObject.getValue("inventoryItemId").jsonPrimitive.content, item.toString())
+        },
+        unreturnedProduction = response.getValue("unreturnedProduction").jsonPrimitive.double,
+    )
+}
+
 private fun mapItemsJson(body: String, transform: (JsonObject) -> JsonObject?): String =
     JsonArray(wireJson.parseToJsonElement(body).jsonArray.mapNotNull { transform(it.jsonObject) }).toString()
 
 private val JsonObject.inventoryItemId: String? get() = get("inventoryItemId")?.jsonPrimitive?.content
 
-private fun WireInventoryListItem.toDomain() = InventoryItem(
+internal fun WireInventoryListItem.toDomain() = InventoryItem(
     id = inventoryItemId,
     name = name,
     displayName = displayName,

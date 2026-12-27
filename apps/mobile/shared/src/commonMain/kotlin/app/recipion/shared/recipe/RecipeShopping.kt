@@ -16,7 +16,6 @@ import app.recipion.shared.shopping.isoTimestampNow
 import app.recipion.shared.shopping.randomRecordId
 import app.recipion.shared.shopping.visibleShoppingItems
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 // レシピの材料を、買い物メモに入れる。在庫と比べて何をどれだけ入れるかは、サーバーが決める（Web と同じ計算）。
 // ここでは、端末のメモを送り、返ってきた計画から選んだものを、メモに書く。
@@ -58,10 +57,6 @@ internal fun recipeShoppingRequest(publicId: String, wantedYield: Double?, memo:
             .map { RecipeShoppingRequest.UsualAmount(it.nameKey, it.quantity, it.unitLabel) },
     )
 }
-
-private val planJson = Json { ignoreUnknownKeys = true }
-
-internal fun decodeRecipeShoppingPlan(body: String): RecipeShoppingPlan = planJson.decodeFromString(body)
 
 // 1つの材料と、いまの選び方での結果。
 data class RecipeShoppingRow(

@@ -8,6 +8,7 @@ import { createDrizzleInventoryRepository } from "#/features/inventory/infrastru
 import { user } from "#/integrations/better-auth/auth.sql";
 import type { ResolvedSession } from "#/integrations/better-auth/resolve-session";
 import { loadLinkedRecipeTree } from "../application/load-linked-recipe-tree";
+import { planRecipeCookForClient } from "../application/plan-recipe-cook";
 import {
 	type PlanRecipeShoppingInput,
 	planRecipeShopping,
@@ -52,6 +53,25 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 	const repository = createDrizzleRecipeRepository(db, userId);
 	const cookLogs = createDrizzleRecipeCookLogRepository(db, userId);
 	const sharing = createDrizzleRecipeSharingRepository(db, userId);
+
+	// 材料と在庫を比べるための、レシピ・在庫・自分の食材辞書。
+	async function loadPlanSources(publicId: string) {
+		const loadRecipe = async (id: string) =>
+			(await findViewableRecipe(db, userId, id))?.recipe ?? null;
+		const [recipe, stockItems, dictionaryEntries] = await Promise.all([
+			loadRecipe(publicId),
+			createDrizzleInventoryRepository(db, userId).list(),
+			createDrizzleIngredientDictionaryRepository(db, userId).list(),
+		]);
+
+		if (!recipe) {
+			throw new UserFacingError(RECIPE_NOT_FOUND_MESSAGE, {
+				code: "NOT_FOUND",
+			});
+		}
+
+		return { recipe, loadRecipe, stockItems, dictionaryEntries };
+	}
 
 	return {
 		list: () => repository.list(),
@@ -149,28 +169,26 @@ export function createRecipeOperations({ db, userId }: ResolvedSession) {
 			...input
 		}: Pick<
 			PlanRecipeShoppingInput,
-			"wantedYield" | "memoItems" | "usualAmounts" | "standInMode"
+			"wantedYield" | "memoItems" | "usualAmounts"
 		> & { publicId: string }) {
-			const loadRecipe = async (id: string) =>
-				(await findViewableRecipe(db, userId, id))?.recipe ?? null;
-			const [recipe, stockItems, dictionaryEntries] = await Promise.all([
-				loadRecipe(publicId),
-				createDrizzleInventoryRepository(db, userId).list(),
-				createDrizzleIngredientDictionaryRepository(db, userId).list(),
-			]);
-
-			if (!recipe) {
-				throw new UserFacingError(RECIPE_NOT_FOUND_MESSAGE, {
-					code: "NOT_FOUND",
-				});
-			}
-
 			return planRecipeShopping({
 				...input,
-				recipe,
-				loadRecipe,
-				stockItems,
-				dictionaryEntries,
+				...(await loadPlanSources(publicId)),
+			});
+		},
+
+		// 見てよいレシピを「つくった！」とき、自分の在庫から引くものを決める。
+		async planCook({
+			publicId,
+			...input
+		}: {
+			publicId: string;
+			wantedYield: number | null;
+			usesMadeStock: boolean;
+		}) {
+			return planRecipeCookForClient({
+				...input,
+				...(await loadPlanSources(publicId)),
 			});
 		},
 

@@ -1,5 +1,8 @@
 package app.recipion.shared.recipe
 
+import app.recipion.shared.api.gen.RecipeCookPlan
+import app.recipion.shared.api.gen.RecipeCookStats
+import app.recipion.shared.api.gen.RecipeShoppingPlan
 import app.recipion.shared.config.recipeData
 import app.recipion.shared.inventory.japanDateOf
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -65,7 +68,7 @@ data class RecipeDates(val createdAt: String, val publishedAt: String?, val upda
         }
 }
 
-private fun formatRecipeDate(timestamp: String): String {
+internal fun formatRecipeDate(timestamp: String): String {
     val (year, month, day) = japanDateOf(timestamp).split('-').map { it.toInt() }
 
     return "${year}年${month}月${day}日"
@@ -110,6 +113,8 @@ data class Recipe(
     val visibility: RecipeVisibility = RecipeVisibility.Private,
     // false は「この分量で作る」（量を変えない）。
     val scalable: Boolean = true,
+    // 作り置き（「つくった！」で、できあがりを在庫に入れるかの初期値）。
+    val stocksWhenMade: Boolean = false,
     val publicTags: List<String> = emptyList(),
     val personalTags: List<String> = emptyList(),
 ) {
@@ -171,6 +176,13 @@ internal fun decodeRecipeSummaries(body: String): List<RecipeSummary> =
 private data class WireHouseholdSize(val householdSize: Double?)
 
 internal fun decodeHouseholdSize(body: String): Double? = wireJson.decodeFromString<WireHouseholdSize>(body).householdSize
+
+internal fun decodeRecipeCookPlan(body: String): RecipeCookPlan = wireJson.decodeFromString(body)
+
+// 見られないレシピは、null。
+internal fun decodeRecipeCookStats(body: String): RecipeCookStats? = wireJson.decodeFromString(body)
+
+internal fun decodeRecipeShoppingPlan(body: String): RecipeShoppingPlan = wireJson.decodeFromString(body)
 
 internal fun decodeLinkedRecipes(body: String): Map<String, Recipe> = wireJson.decodeFromString(body)
 

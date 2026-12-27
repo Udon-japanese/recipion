@@ -28,6 +28,13 @@ const usedApiPaths = [
 	"/api/v1/recipes/household-size",
 	"/api/v1/recipes/linked",
 	"/api/v1/recipes/shopping-plan",
+	"/api/v1/recipes/cook-plan",
+	"/api/v1/recipes/cooks",
+	"/api/v1/recipes/cooks/cancel",
+	"/api/v1/recipes/cooks/stats",
+	"/api/v1/inventory/made-recipes/stock",
+	"/api/v1/inventory/recipe-consumptions/correct",
+	"/api/v1/inventory/recipe-consumptions/undo",
 ];
 
 // アプリが使う Better Auth の入口。

@@ -16,11 +16,12 @@ import { recipeShoppingLimits } from "../application/plan-recipe-shopping";
 import { prepareRecipeForStorage } from "../application/prepare-recipe-for-storage";
 import {
 	linkedRecipesSchema,
+	recipeCookPlanSchema,
+	recipeCookStatsSchema,
 	recipeShoppingPlanSchema,
 	recipeSummarySchema,
 	viewableRecipeSchema,
 } from "../application/recipe-response-schema";
-import { standInModes } from "../domain/find-stand-ins";
 import { maxHouseholdSize, minHouseholdSize } from "../domain/household-size";
 import { linkedRecipeRules } from "../domain/link-ingredient-needs";
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
@@ -113,12 +114,22 @@ const amountEntries = {
 	unitLabel: v.nullable(v.pipe(v.string(), v.maxLength(200))),
 };
 
-const shoppingPlanInputSchema = withExpectedUserId({
+// 見ているレシピと、できあがりの数（null は、レシピの量）。
+const viewedRecipeEntries = {
 	publicId: publicIdSchema,
-	// 見ているできあがりの数（null は、レシピの量）。
 	wantedYield: v.nullable(
 		v.pipe(v.number(), v.gtValue(0), v.maxValue(maxWantedYield)),
 	),
+};
+
+const cookPlanInputSchema = withExpectedUserId({
+	...viewedRecipeEntries,
+	// リンク先のレシピは、在庫のできあがり（作り置き）があれば、それから使うか。
+	usesMadeStock: v.boolean(),
+});
+
+const shoppingPlanInputSchema = withExpectedUserId({
+	...viewedRecipeEntries,
 	memoItems: v.pipe(
 		v.array(
 			v.object({
@@ -144,8 +155,6 @@ const shoppingPlanInputSchema = withExpectedUserId({
 		),
 		v.maxLength(recipeShoppingLimits.maxUsualAmounts),
 	),
-	// 省略は、自動で代わりに使う。
-	standInMode: v.optional(v.picklist(standInModes)),
 });
 
 const linkableUsersQuerySchema = v.object({
@@ -370,6 +379,25 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 					);
 				},
 			)
+			// 「つくった！」で、在庫から引くものを決める（引くのは、在庫の API で、端末から）。
+			.post(
+				"/cook-plan",
+				describeRoute({
+					responses: {
+						200: jsonResponse("在庫から引くもの", recipeCookPlanSchema),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
+				validate("json", cookPlanInputSchema),
+				async (c) => {
+					const { expectedUserId, ...input } = c.req.valid("json");
+
+					return c.json(
+						await (await operationsFor(c, expectedUserId)).planCook(input),
+						200,
+					);
+				},
+			)
 			// 材料を在庫と比べて、買い物メモに入れるものを決める（保存はしない。端末のメモを受け取るため、POST）。
 			.post(
 				"/shopping-plan",
@@ -479,22 +507,55 @@ export function createRecipeRoutes(dependencies: RecipeRouteDependencies) {
 				},
 			)
 			// つくった記録（同じ印での再送は、1回だけ）。返すのは、そのレシピの回数と最後の日。
-			.post("/cooks", validate("json", recordCookInputSchema), async (c) =>
-				c.json(
-					await (await operationsFor(c)).recordCook(c.req.valid("json")),
-					200,
-				),
+			.post(
+				"/cooks",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"つくった回数と最後の日（見られないレシピなら null）",
+							v.nullable(recipeCookStatsSchema),
+						),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
+				validate("json", recordCookInputSchema),
+				async (c) =>
+					c.json(
+						await (await operationsFor(c)).recordCook(c.req.valid("json")),
+						200,
+					),
 			)
 			// 「元に戻す」で、記録を消す。
-			.post("/cooks/cancel", validate("json", cookInputSchema), async (c) =>
-				c.json(
-					await (await operationsFor(c)).cancelCook(c.req.valid("json")),
-					200,
-				),
+			.post(
+				"/cooks/cancel",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"つくった回数と最後の日（見られないレシピなら null）",
+							v.nullable(recipeCookStatsSchema),
+						),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
+				validate("json", cookInputSchema),
+				async (c) =>
+					c.json(
+						await (await operationsFor(c)).cancelCook(c.req.valid("json")),
+						200,
+					),
 			)
 			// レシピの画面に出す、自分がつくった回数と最後の日。
 			.get(
 				"/cooks/stats",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"つくった回数と最後の日（見られないレシピなら null）",
+							v.nullable(recipeCookStatsSchema),
+						),
+						...errorResponses(...sessionErrorStatuses, 404),
+					},
+				}),
 				validate("query", publicIdQuerySchema),
 				async (c) => {
 					const { publicId } = c.req.valid("query");

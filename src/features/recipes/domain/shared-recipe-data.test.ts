@@ -5,6 +5,7 @@ import textCases from "../../../../shared-data/test-cases/recipe-text.json";
 import viewExample from "../../../../shared-data/test-cases/recipe-view.json";
 import { recipeShoppingLimits } from "../application/plan-recipe-shopping";
 import { viewableRecipeSchema } from "../application/recipe-response-schema";
+import { cookMessages } from "./describe-recipe-consumption";
 import {
 	amountModeOptions,
 	duplicateModeOptions,
@@ -64,6 +65,7 @@ describe("アプリと共有するレシピのデータ", () => {
 						amountModes: amountModeOptions,
 						duplicateModes: duplicateModeOptions,
 					},
+					cookMessages,
 					snapshotSectionLabels: recipeSnapshotSectionLabels,
 					yield: recipeYieldRules,
 					scaleWeights: scaleWeightOptions,

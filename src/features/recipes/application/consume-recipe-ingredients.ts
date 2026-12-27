@@ -10,9 +10,10 @@ import type {
 	InventoryCacheOwnerScope,
 	InventoryCacheRepository,
 } from "#/features/inventory/application/inventory-cache-repository";
-import type {
-	RecipeConsumptionAlternative,
-	RecipeConsumptionRow,
+import {
+	chooseAlternative,
+	type RecipeConsumptionAlternative,
+	type RecipeConsumptionRow,
 } from "../domain/plan-recipe-consumption";
 
 export type RecipeConsumptionEntry = {
@@ -83,20 +84,7 @@ export function addAlternativeConsumption(
 				},
 			],
 		},
-		row: {
-			...row,
-			status: alternative.isOwn ? "partial" : "consume",
-			target: {
-				inventoryItemId: alternative.inventoryItemId,
-				name: alternative.name,
-				stockUnitCode: alternative.stockUnitCode,
-				stockUnitLabel: alternative.stockUnitLabel,
-			},
-			deduct: alternative.deduct,
-			required: alternative.isOwn ? alternative.required : alternative.deduct,
-			viaStandIn: !alternative.isOwn,
-			alternatives: [],
-		},
+		row: chooseAlternative(row, alternative),
 	};
 }
 

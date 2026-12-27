@@ -1,0 +1,26 @@
+package app.recipion.shared.recipe
+
+import app.recipion.shared.shopping.OwnerScope
+
+// 呼ばれたら失敗する。テストで使う操作だけを上書きする。
+open class UnusedRecipeRemote : RecipeRemote {
+    override suspend fun fetchList(ownerScope: OwnerScope.User): String = error("使わない")
+
+    override suspend fun fetchHouseholdSize(ownerScope: OwnerScope.User): String = error("使わない")
+
+    override suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String): String = error("使わない")
+
+    override suspend fun fetchLinked(ownerScope: OwnerScope.User, publicIds: List<String>): String = error("使わない")
+
+    override suspend fun planShopping(ownerScope: OwnerScope.User, request: RecipeShoppingRequest): String = error("使わない")
+
+    override suspend fun planCook(ownerScope: OwnerScope.User, request: RecipeCookRequest): String = error("使わない")
+
+    override suspend fun recordCook(record: RecipeCookRecord): String = error("使わない")
+
+    override suspend fun cancelCook(recipePublicId: String, sourceId: String): String = error("使わない")
+
+    override suspend fun fetchCookStats(ownerScope: OwnerScope.User, publicId: String): String = error("使わない")
+
+    override suspend fun markUnmanaged(ownerScope: OwnerScope.User, ingredientName: String): Unit = error("使わない")
+}

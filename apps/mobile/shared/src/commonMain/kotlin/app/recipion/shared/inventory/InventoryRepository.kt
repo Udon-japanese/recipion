@@ -42,6 +42,15 @@ interface InventoryRemote {
 
     // 在庫に追加する（POST /api/v1/inventory/items）。応答の中身は使わない。
     suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration)
+
+    // 応答の JSON（POST /api/v1/inventory/recipe-consumptions/correct）。
+    suspend fun correctConsumption(correction: ConsumptionCorrection): String
+
+    // 応答の JSON（POST /api/v1/inventory/recipe-consumptions/undo）。
+    suspend fun undoConsumption(undo: ConsumptionUndo): String
+
+    // POST /api/v1/inventory/made-recipes/stock。応答の中身は使わない。
+    suspend fun stockMadeRecipe(stocking: MadeRecipeStocking)
 }
 
 private const val GROUP_BY_KEY = "inventory.groupBy"
@@ -125,6 +134,27 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
 
         return items
     }
+
+    // 「つくった！」で引いた量を直して、控えも直す。戻り値は、直したあとの、引いた量。
+    internal suspend fun correctConsumption(ownerScope: OwnerScope.User, correction: ConsumptionCorrection): Double = mutex.withLock {
+        val body = remote.correctConsumption(correction)
+
+        updateCache(ownerScope) { updateItemJson(it, correction.inventoryItemId, body) }
+        decodeConsumedQuantity(body)
+    }
+
+    // 「つくった！」で引いた分を戻して、控えも直す。戻り値は、すでに使っていて減らせなかった、できあがりの回分。
+    internal suspend fun undoConsumption(ownerScope: OwnerScope.User, undo: ConsumptionUndo): Double = mutex.withLock {
+        val undone = decodeConsumptionUndo(remote.undoConsumption(undo))
+
+        updateCache(ownerScope) { cache ->
+            undone.items.fold(cache) { items, item -> updateItemJson(items, item.id, item.body) }
+        }
+        undone.unreturnedProduction
+    }
+
+    // 新しい食材が増えることがあるので、控えは直さない（在庫の画面が読み直す）。
+    internal suspend fun stockMadeRecipe(stocking: MadeRecipeStocking) = remote.stockMadeRecipe(stocking)
 
     // 在庫に追加し、入れた期限を覚える。足したあとの一覧は、呼んだ側が読み直す。
     internal suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) = mutex.withLock {

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.recipion.shared.recipe.RecipeCookViewModel
 import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeListUiState
 import app.recipion.shared.recipe.RecipeListViewModel
@@ -84,6 +85,9 @@ fun RecipesTab(
                 },
                 viewModel(key = "recipe-shopping:${ownerScope.key}:${current.publicId}") {
                     RecipeShoppingViewModel(ownerScope, current.publicId, repository, dependencies.inventoryRepository, dependencies.shoppingSyncer)
+                },
+                viewModel(key = "recipe-cook:${ownerScope.key}:${current.publicId}") {
+                    RecipeCookViewModel(ownerScope, current.publicId, repository, dependencies.inventoryRepository)
                 },
                 onOpenShopping = onOpenShopping,
                 onOpen = { publicId, wantedYield ->

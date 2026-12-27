@@ -1,11 +1,14 @@
 import type * as v from "valibot";
 import type { ApplyInventoryAdjustmentInput } from "../domain/apply-inventory-adjustment";
 import type {
-	InventoryLot,
 	InventoryLotAllocation,
 	InventoryLotInput,
 } from "../domain/inventory-lot";
-import type { inventoryAdjustmentResultSchema } from "./inventory-list-item-schema";
+import type {
+	correctRecipeConsumptionResultSchema,
+	inventoryAdjustmentResultSchema,
+	undoRecipeConsumptionResultSchema,
+} from "./inventory-list-item-schema";
 
 export type InventoryAdjustmentCommand = Omit<
 	ApplyInventoryAdjustmentInput,
@@ -22,18 +25,9 @@ export type InventoryAdjustmentRepositoryResult = v.InferOutput<
 	typeof inventoryAdjustmentResultSchema
 >;
 
-export type UndoRecipeConsumptionResult = {
-	// undone: 戻した / already-undone: 対象は、すべて戻してある / nothing-to-undo: 戻す履歴がない。
-	status: "undone" | "already-undone" | "nothing-to-undo";
-	// 戻した食材の、操作後の数量とロット（キャッシュの更新に使う）。
-	items: {
-		inventoryItemId: string;
-		quantity: number;
-		lots: InventoryLot[];
-	}[];
-	// 入れたできあがり（作り置き）のうち、すでに使っていて、取り消せなかった量（回分）。なければ 0。
-	unreturnedProduction: number;
-};
+export type UndoRecipeConsumptionResult = v.InferOutput<
+	typeof undoRecipeConsumptionResultSchema
+>;
 
 export interface InventoryAdjustmentRepository {
 	applyAdjustment(
@@ -58,14 +52,9 @@ export type CorrectRecipeConsumptionCommand = {
 	quantity: number;
 };
 
-export type CorrectRecipeConsumptionResult = {
-	status: "applied" | "already-applied";
-	// 直したあとの、この操作で引いた量（在庫の単位）。
-	consumedQuantity: number;
-	// 食材の、操作後の数量とロット（キャッシュの更新に使う）。
-	quantity: number;
-	lots: InventoryLot[];
-};
+export type CorrectRecipeConsumptionResult = v.InferOutput<
+	typeof correctRecipeConsumptionResultSchema
+>;
 
 export interface RecipeConsumptionCorrectionRepository {
 	// 「作った」で引いた量を、直す（足りなければ期限の早いロットから引き、多ければ引いたロットへ戻す）。

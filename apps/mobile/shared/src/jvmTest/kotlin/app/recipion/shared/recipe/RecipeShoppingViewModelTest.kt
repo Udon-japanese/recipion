@@ -1,11 +1,9 @@
 package app.recipion.shared.recipe
 
 import androidx.room.Room
-import app.recipion.shared.inventory.InventoryAdjustment
-import app.recipion.shared.inventory.InventoryItemChange
 import app.recipion.shared.inventory.InventoryRegistration
-import app.recipion.shared.inventory.InventoryRemote
 import app.recipion.shared.inventory.InventoryRepository
+import app.recipion.shared.inventory.UnusedInventoryRemote
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.buildLocalDatabase
 import app.recipion.shared.shopping.OwnerScope
@@ -51,15 +49,7 @@ class RecipeShoppingViewModelTest {
 
     private val recipes = RecipeRepository(
         database,
-        object : RecipeRemote {
-            override suspend fun fetchList(ownerScope: OwnerScope.User) = error("使わない")
-
-            override suspend fun fetchHouseholdSize(ownerScope: OwnerScope.User) = error("使わない")
-
-            override suspend fun fetchView(ownerScope: OwnerScope.User, publicId: String) = error("使わない")
-
-            override suspend fun fetchLinked(ownerScope: OwnerScope.User, publicIds: List<String>) = error("使わない")
-
+        object : UnusedRecipeRemote() {
             override suspend fun planShopping(ownerScope: OwnerScope.User, request: RecipeShoppingRequest): String {
                 requests += request
                 return respondPlan()
@@ -73,15 +63,7 @@ class RecipeShoppingViewModelTest {
 
     private val inventory = InventoryRepository(
         database,
-        object : InventoryRemote {
-            override suspend fun fetch(ownerScope: OwnerScope.User) = error("使わない")
-
-            override suspend fun adjust(adjustment: InventoryAdjustment) = error("使わない")
-
-            override suspend fun change(change: InventoryItemChange) = error("使わない")
-
-            override suspend fun delete(inventoryItemId: String) = error("使わない")
-
+        object : UnusedInventoryRemote() {
             override suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) {
                 registered += registration
             }

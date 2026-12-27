@@ -66,6 +66,37 @@ export const inventoryAdjustmentResultSchema = v.object({
 	lots: v.array(inventoryLotSchema),
 });
 
+const stockAfterSchema = v.pick(inventoryListItemSchema, [
+	"inventoryItemId",
+	"quantity",
+	"lots",
+]);
+
+// 「つくった！」で引いた分を戻した応答。
+export const undoRecipeConsumptionResultSchema = v.object({
+	// undone: 戻した / already-undone: 対象は、すべて戻してある / nothing-to-undo: 戻す履歴がない。
+	status: v.picklist(["undone", "already-undone", "nothing-to-undo"]),
+	// 戻した食材の、操作後の数量とロット（キャッシュの更新に使う）。
+	items: v.array(stockAfterSchema),
+	// 入れたできあがり（作り置き）のうち、すでに使っていて、取り消せなかった量（回分）。なければ 0。
+	unreturnedProduction: v.number(),
+});
+
+// 「つくった！」で引いた量を直した応答。
+export const correctRecipeConsumptionResultSchema = v.object({
+	status: v.picklist(["applied", "already-applied"]),
+	// 直したあとの、この操作で引いた量（在庫の単位）。
+	consumedQuantity: v.number(),
+	// 食材の、操作後の数量とロット（キャッシュの更新に使う）。
+	...v.pick(inventoryListItemSchema, ["quantity", "lots"]).entries,
+});
+
+// できあがり（作り置き）を在庫に入れた応答。
+export const stockMadeRecipeResultSchema = v.object({
+	...inventoryAdjustmentResultSchema.entries,
+	inventoryItemId: v.string(),
+});
+
 // 食材を変える操作の応答。一覧の項目のうち、変わる欄だけを返す（量は、変えたあとのロットの合計）。
 export const renameInventoryItemResultSchema = v.pick(inventoryListItemSchema, [
 	"inventoryItemId",

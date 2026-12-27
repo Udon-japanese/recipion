@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.recipion.shared.recipe.Recipe
+import app.recipion.shared.recipe.RecipeCookViewModel
 import app.recipion.shared.recipe.RecipeDetailUiState
 import app.recipion.shared.recipe.RecipeDetailViewModel
 import app.recipion.shared.recipe.RecipeParent
@@ -60,11 +61,13 @@ typealias OpenRecipe = (publicId: String, wantedYield: Double?) -> Unit
 fun RecipeDetailScreen(
     viewModel: RecipeDetailViewModel,
     shopping: RecipeShoppingViewModel,
+    cook: RecipeCookViewModel,
     onOpenShopping: () -> Unit,
     onOpen: OpenRecipe,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val cookState by cook.state.collectAsStateWithLifecycle()
     var isShoppingOpen by remember { mutableStateOf(false) }
 
     if (isShoppingOpen) {
@@ -73,6 +76,7 @@ fun RecipeDetailScreen(
 
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
+        cook.refreshStats()
         onPauseOrDispose {}
     }
 
@@ -95,10 +99,13 @@ fun RecipeDetailScreen(
         }
 
         state.view?.let {
+            CookResultSheet(it.recipe.name, cookState, cook)
             RecipeBody(
                 it,
                 state,
                 viewModel,
+                cookStatsLabel = cookState.stats?.label(),
+                cookAction = { CookAction(it, state.yieldControl?.current, cookState, cook) },
                 onAddToShopping = {
                     shopping.open(state.yieldControl?.current)
                     isShoppingOpen = true
@@ -119,6 +126,8 @@ private fun RecipeBody(
     view: RecipeView,
     state: RecipeDetailUiState,
     viewModel: RecipeDetailViewModel,
+    cookStatsLabel: String?,
+    cookAction: @Composable () -> Unit,
     onAddToShopping: () -> Unit,
     onOpen: OpenRecipe,
 ) {
@@ -137,7 +146,7 @@ private fun RecipeBody(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        RecipeHeading(view, onOpen)
+        RecipeHeading(view, cookStatsLabel, onOpen)
 
         if (hasPrepare && hasCook) {
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -154,14 +163,14 @@ private fun RecipeBody(
 
         when {
             !hasPrepare && !hasCook -> Text("まだ中身がありません。")
-            pane == RecipePane.Prepare -> PreparePane(recipe, state, viewModel, checkedIds, onCheck = { checkedIds = it }, onAddToShopping, onOpen)
-            else -> CookPane(recipe, state.keepsScreenOn, viewModel::setKeepsScreenOn, onOpen)
+            pane == RecipePane.Prepare -> PreparePane(recipe, state, viewModel, checkedIds, onCheck = { checkedIds = it }, onAddToShopping, cookAction, onOpen)
+            else -> CookPane(recipe, state.keepsScreenOn, viewModel::setKeepsScreenOn, cookAction, onOpen)
         }
     }
 }
 
 @Composable
-private fun RecipeHeading(view: RecipeView, onOpen: OpenRecipe) {
+private fun RecipeHeading(view: RecipeView, cookStatsLabel: String?, onOpen: OpenRecipe) {
     val recipe = view.recipe
     val tags = recipe.publicTagLabels + recipe.personalTags.map { "$it（自分だけ）" }
 
@@ -173,6 +182,7 @@ private fun RecipeHeading(view: RecipeView, onOpen: OpenRecipe) {
         )
         if (tags.isNotEmpty()) Text("タグ：${tags.joinToString("、")}", style = MaterialTheme.typography.bodySmall)
         Text(view.dates.labels.joinToString("　"), style = MaterialTheme.typography.bodySmall)
+        cookStatsLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         view.parent?.let { ParentLine(it, onOpen) }
     }
 }
@@ -207,6 +217,7 @@ private fun PreparePane(
     checkedIds: List<String>?,
     onCheck: (List<String>?) -> Unit,
     onAddToShopping: () -> Unit,
+    cookAction: @Composable () -> Unit,
     onOpen: OpenRecipe,
 ) {
     state.ingredients?.takeIf { recipe.ingredients.isNotEmpty() }?.let { ingredients ->
@@ -220,6 +231,9 @@ private fun PreparePane(
             IngredientList(ingredients, checkedIds, onCheck, onOpen)
 
             OutlinedButton(onClick = onAddToShopping, modifier = Modifier.fillMaxWidth()) { Text("買い物メモへ") }
+
+            // 作り終えたときに押すので、作り方があれば、その下に置く。
+            if (recipe.instructions.isEmpty()) cookAction()
         }
     }
 
@@ -257,12 +271,14 @@ private fun CookPane(
     recipe: Recipe,
     keepsScreenOn: Boolean,
     onKeepScreenOn: (Boolean) -> Unit,
+    cookAction: @Composable () -> Unit,
     onOpen: OpenRecipe,
 ) {
     if (recipe.instructions.isNotEmpty()) {
         RecipeSection("作り方") {
             LabeledSwitch("画面をつけたまま", keepsScreenOn, onKeepScreenOn)
             recipe.instructions.forEachIndexed { index, step -> MarkedLine("${index + 1}.", step.text, recipe, onOpen) }
+            cookAction()
         }
     }
 

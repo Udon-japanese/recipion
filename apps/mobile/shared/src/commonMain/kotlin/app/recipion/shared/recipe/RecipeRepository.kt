@@ -2,6 +2,8 @@ package app.recipion.shared.recipe
 
 import app.recipion.shared.api.Loaded
 import app.recipion.shared.api.loadOrCached
+import app.recipion.shared.api.gen.RecipeCookPlan
+import app.recipion.shared.api.gen.RecipeCookStats
 import app.recipion.shared.api.gen.RecipeShoppingChoice
 import app.recipion.shared.api.gen.RecipeShoppingPlan
 import app.recipion.shared.config.recipeData
@@ -30,6 +32,18 @@ interface RecipeRemote {
 
     // POST /api/v1/recipes/shopping-plan
     suspend fun planShopping(ownerScope: OwnerScope.User, request: RecipeShoppingRequest): String
+
+    // POST /api/v1/recipes/cook-plan
+    suspend fun planCook(ownerScope: OwnerScope.User, request: RecipeCookRequest): String
+
+    // POST /api/v1/recipes/cooks（つくった回数が返る）
+    suspend fun recordCook(record: RecipeCookRecord): String
+
+    // POST /api/v1/recipes/cooks/cancel（同じ）
+    suspend fun cancelCook(recipePublicId: String, sourceId: String): String
+
+    // GET /api/v1/recipes/cooks/stats
+    suspend fun fetchCookStats(ownerScope: OwnerScope.User, publicId: String): String
 
     // POST /api/v1/ingredients/dictionary（在庫で管理しない食材にする）
     suspend fun markUnmanaged(ownerScope: OwnerScope.User, ingredientName: String)
@@ -148,6 +162,19 @@ class RecipeRepository(database: LocalDatabase, private val remote: RecipeRemote
     // 材料を在庫と比べて、買い物メモに入れるものを決める。今の在庫で決めるので、控えない。
     internal suspend fun planShopping(ownerScope: OwnerScope.User, request: RecipeShoppingRequest): RecipeShoppingPlan =
         decodeRecipeShoppingPlan(remote.planShopping(ownerScope, request))
+
+    // 「つくった！」で、在庫から引くものを決める。
+    internal suspend fun planCook(ownerScope: OwnerScope.User, request: RecipeCookRequest): RecipeCookPlan =
+        decodeRecipeCookPlan(remote.planCook(ownerScope, request))
+
+    // 同じ印で送り直しても、記録は1回だけ。
+    internal suspend fun recordCook(record: RecipeCookRecord): RecipeCookStats? = decodeRecipeCookStats(remote.recordCook(record))
+
+    internal suspend fun cancelCook(recipePublicId: String, sourceId: String): RecipeCookStats? =
+        decodeRecipeCookStats(remote.cancelCook(recipePublicId, sourceId))
+
+    internal suspend fun cookStats(ownerScope: OwnerScope.User, publicId: String): RecipeCookStats? =
+        decodeRecipeCookStats(remote.fetchCookStats(ownerScope, publicId))
 
     internal suspend fun markUnmanaged(ownerScope: OwnerScope.User, ingredientName: String) = remote.markUnmanaged(ownerScope, ingredientName)
 

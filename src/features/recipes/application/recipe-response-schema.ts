@@ -1,10 +1,14 @@
 import * as v from "valibot";
 import { dishPlacementSchema } from "#/features/dish-art/domain/dish-cover";
+import { inventoryListItemSchema } from "#/features/inventory/application/inventory-list-item-schema";
+import { inventoryUnitCodeSchema } from "#/features/inventory/domain/inventory-unit";
 import {
 	duplicateModes,
 	shoppingAmountModes,
 } from "../domain/plan-shopping-from-recipe";
+import type { RecipeCookStats } from "../domain/recipe-cook-log";
 import { recipeEditorDocumentSchema } from "../domain/validate-recipe-editor-document";
+import type { RecipeCookPlan } from "./plan-recipe-cook";
 import type { RecipeShoppingPlan } from "./plan-recipe-shopping";
 import type { RecipeDetail, RecipeSummary } from "./recipe-repository";
 
@@ -103,3 +107,51 @@ export const recipeShoppingPlanSchema = v.object({
 	problem: v.nullable(v.string()),
 	rows: v.array(recipeShoppingPlanRowSchema),
 }) satisfies v.GenericSchema<RecipeShoppingPlan>;
+
+export const recipeCookDeductionSchema = v.object({
+	inventoryItemId: v.string(),
+	stockUnitCode: inventoryUnitCodeSchema,
+	stockUnitLabel: v.string(),
+	quantity: v.number(),
+	amountText: v.string(),
+	note: v.nullable(v.string()),
+});
+
+export const recipeCookRowSchema = v.object({
+	id: v.string(),
+	name: v.string(),
+	deduction: recipeCookDeductionSchema,
+});
+
+export const recipeCookOptionSchema = v.object({
+	label: v.string(),
+	deduction: recipeCookDeductionSchema,
+});
+
+export const recipeCookChoiceSchema = v.object({
+	id: v.string(),
+	name: v.string(),
+	text: v.string(),
+	options: v.array(recipeCookOptionSchema),
+});
+
+export const recipeCookSkippedSchema = v.object({
+	label: v.string(),
+	names: v.array(v.string()),
+});
+
+// POST /recipes/cook-plan の応答。
+export const recipeCookPlanSchema = v.object({
+	problem: v.nullable(v.string()),
+	yieldText: v.string(),
+	batches: v.number(),
+	rows: v.array(recipeCookRowSchema),
+	choices: v.array(recipeCookChoiceSchema),
+	skipped: v.array(recipeCookSkippedSchema),
+	stockItems: v.array(inventoryListItemSchema),
+}) satisfies v.GenericSchema<RecipeCookPlan>;
+
+export const recipeCookStatsSchema = v.object({
+	count: v.number(),
+	lastCookedAt: v.nullable(v.string()),
+}) satisfies v.GenericSchema<RecipeCookStats>;

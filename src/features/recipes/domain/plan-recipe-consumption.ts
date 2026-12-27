@@ -283,3 +283,24 @@ export function planRecipeConsumption(
 		return row("no-stock");
 	});
 }
+
+// 選ぶ行（choose）を、本人が選んだ引く先から引く行にする。
+export function chooseAlternative(
+	row: RecipeConsumptionRow,
+	alternative: RecipeConsumptionAlternative,
+): RecipeConsumptionRow {
+	return {
+		...row,
+		status: alternative.isOwn ? "partial" : "consume",
+		target: {
+			inventoryItemId: alternative.inventoryItemId,
+			name: alternative.name,
+			stockUnitCode: alternative.stockUnitCode,
+			stockUnitLabel: alternative.stockUnitLabel,
+		},
+		deduct: alternative.deduct,
+		required: alternative.isOwn ? alternative.required : alternative.deduct,
+		viaStandIn: !alternative.isOwn,
+		alternatives: [],
+	};
+}

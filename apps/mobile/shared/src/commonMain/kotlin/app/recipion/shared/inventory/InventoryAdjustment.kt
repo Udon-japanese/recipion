@@ -27,9 +27,42 @@ data class InventoryAdjustment(
     val operation: InventoryOperation,
     @EncodeDefault val stockQuantityPerInputUnit: Double = 1.0,
     @EncodeDefault val reason: String = "manual-adjustment",
+    // 「つくった！」で引くとき："recipe" と、その操作の印。
+    val sourceType: String? = null,
+    val sourceId: String? = null,
     // どの分（ロット）を増減するか。なければ、サーバーが決める。
     val allocations: List<LotAllocation>? = null,
 )
+
+// 「つくった！」で引く分。reason と sourceId で、あとからまとめて戻せる。
+internal fun recipeConsumption(
+    transactionId: String,
+    inventoryItemId: String,
+    quantity: Double,
+    unitCode: StockUnitCode,
+    sourceId: String,
+) = InventoryAdjustment(
+    transactionId = transactionId,
+    inventoryItemId = inventoryItemId,
+    inputQuantity = quantity,
+    inputUnitCode = unitCode,
+    operation = InventoryOperation.Decrease,
+    reason = "recipe-consumption",
+    sourceType = "recipe",
+    sourceId = sourceId,
+)
+
+// 「つくった！」で引いた量を直す（quantity は、直したあとの量。在庫の単位）。
+@Serializable
+data class ConsumptionCorrection(val transactionId: String, val sourceId: String, val inventoryItemId: String, val quantity: Double)
+
+// 「つくった！」で引いた分を戻す。inventoryItemIds がなければ、まだ戻していない全部。
+@Serializable
+data class ConsumptionUndo(val sourceId: String, val inventoryItemIds: List<String>? = null)
+
+// できあがりを、quantity 回分、在庫に入れる。
+@Serializable
+data class MadeRecipeStocking(val recipePublicId: String, val transactionId: String, val sourceId: String, val quantity: Double)
 
 @Serializable
 data class LotAllocation(val lotId: String, val quantity: Double)

@@ -11,7 +11,6 @@ import {
 	isOutOfStock,
 	type RecipeShoppingNote,
 } from "../domain/describe-recipe-shopping-row";
-import type { StandInMode } from "../domain/find-stand-ins";
 import {
 	findMissingIngredientLinks,
 	resolveIngredientLinks,
@@ -58,7 +57,6 @@ export type PlanRecipeShoppingInput = {
 	// 端末の買い物メモの、まだ買っていない項目（条件つきのメモの中は除く）。
 	memoItems: readonly RecipeShoppingMemoItem[];
 	usualAmounts: readonly UsualAmount[];
-	standInMode?: StandInMode;
 };
 
 // 入れる量と、同じものがあるときの扱いを、この組で選んだときの結果。
@@ -110,7 +108,6 @@ export async function planRecipeShopping({
 	dictionaryEntries,
 	memoItems,
 	usualAmounts,
-	standInMode,
 }: PlanRecipeShoppingInput): Promise<RecipeShoppingPlan> {
 	const ratio =
 		recipe.scalable === false
@@ -148,7 +145,6 @@ export async function planRecipeShopping({
 				stockItems,
 				memoItems: relatedMemoItems,
 				duplicateMode,
-				standInMode,
 				dictionary,
 				amountMode,
 				itemMemories,

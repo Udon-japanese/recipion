@@ -297,7 +297,18 @@ internal data class RecipeData(
     // 数の前に置く単位（大さじなど）。
     val leadingUnits: List<String>,
     val shopping: Shopping,
+    val cookMessages: CookMessages,
 ) {
+    // {…} は、使うときに差し込む。
+    @Serializable
+    data class CookMessages(
+        val invalidQuantity: String,
+        val notConvertible: String,
+        val overStock: String,
+        val corrected: String,
+        val unreturnedProduction: String,
+    )
+
     // limits は、買い物メモへの計画を頼むときに、サーバーに送れる数。
     @Serializable
     data class Shopping(

@@ -53,7 +53,7 @@ class InventoryRepositoryTest {
     private val changes = mutableListOf<InventoryItemChange>()
     private val deletedIds = mutableListOf<String>()
     private val registered = mutableListOf<InventoryRegistration>()
-    private val remote = object : InventoryRemote {
+    private val remote = object : UnusedInventoryRemote() {
         override suspend fun fetch(ownerScope: OwnerScope.User) = respond()
 
         override suspend fun adjust(adjustment: InventoryAdjustment): String {

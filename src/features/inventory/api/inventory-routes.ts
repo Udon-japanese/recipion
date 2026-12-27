@@ -45,10 +45,13 @@ import type { InventoryItemResolver } from "../application/inventory-item-resolv
 import {
 	changeInventoryTrackingModeResultSchema,
 	changeStockUnitResultSchema,
+	correctRecipeConsumptionResultSchema,
 	inventoryAdjustmentResultSchema,
 	inventoryListItemSchema,
 	renameInventoryItemResultSchema,
 	setInventoryItemCategoryResultSchema,
+	stockMadeRecipeResultSchema,
+	undoRecipeConsumptionResultSchema,
 	updateInventoryLotResultSchema,
 } from "../application/inventory-list-item-schema";
 import type { InventoryLotRepository } from "../application/inventory-lot-repository";
@@ -342,6 +345,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/made-recipes/stock",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"入れたあとの、できあがりの在庫（同じ取引 ID なら、1回だけ入れる）",
+							stockMadeRecipeResultSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 404, 409),
+					},
+				}),
 				validate("json", stockMadeRecipeInputSchema),
 				async (c) => {
 					const repository = await repositoryFor(c);
@@ -354,6 +366,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/recipe-consumptions/correct",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"直したあとの在庫（同じ取引 ID なら、1回だけ直す）",
+							correctRecipeConsumptionResultSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 404, 409),
+					},
+				}),
 				validate("json", correctRecipeConsumptionInputSchema),
 				async (c) => {
 					const repository = await repositoryFor(c);
@@ -366,6 +387,15 @@ export function createInventoryRoutes(
 			)
 			.post(
 				"/recipe-consumptions/undo",
+				describeRoute({
+					responses: {
+						200: jsonResponse(
+							"戻したあとの在庫（二重には戻さない）",
+							undoRecipeConsumptionResultSchema,
+						),
+						...errorResponses(...sessionErrorStatuses, 404, 409),
+					},
+				}),
 				validate("json", undoRecipeConsumptionInputSchema),
 				async (c) => {
 					const { sourceId, inventoryItemIds } = c.req.valid("json");

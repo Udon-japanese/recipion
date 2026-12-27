@@ -16,6 +16,7 @@ import {
 	formatQuantityInput,
 	initialQuantityInput,
 } from "#/features/quantity/domain/quantity-buttons";
+import { cookMessages } from "../domain/describe-recipe-consumption";
 import * as styles from "./recipe-consume-correction.css";
 
 type RecipeConsumeCorrectionProps = {
@@ -58,9 +59,7 @@ export function RecipeConsumeCorrection({
 		const parsed = parseQuantityInput(quantity);
 
 		if (parsed === null || !(parsed > 0)) {
-			setError(
-				"量を確かめてください（例：2、0.5、1/2）。使わなかったときは「使わなかった」を押してください",
-			);
+			setError(cookMessages.invalidQuantity);
 
 			return;
 		}
@@ -76,7 +75,9 @@ export function RecipeConsumeCorrection({
 
 		if (inStock === null) {
 			setError(
-				`${unit}から${stock.stockUnitLabel}に直せませんでした。${stock.stockUnitLabel}で打ってください`,
+				cookMessages.notConvertible
+					.replace("{unit}", unit)
+					.replaceAll("{stockUnit}", stock.stockUnitLabel),
 			);
 
 			return;
@@ -84,7 +85,14 @@ export function RecipeConsumeCorrection({
 
 		if (inStock > max + epsilon) {
 			setError(
-				`在庫は${formatStockAmountWithUnit(max, stock.stockUnitCode, stock.stockUnitLabel)}までです`,
+				cookMessages.overStock.replace(
+					"{amount}",
+					formatStockAmountWithUnit(
+						max,
+						stock.stockUnitCode,
+						stock.stockUnitLabel,
+					),
+				),
 			);
 
 			return;

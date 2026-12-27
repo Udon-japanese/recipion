@@ -9,14 +9,19 @@ import app.recipion.shared.attestation.sendCodeRequestHash
 import app.recipion.shared.auth.authErrorMessage
 import app.recipion.shared.inventory.ChangeStockUnit
 import app.recipion.shared.inventory.ChangeTrackingMode
+import app.recipion.shared.inventory.ConsumptionCorrection
+import app.recipion.shared.inventory.ConsumptionUndo
 import app.recipion.shared.inventory.InventoryAdjustment
 import app.recipion.shared.inventory.InventoryItemChange
 import app.recipion.shared.inventory.InventoryRegistration
 import app.recipion.shared.inventory.InventoryRemote
 import app.recipion.shared.inventory.InventoryPurchaseSender
+import app.recipion.shared.inventory.MadeRecipeStocking
 import app.recipion.shared.inventory.RenameInventoryItem
 import app.recipion.shared.inventory.SetInventoryItemCategory
 import app.recipion.shared.inventory.UpdateInventoryLot
+import app.recipion.shared.recipe.RecipeCookRecord
+import app.recipion.shared.recipe.RecipeCookRequest
 import app.recipion.shared.recipe.RecipeRemote
 import app.recipion.shared.recipe.RecipeShoppingRequest
 import app.recipion.shared.shopping.OwnerScope
@@ -239,6 +244,14 @@ class RecipionApi(
                 }
             }.bodyAsText()
 
+        override suspend fun correctConsumption(correction: ConsumptionCorrection): String = post("recipe-consumptions/correct", correction)
+
+        override suspend fun undoConsumption(undo: ConsumptionUndo): String = post("recipe-consumptions/undo", undo)
+
+        override suspend fun stockMadeRecipe(stocking: MadeRecipeStocking) {
+            post("made-recipes/stock", stocking)
+        }
+
         override suspend fun register(ownerScope: OwnerScope.User, registration: InventoryRegistration) {
             send(INVENTORY_ITEMS_PATH) { path ->
                 client.post(path) {
@@ -263,6 +276,17 @@ class RecipionApi(
         override suspend fun planShopping(ownerScope: OwnerScope.User, request: RecipeShoppingRequest): String =
             post("$RECIPES_PATH/shopping-plan", ownerScope, json.encodeToJsonElement(request))
 
+        override suspend fun planCook(ownerScope: OwnerScope.User, request: RecipeCookRequest): String =
+            post("$RECIPES_PATH/cook-plan", ownerScope, json.encodeToJsonElement(request))
+
+        override suspend fun recordCook(record: RecipeCookRecord): String = post("$RECIPES_PATH/cooks", json.encodeToJsonElement(record))
+
+        override suspend fun cancelCook(recipePublicId: String, sourceId: String): String =
+            post("$RECIPES_PATH/cooks/cancel", json.encodeToJsonElement(mapOf("recipePublicId" to recipePublicId, "sourceId" to sourceId)))
+
+        override suspend fun fetchCookStats(ownerScope: OwnerScope.User, publicId: String): String =
+            get("$RECIPES_PATH/cooks/stats", ownerScope, "publicId" to publicId)
+
         override suspend fun markUnmanaged(ownerScope: OwnerScope.User, ingredientName: String) {
             val command = mapOf("kind" to "mark-unmanaged-by-name", "name" to ingredientName)
 
@@ -270,10 +294,13 @@ class RecipionApi(
         }
 
         private suspend fun post(path: String, ownerScope: OwnerScope.User, body: JsonElement): String =
+            post(path, withExpectedUserId(body, ownerScope))
+
+        private suspend fun post(path: String, body: JsonElement): String =
             send(path) {
                 client.post(it) {
                     withToken()
-                    jsonBody(withExpectedUserId(body, ownerScope))
+                    jsonBody(body)
                 }
             }.bodyAsText()
 

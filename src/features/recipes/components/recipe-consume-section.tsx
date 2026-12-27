@@ -11,7 +11,6 @@ import type {
 } from "#/features/inventory/application/inventory-adjustment-repository";
 import type { InventoryPurchaseOwnerScope } from "#/features/inventory/application/inventory-purchase-outbox";
 import type { InventoryListItem } from "#/features/inventory/application/inventory-query-repository";
-import { describePurchaseUnit } from "#/features/inventory/domain/inventory-lot";
 import { lotRoundingItem } from "#/features/inventory/infrastructure/lot-rounding-storage";
 import {
 	formatStockAmount,
@@ -25,39 +24,24 @@ import {
 	type RecipeConsumptionUndoTarget,
 	startRecipeConsumption,
 } from "../application/consume-recipe-ingredients";
-import {
-	describeLinkedSectionProblems,
-	loadLinkedShoppingSections,
-} from "../application/load-linked-shopping-sections";
+import { planRecipeCook } from "../application/plan-recipe-cook";
 import type { RecipeDetail } from "../application/recipe-repository";
 import {
-	findMissingIngredientLinks,
-	resolveIngredientLinks,
-} from "../domain/link-ingredient-needs";
-import {
-	collectMadeRecipeStock,
-	type MadeRecipeUse,
-	madeRecipeNeedIdPrefix,
-	planMadeRecipeConsumption,
-} from "../domain/made-recipe-stock";
-import { mergeRecipeNeeds } from "../domain/merge-recipe-needs";
-import {
-	planRecipeConsumption,
-	type RecipeConsumptionAlternative,
-	type RecipeConsumptionRow,
+	cookMessages,
+	describeAlternative,
+	describeChoice,
+	describeDeducted,
+	skippedLabels,
+} from "../domain/describe-recipe-consumption";
+import { resolveIngredientLinks } from "../domain/link-ingredient-needs";
+import type {
+	RecipeConsumptionAlternative,
+	RecipeConsumptionRow,
 } from "../domain/plan-recipe-consumption";
-import {
-	flattenRecipeIngredients,
-	type RecipeShoppingNeed,
-	withRangeUpperBound,
-} from "../domain/plan-shopping-from-recipe";
+import { flattenRecipeIngredients } from "../domain/plan-shopping-from-recipe";
 import type { RecipeEditorIngredientNode } from "../domain/recipe-editor-document";
 import type { RecipeLinkView } from "../domain/recipe-links";
-import { scaleRecipeNeed } from "../domain/scale-recipe-need";
-import {
-	type SkippedReason,
-	summarizeConsumptionRows,
-} from "../domain/summarize-consumption-rows";
+import { summarizeConsumptionRows } from "../domain/summarize-consumption-rows";
 import { standInModeItem } from "../infrastructure/stand-in-mode-storage";
 import { RecipeConsumeCorrection } from "./recipe-consume-correction";
 import { RecipeMadeOptions } from "./recipe-made-options";
@@ -142,73 +126,6 @@ function itemIdsOf(
 
 const noLinkViews: readonly RecipeLinkView[] = [];
 
-const skippedLabels: Record<SkippedReason, string> = {
-	"no-stock": "在庫にないため、引いていません",
-	unmeasurable:
-		"量が決まっていない（または換算できない）ため、減らしていません",
-	"presence-only": "「ある」で管理しているため、減らしていません",
-	unmanaged: "管理しない材料のため、減らしていません",
-};
-
-// ロットの換算で量った内訳（例：1個＝110gを2個（切り上げ））。換算を使っていなければ null。
-function describeLotPortions(row: RecipeConsumptionRow): string | null {
-	const portions = row.lotPortions ?? [];
-
-	if (portions.length === 0) {
-		return null;
-	}
-
-	const unit = row.target?.stockUnitLabel ?? "";
-	const code = row.target?.stockUnitCode ?? "count";
-
-	return portions
-		.map(
-			(portion) =>
-				`${describePurchaseUnit(portion.purchaseUnit)}を${formatStockAmountWithUnit(portion.quantity, code, unit)}${portion.isRoundedUp ? "（切り上げ）" : ""}`,
-		)
-		.join("、");
-}
-
-// 引いた行を、材料（左）と数量（右）、補足（あれば）に分ける。
-function describeDeducted(row: RecipeConsumptionRow): {
-	amount: string;
-	note: string | null;
-} {
-	const unit = row.target?.stockUnitLabel ?? "";
-	const code = row.target?.stockUnitCode ?? "count";
-
-	if (row.need.id.startsWith(madeRecipeNeedIdPrefix)) {
-		return {
-			amount: `${formatStockAmount(row.deduct ?? 0, "count")}${unit}`,
-			note: "在庫のできあがりから（材料は引いていません）",
-		};
-	}
-
-	const amount = formatStockAmountWithUnit(row.deduct ?? 0, code, unit);
-	const lotNote = describeLotPortions(row);
-
-	if (row.status === "partial") {
-		return {
-			amount,
-			note: [
-				`在庫が足りず、ある分だけ（必要な量は${formatStockAmountWithUnit(row.required ?? 0, code, unit)}）`,
-				lotNote,
-			]
-				.filter((note) => note !== null)
-				.join("。"),
-		};
-	}
-
-	const notes = [
-		lotNote,
-		row.viaStandIn && row.target ? `${row.target.name}から` : null,
-		// 範囲の分量（60~70g）は、多い方で引く（買い物の比べ方とそろえる）。
-		row.need.range ? `${row.need.amountText}の多い方で引いています` : null,
-	].filter((note) => note !== null);
-
-	return { amount, note: notes.length > 0 ? notes.join("。") : null };
-}
-
 // 「作った」を押すと、在庫から使った分を、すぐに引く。範囲の分量（60~70g）は、多い方で引く。あとから「元に戻す」で、引く前に戻せる。
 export function RecipeConsumeSection({
 	recipePublicId,
@@ -244,62 +161,9 @@ export function RecipeConsumeSection({
 			resolveIngredientLinks(flattenRecipeIngredients(ingredients), linkViews),
 		[ingredients, linkViews],
 	);
-	// リンク先が見つからない材料（引く材料から外れる）。外したことを、結果のシートで知らせる。
-	const missingLinkNames = useMemo(
-		() =>
-			findMissingIngredientLinks(
-				flattenRecipeIngredients(ingredients),
-				linkViews,
-			),
-		[ingredients, linkViews],
-	);
 
 	if (!ownerScope || ownerScope === "guest" || resolvedNeeds.length === 0) {
 		return null;
-	}
-
-	// 引く材料と、在庫のできあがり（作り置き）から使う分（リンク先のレシピ）。
-	async function loadNeeds(stockItems: readonly InventoryListItem[]): Promise<{
-		needs: RecipeShoppingNeed[];
-		madeUses: MadeRecipeUse[];
-		linkProblem: string | null;
-	}> {
-		const own = resolvedNeeds
-			.filter((need) => !need.linkedRecipe)
-			.map((need) => scaleRecipeNeed(need, ratio));
-
-		if (!loadLinkedRecipe || !resolvedNeeds.some((need) => need.linkedRecipe)) {
-			return {
-				needs: mergeRecipeNeeds(own.map(withRangeUpperBound), dictionary),
-				madeUses: [],
-				linkProblem: describeLinkedSectionProblems({
-					failedNames: [],
-					missingNames: missingLinkNames,
-				}),
-			};
-		}
-
-		const linked = await loadLinkedShoppingSections(
-			resolvedNeeds,
-			loadLinkedRecipe,
-			useMadeStock ? collectMadeRecipeStock(stockItems) : new Map(),
-			ratio,
-		);
-
-		// 同じ食材の行は、1行にまとめる（引き算が1回になる）。
-		return {
-			needs: mergeRecipeNeeds(
-				[...own, ...linked.sections.flatMap((section) => section.needs)].map(
-					withRangeUpperBound,
-				),
-				dictionary,
-			),
-			madeUses: linked.madeUses,
-			linkProblem: describeLinkedSectionProblems({
-				failedNames: linked.failedNames,
-				missingNames: [...missingLinkNames, ...linked.missingNames],
-			}),
-		};
 	}
 
 	// できあがりを在庫に入れる（再送しても、二重には入らない）。入れられなければ false。
@@ -343,18 +207,17 @@ export function RecipeConsumeSection({
 
 		try {
 			const stockItems = await loadInventoryItems();
-			const { needs, madeUses, linkProblem } = await loadNeeds(stockItems);
-			// 在庫のできあがり（作り置き）を先に引く。その分の材料は、needs に含まれない。
-			const rows = [
-				...planMadeRecipeConsumption(madeUses, stockItems),
-				...planRecipeConsumption(
-					needs,
-					stockItems,
-					standInMode,
-					dictionary,
-					lotRounding,
-				),
-			];
+			const { rows, linkProblem } = await planRecipeCook({
+				ingredients,
+				linkViews,
+				loadRecipe: loadLinkedRecipe,
+				stockItems,
+				usesMadeStock: useMadeStock,
+				ratio,
+				dictionary,
+				standInMode,
+				lotRounding,
+			});
 			const operation = startRecipeConsumption(recipePublicId, rows);
 			const results = await consume(operation);
 			const productionId = crypto.randomUUID();
@@ -703,7 +566,15 @@ export function RecipeConsumeSection({
 								</p>
 								{outcome.unreturnedProduction > 0 ? (
 									<Note tone="warn">
-										{`${madeRecipe?.name ?? "できあがり"}は、すでに使っていたため、${formatStockAmount(outcome.unreturnedProduction, "count")}回分は、在庫から減らせませんでした。`}
+										{cookMessages.unreturnedProduction
+											.replace("{name}", madeRecipe?.name ?? "できあがり")
+											.replace(
+												"{batches}",
+												formatStockAmount(
+													outcome.unreturnedProduction,
+													"count",
+												),
+											)}
 									</Note>
 								) : null}
 							</>
@@ -756,10 +627,7 @@ export function RecipeConsumeSection({
 										{summary.hasAlternatives.map((row) => (
 											<li className={styles.row} key={row.need.id}>
 												<span className={styles.status}>
-													{`${row.need.name}：まだ引いていません（${row.alternatives
-														.filter((alternative) => !alternative.isOwn)
-														.map((alternative) => alternative.name)
-														.join("、")}の在庫で足ります）`}
+													{`${row.need.name}：${describeChoice(row)}`}
 												</span>
 												{row.alternatives.map((alternative) => (
 													<Button
@@ -771,7 +639,7 @@ export function RecipeConsumeSection({
 															void handleUseAlternative(row, alternative)
 														}
 													>
-														{`${alternative.name}${alternative.isOwn ? "のある分だけ" : ""}を引く（${formatStockAmountWithUnit(alternative.deduct, alternative.stockUnitCode, alternative.stockUnitLabel)}）`}
+														{describeAlternative(alternative)}
 													</Button>
 												))}
 											</li>
@@ -793,7 +661,14 @@ export function RecipeConsumeSection({
 											);
 											const correctionNote =
 												correction && row.target
-													? `${formatStockAmountWithUnit(correction.from, row.target.stockUnitCode, row.target.stockUnitLabel)}から直しました`
+													? cookMessages.corrected.replace(
+															"{amount}",
+															formatStockAmountWithUnit(
+																correction.from,
+																row.target.stockUnitCode,
+																row.target.stockUnitLabel,
+															),
+														)
 													: null;
 											const notes = correction ? correctionNote : note;
 											const hasAction =
