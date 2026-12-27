@@ -4,6 +4,7 @@ import type {
 	ShoppingConversionMemoryRecord,
 	ShoppingStoreDefault,
 } from "#/local-db/database";
+import shoppingData from "../../../../shared-data/shopping.json";
 import {
 	maxShoppingBranchConditionLength,
 	maxShoppingBranchLabelLength,
@@ -24,7 +25,7 @@ export const shoppingRecordLimits = {
 	maxConversionMemories: 2000,
 	maxItemMemories: 2000,
 	maxIdLength: 100,
-	maxNameLength: 100,
+	maxNameLength: shoppingData.maxNameLength,
 	maxConversionMemoryKeyLength: 300,
 } as const;
 

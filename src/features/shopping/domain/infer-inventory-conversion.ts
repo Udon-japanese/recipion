@@ -2,10 +2,8 @@ import {
 	convertToStockQuantity,
 	toMeasuredStockUnit,
 } from "#/features/ingredients/domain/convert-to-stock-quantity";
-import {
-	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
-} from "#/features/ingredients/domain/ingredient-catalog";
+import { getDefaultStockUnitLabel } from "#/features/ingredients/domain/default-stock-unit-label";
+import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingredient-catalog";
 import { toInputUnitCode } from "#/features/ingredients/domain/input-unit-code";
 import type {
 	ShoppingItem,

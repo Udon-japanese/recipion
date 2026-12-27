@@ -1,5 +1,7 @@
 package app.recipion.shared.shopping
 
+import app.recipion.shared.config.shoppingData
+
 // サーバーの側（/api/v1/shopping/sync）。
 interface ShoppingSyncRemote {
     // 結果は、送った順。
@@ -9,9 +11,6 @@ interface ShoppingSyncRemote {
 }
 
 data class SyncShoppingMemoResult(val pushedCount: Int, val pulledCount: Int)
-
-// 送り続けても印が減らない（書き続けている）ときに、止める回数。
-private const val MAX_PUSH_ROUNDS = 20
 
 private suspend fun pullAll(
     ownerScope: OwnerScope.User,
@@ -61,8 +60,9 @@ suspend fun syncShoppingMemo(
 
     var pushedCount = 0
 
-    for (round in 0 until MAX_PUSH_ROUNDS) {
-        val pending = local.readPending(ownerScope, ShoppingSyncLimits.MAX_PUSH_RECORDS)
+    // 送り続けても印が減らない（書き続けている）ときは、決めた回数で止める。
+    for (round in 0 until shoppingData.sync.maxPushRounds) {
+        val pending = local.readPending(ownerScope, shoppingData.sync.maxPushRecords)
 
         if (pending.records.isEmpty()) break
 
@@ -73,7 +73,7 @@ suspend fun syncShoppingMemo(
         local.acknowledge(ownerScope, pending.entries, results)
         pushedCount += pending.records.size
 
-        if (pending.records.size < ShoppingSyncLimits.MAX_PUSH_RECORDS) break
+        if (pending.records.size < shoppingData.sync.maxPushRecords) break
     }
 
     pulledCount += pullAll(ownerScope, cursor, remote) { page ->

@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import shoppingData from "../../../../shared-data/shopping.json";
 import {
 	shoppingBranchSchema,
 	shoppingConversionMemorySchema,
@@ -33,7 +34,7 @@ export type ShoppingSyncOutboxEntry = {
 
 export const shoppingSyncLimits = {
 	// 1回に送る行の数。
-	maxPushRecords: 100,
+	maxPushRecords: shoppingData.sync.maxPushRecords,
 	// 1回に受け取る行の数。
 	pullPageSize: 500,
 } as const;

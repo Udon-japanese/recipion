@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import { itemCategoryIdSchema } from "#/features/item-category/domain/item-category";
+import quantityData from "../../../../shared-data/quantity.json";
 import { inventoryTrackingModeSchema } from "../domain/inventory-tracking-mode";
 import { inventoryUnitCodeSchema } from "../domain/inventory-unit";
 import { inventoryLotInputSchema } from "./inventory-lot-input";
@@ -8,7 +9,7 @@ import type { RecordInventoryPurchaseInput } from "./record-inventory-purchase";
 const positiveQuantitySchema = v.pipe(
 	v.number(),
 	v.finite("数量には有限の数値を指定してください"),
-	v.gtValue(0, "数量は0より大きい数にしてください"),
+	v.gtValue(0, quantityData.errorMessages.notPositive),
 );
 
 const requiredTextSchema = v.pipe(

@@ -11,6 +11,8 @@ import {
 	findMeasureUnit,
 	largerMeasureFactor,
 } from "#/features/quantity/domain/measure-units";
+import quantityData from "../../../../shared-data/quantity.json";
+import shoppingData from "../../../../shared-data/shopping.json";
 import { inferInventoryConversion } from "./infer-inventory-conversion";
 import type { ShoppingBranchRole } from "./shopping-branch";
 
@@ -75,13 +77,13 @@ export const createShoppingItemInputSchema = v.object({
 	name: v.pipe(
 		v.string(),
 		v.trim(),
-		v.minLength(1, "商品名を入力してください"),
+		v.minLength(1, shoppingData.errorMessages.nameRequired),
 	),
 	quantity: v.optional(
 		v.pipe(
-			v.number("数量を確認してください（例：2、1/2）"),
+			v.number(quantityData.errorMessages.unreadable),
 			v.finite("数量には有限の数値を指定してください"),
-			v.gtValue(0, "数量は0より大きい数にしてください"),
+			v.gtValue(0, quantityData.errorMessages.notPositive),
 		),
 	),
 	unitLabel: v.optional(v.nullable(v.pipe(v.string(), v.trim()))),
@@ -101,12 +103,12 @@ export const updateShoppingItemInputSchema = v.object({
 	name: v.pipe(
 		v.string(),
 		v.trim(),
-		v.minLength(1, "商品名を入力してください"),
+		v.minLength(1, shoppingData.errorMessages.nameRequired),
 	),
 	quantity: v.pipe(
-		v.number("数量を確認してください（例：2、1/2）"),
+		v.number(quantityData.errorMessages.unreadable),
 		v.finite("数量には有限の数値を指定してください"),
-		v.gtValue(0, "数量は0より大きい数にしてください"),
+		v.gtValue(0, quantityData.errorMessages.notPositive),
 	),
 	inventoryConversion: v.optional(v.nullable(inventoryConversionSchema)),
 	unitLabel: v.nullable(v.pipe(v.string(), v.trim())),

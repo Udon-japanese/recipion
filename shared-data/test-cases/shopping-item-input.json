@@ -1,0 +1,131 @@
+{
+	"normalizeName": [
+		{ "name": "  卵  ", "expected": "卵" },
+		{ "name": "ホットケーキ   ミックス", "expected": "ほっとけーき みっくす" },
+		{ "name": "ホットケーキ　ミックス", "expected": "ほっとけーき みっくす" },
+		{ "name": "ＭＩＸ２００ｇ", "expected": "mix200g" },
+		{ "name": "Pancake MIX", "expected": "pancake mix" },
+		{ "name": "ベーコン", "expected": "べーこん" },
+		{ "name": "べーコン", "expected": "べーこん" },
+		{ "name": "ｶﾞｽﾊﾟﾁｮ", "expected": "がすぱちょ" },
+		{ "name": "ヴィネガー", "expected": "ゔぃねがー" },
+		{ "name": "ケチャップ", "expected": "けちゃっぷ" }
+	],
+	"inferCategory": [
+		{ "name": "玉ねぎ", "expected": "produce" },
+		{ "name": "  タマゴ  ", "expected": "eggs" },
+		{ "name": "牛乳", "expected": "dairy" },
+		{ "name": "キッチンペーパー", "expected": "household" },
+		{ "name": "きっちんぺーぱー", "expected": "household" },
+		{ "name": "謎の商品", "expected": null },
+		{ "name": "　 ", "expected": null }
+	],
+	"sortByCategory": [
+		{
+			"title": "標準の売り場順に並べる",
+			"direction": "forward",
+			"items": [
+				{ "name": "卵", "categoryId": "eggs", "sortOrder": 0 },
+				{ "name": "玉ねぎ", "categoryId": "produce", "sortOrder": 1 },
+				{ "name": "牛乳", "categoryId": "dairy", "sortOrder": 2 }
+			],
+			"expected": ["玉ねぎ", "牛乳", "卵"]
+		},
+		{
+			"title": "同じカテゴリの中では、今の順番を保つ",
+			"direction": "forward",
+			"items": [
+				{ "name": "トマト", "categoryId": "produce", "sortOrder": 1 },
+				{ "name": "玉ねぎ", "categoryId": "produce", "sortOrder": 0 }
+			],
+			"expected": ["玉ねぎ", "トマト"]
+		},
+		{
+			"title": "カテゴリのないものは、最後",
+			"direction": "forward",
+			"items": [
+				{ "name": "謎の商品", "categoryId": null, "sortOrder": 0 },
+				{ "name": "卵", "categoryId": "eggs", "sortOrder": 1 }
+			],
+			"expected": ["卵", "謎の商品"]
+		},
+		{
+			"title": "逆回り",
+			"direction": "reverse",
+			"items": [
+				{ "name": "玉ねぎ", "categoryId": "produce", "sortOrder": 0 },
+				{ "name": "牛乳", "categoryId": "dairy", "sortOrder": 1 },
+				{ "name": "卵", "categoryId": "eggs", "sortOrder": 2 }
+			],
+			"expected": ["卵", "牛乳", "玉ねぎ"]
+		}
+	],
+	"unitChips": [
+		{
+			"title": "名前も記憶もなければ、固定の単位",
+			"itemName": "",
+			"itemMemories": [],
+			"conversionMemories": [],
+			"expected": ["個", "本", "パック", "袋", "g"]
+		},
+		{
+			"title": "カタログの単位を先に並べ、足りない分を固定の単位で埋める",
+			"itemName": "牛乳",
+			"itemMemories": [],
+			"conversionMemories": [],
+			"expected": ["本", "ml", "個", "パック", "袋"]
+		},
+		{
+			"title": "カタログの重さのある数え方と、在庫の単位も並べる",
+			"itemName": "鶏もも肉",
+			"itemMemories": [],
+			"conversionMemories": [],
+			"expected": ["パック", "枚", "g", "個", "本"]
+		},
+		{
+			"title": "その食材で使った単位を、いちばん先に（前回 → 換算の記憶の新しい順）",
+			"itemName": "謎の食材",
+			"itemMemories": [{ "name": "謎の食材", "unitLabel": "袋", "usedAt": 1 }],
+			"conversionMemories": [
+				{ "name": "謎の食材", "unitLabel": "缶", "usedAt": 1 },
+				{ "name": "謎の食材", "unitLabel": "箱", "usedAt": 2 }
+			],
+			"expected": ["袋", "箱", "缶", "個", "本"]
+		},
+		{
+			"title": "前回 L で買った牛乳は、L のチップ（ml と同じチップを、重ねない）",
+			"itemName": "牛乳",
+			"itemMemories": [{ "name": "牛乳", "unitLabel": "L", "usedAt": 1 }],
+			"conversionMemories": [],
+			"expected": ["L", "本", "個", "パック", "袋"]
+		},
+		{
+			"title": "cc は、ml のチップにする",
+			"itemName": "謎の食材",
+			"itemMemories": [{ "name": "謎の食材", "unitLabel": "cc", "usedAt": 1 }],
+			"conversionMemories": [],
+			"expected": ["ml", "個", "本", "パック", "袋"]
+		},
+		{
+			"title": "ほかの食材も含めて、使った食材の多い単位を、固定の単位の前に",
+			"itemName": "謎の食材",
+			"itemMemories": [
+				{ "name": "にら", "unitLabel": "束", "usedAt": 1 },
+				{ "name": "ほうれん草", "unitLabel": "束", "usedAt": 2 },
+				{ "name": "ツナ", "unitLabel": "缶", "usedAt": 3 }
+			],
+			"conversionMemories": [],
+			"expected": ["束", "缶", "個", "本", "パック"]
+		},
+		{
+			"title": "同じ数なら、新しく使った単位を先に",
+			"itemName": "",
+			"itemMemories": [
+				{ "name": "にら", "unitLabel": "束", "usedAt": 1 },
+				{ "name": "ツナ", "unitLabel": "缶", "usedAt": 2 }
+			],
+			"conversionMemories": [],
+			"expected": ["缶", "束", "個", "本", "パック"]
+		}
+	]
+}

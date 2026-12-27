@@ -1,7 +1,5 @@
-import {
-	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
-} from "#/features/ingredients/domain/ingredient-catalog";
+import { getDefaultStockUnitLabel } from "#/features/ingredients/domain/default-stock-unit-label";
+import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingredient-catalog";
 import type { StockUnit } from "#/features/inventory/domain/inventory-unit";
 import {
 	formatAmountForUnit,

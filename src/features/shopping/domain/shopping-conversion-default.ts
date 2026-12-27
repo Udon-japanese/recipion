@@ -1,7 +1,5 @@
-import {
-	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
-} from "#/features/ingredients/domain/ingredient-catalog";
+import { getDefaultStockUnitLabel } from "#/features/ingredients/domain/default-stock-unit-label";
+import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingredient-catalog";
 import { toInputUnitCode } from "#/features/ingredients/domain/input-unit-code";
 import { normalizeIngredientName } from "#/features/ingredients/domain/normalize-ingredient-name";
 import { formatAmountForUnit } from "#/features/quantity/domain/format-quantity";

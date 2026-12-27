@@ -16,10 +16,8 @@ import { Client } from "pg";
 import { prepareRecipeForStorage } from "../src/features/recipes/application/prepare-recipe-for-storage.ts";
 import { createRecipeEditorDocument } from "../src/features/recipes/domain/recipe-editor-document.ts";
 import { createDrizzleRecipeRepository } from "../src/features/recipes/infrastructure/drizzle-recipe-repository.ts";
-import {
-	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
-} from "../src/features/ingredients/domain/ingredient-catalog.ts";
+import { getDefaultStockUnitLabel } from "../src/features/ingredients/domain/default-stock-unit-label.ts";
+import { findIngredientCatalogEntry } from "../src/features/ingredients/domain/ingredient-catalog.ts";
 import { registerInventoryItem } from "../src/features/inventory/application/register-inventory-item.ts";
 import { createDrizzleInventoryRepository } from "../src/features/inventory/infrastructure/drizzle-inventory-repository.ts";
 import * as schema from "../src/db/schema.ts";

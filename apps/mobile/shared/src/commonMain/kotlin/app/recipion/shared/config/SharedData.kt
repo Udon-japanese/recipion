@@ -1,5 +1,6 @@
 package app.recipion.shared.config
 
+import app.recipion.shared.shopping.StockUnitCode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -14,3 +15,45 @@ internal data class AuthData(
 )
 
 internal val authData: AuthData = Json.decodeFromString(AUTH_JSON)
+
+@Serializable
+internal data class QuantityData(
+    val measures: Measures,
+    val largerMeasureFactor: Int,
+    val vulgarFractions: Map<String, String>,
+    val fractionDenominators: List<Int>,
+    val defaultStockUnitLabels: Map<StockUnitCode, String>,
+    val errorMessages: ErrorMessages,
+) {
+    @Serializable
+    data class Measures(val weight: Measure, val volume: Measure)
+
+    // larger は、base の largerMeasureFactor 倍の単位。aliases は、その単位として読む書き方（小文字）。
+    @Serializable
+    data class Measure(val base: String, val larger: String, val baseAliases: List<String>, val largerAliases: List<String>)
+
+    @Serializable
+    data class ErrorMessages(val unreadable: String, val notPositive: String)
+}
+
+internal val quantityData: QuantityData = Json.decodeFromString(QUANTITY_JSON)
+
+@Serializable
+internal data class ShoppingData(
+    // 名前と単位の文字数の上限。
+    val maxNameLength: Int,
+    val sync: Sync,
+    val unitChips: UnitChips,
+    val errorMessages: ErrorMessages,
+) {
+    @Serializable
+    data class Sync(val maxPushRecords: Int, val maxPushRounds: Int, val maxUnackedChangeIds: Int)
+
+    @Serializable
+    data class UnitChips(val max: Int, val fallbackUnits: List<String>)
+
+    @Serializable
+    data class ErrorMessages(val nameRequired: String)
+}
+
+internal val shoppingData: ShoppingData = Json.decodeFromString(SHOPPING_JSON)

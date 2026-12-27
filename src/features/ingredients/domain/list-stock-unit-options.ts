@@ -1,7 +1,5 @@
-import {
-	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
-} from "./ingredient-catalog";
+import { getDefaultStockUnitLabel } from "./default-stock-unit-label";
+import { findIngredientCatalogEntry } from "./ingredient-catalog";
 
 // マスタにない食材の、在庫の単位に選べる数え方（よく使う順）。
 const commonCountLabels = [

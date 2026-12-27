@@ -2,6 +2,7 @@ package app.recipion.android
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -22,13 +25,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.recipion.shared.quantity.formatAmountForUnit
 import app.recipion.shared.shopping.ShoppingItem
 import app.recipion.shared.shopping.ShoppingItemStatus
 import app.recipion.shared.shopping.ShoppingMemoViewModel
@@ -49,6 +58,7 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("買い物メモ", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            SortMenu(enabled = state.canSort, onSort = viewModel::sortByCategory)
             account()
         }
 
@@ -56,7 +66,12 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
 
         LazyColumn(modifier = Modifier.weight(1f)) {
             items(state.items, key = { it.id }) { item ->
-                ShoppingItemRow(item, onToggle = { viewModel.toggle(item.id) }, onDelete = { viewModel.delete(item.id) })
+                ShoppingItemRow(
+                    item,
+                    onToggle = { viewModel.toggle(item.id) },
+                    onEdit = { viewModel.startEdit(item.id) },
+                    onDelete = { viewModel.delete(item.id) },
+                )
                 HorizontalDivider()
             }
         }
@@ -69,22 +84,34 @@ fun ShoppingScreen(viewModel: ShoppingMemoViewModel, account: @Composable () -> 
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = state.draftName,
-                onValueChange = viewModel::updateDraft,
-                label = { Text("買うもの") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { viewModel.add() }),
-                modifier = Modifier.weight(1f),
-            )
-            Button(onClick = viewModel::add, enabled = state.canAdd) { Text("足す") }
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // 名前を打ち始めたら、数量・単位・カテゴリの欄を開く。
+            if (state.canAdd) {
+                ShoppingItemDetailFields(state.addForm, onChange = viewModel::changeAddDraft)
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = state.addForm.draft.name,
+                    onValueChange = viewModel::renameAddDraft,
+                    label = { Text("買うもの") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { viewModel.add() }),
+                    modifier = Modifier.weight(1f),
+                )
+                Button(onClick = viewModel::add, enabled = state.canAdd) { Text("足す") }
+            }
         }
+    }
+
+    state.edit?.let { edit ->
+        ShoppingItemEditSheet(
+            edit,
+            onChange = viewModel::changeEditDraft,
+            onSave = viewModel::saveEdit,
+            onDismiss = viewModel::cancelEdit,
+        )
     }
 
     state.guestAdoptionItemCount?.let { count ->
@@ -118,7 +145,27 @@ private fun SyncStatus(pendingCount: Int, syncFailed: Boolean) {
 }
 
 @Composable
-private fun ShoppingItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: () -> Unit) {
+private fun SortMenu(enabled: Boolean, onSort: (reversed: Boolean) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        TextButton(onClick = { expanded = true }, enabled = enabled) { Text("並べ替え") }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            listOf("売り場順" to false, "逆回り" to true).forEach { (label, reversed) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        expanded = false
+                        onSort(reversed)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShoppingItemRow(item: ShoppingItem, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val checked = item.status == ShoppingItemStatus.Checked
 
     Row(
@@ -126,11 +173,37 @@ private fun ShoppingItemRow(item: ShoppingItem, onToggle: () -> Unit, onDelete: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = { onToggle() })
-        Text(
-            item.name,
-            modifier = Modifier.weight(1f),
-            textDecoration = if (checked) TextDecoration.LineThrough else null,
-        )
-        TextButton(onClick = onDelete) { Text("消す") }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(item.name, textDecoration = if (checked) TextDecoration.LineThrough else null)
+            Text(
+                formatAmountForUnit(item.quantity, item.unitLabel),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ItemMenu(itemName = item.name, onEdit = onEdit, onDelete = onDelete)
+    }
+}
+
+@Composable
+private fun ItemMenu(itemName: String, onEdit: () -> Unit, onDelete: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        TextButton(
+            onClick = { expanded = true },
+            modifier = Modifier.semantics { contentDescription = "${itemName}のその他" },
+        ) { Text("︙") }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            listOf("編集" to onEdit, "削除" to onDelete).forEach { (label, action) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        expanded = false
+                        action()
+                    },
+                )
+            }
+        }
     }
 }

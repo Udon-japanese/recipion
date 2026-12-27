@@ -4,6 +4,7 @@ import { CornerSheet } from "#/components/corner-sheet/corner-sheet";
 import { Icon } from "#/components/icon/icon";
 import { formatQuantity } from "#/features/quantity/domain/format-quantity";
 import { parseQuantityInput } from "#/features/quantity/domain/parse-quantity-input";
+import shoppingData from "../../../../shared-data/shopping.json";
 import { describeAmountDraftError } from "../domain/amount-draft";
 import type {
 	ShoppingItem,
@@ -217,7 +218,7 @@ export function ShoppingItemEditSheet({
 				{isNameMissing ? (
 					<p className={styles.error} role="alert">
 						<Icon name="alert-triangle" size={20} />
-						商品名を入力してください
+						{shoppingData.errorMessages.nameRequired}
 					</p>
 				) : null}
 

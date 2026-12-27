@@ -1,8 +1,7 @@
 import * as v from "valibot";
-
+import { getDefaultStockUnitLabel } from "#/features/ingredients/domain/default-stock-unit-label";
 import {
 	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
 	type IngredientCatalogEntry,
 } from "#/features/ingredients/domain/ingredient-catalog";
 import {

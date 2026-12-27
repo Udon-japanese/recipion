@@ -1,9 +1,10 @@
 import * as v from "valibot";
+import quantityData from "../../../../shared-data/quantity.json";
 
 const quantitySchema = v.pipe(
 	v.number(),
 	v.finite("数量には有限の数値を指定してください"),
-	v.gtValue(0, "数量は0より大きい数にしてください"),
+	v.gtValue(0, quantityData.errorMessages.notPositive),
 );
 
 const unitCodeSchema = v.pipe(

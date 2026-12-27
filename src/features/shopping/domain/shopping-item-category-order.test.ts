@@ -1,66 +1,30 @@
 import { describe, expect, it } from "vitest";
+import { isItemCategoryId } from "#/features/item-category/domain/item-category";
+import { sortByCategory } from "../../../../shared-data/test-cases/shopping-item-input.json";
 import { createShoppingItem } from "./shopping-item";
 import { sortShoppingItemsByCategory } from "./shopping-item-category-order";
 
+// アプリ（Kotlin）も、同じデータで確かめる。
 describe("sortShoppingItemsByCategory", () => {
-	it("標準的な売り場順に並べる", () => {
-		const items = [
-			createShoppingItem(
-				{ name: "卵", categoryId: "eggs" },
-				new Date("2026-09-21T10:00:00.000Z"),
-				0,
+	it.each(sortByCategory)("$title", ({ direction, items, expected }) => {
+		const sorted = sortShoppingItemsByCategory(
+			items.map(({ name, categoryId, sortOrder }) =>
+				createShoppingItem(
+					{
+						name,
+						categoryId:
+							categoryId && isItemCategoryId(categoryId) ? categoryId : null,
+					},
+					new Date("2026-09-21T10:00:00.000Z"),
+					sortOrder,
+				),
 			),
-			createShoppingItem(
-				{ name: "玉ねぎ", categoryId: "produce" },
-				new Date("2026-09-21T10:01:00.000Z"),
-				1,
-			),
-			createShoppingItem(
-				{ name: "牛乳", categoryId: "dairy" },
-				new Date("2026-09-21T10:02:00.000Z"),
-				2,
-			),
-		];
-
-		const sortedItems = sortShoppingItemsByCategory(items, {
-			now: new Date("2026-09-21T11:00:00.000Z"),
-		});
-
-		expect(sortedItems.map((item) => item.name)).toEqual([
-			"玉ねぎ",
-			"牛乳",
-			"卵",
-		]);
-		expect(sortedItems.map((item) => item.sortOrder)).toEqual([0, 1, 2]);
-	});
-
-	it("同じカテゴリ内では現在の手動順序を維持する", () => {
-		const items = [
-			createShoppingItem(
-				{ name: "トマト", categoryId: "produce" },
-				new Date(),
-				1,
-			),
-			createShoppingItem(
-				{ name: "玉ねぎ", categoryId: "produce" },
-				new Date(),
-				0,
-			),
-		];
-
-		expect(sortShoppingItemsByCategory(items).map((item) => item.name)).toEqual(
-			["玉ねぎ", "トマト"],
+			{ direction: direction === "reverse" ? "reverse" : "forward" },
 		);
-	});
 
-	it("カテゴリ未設定の商品を最後にする", () => {
-		const items = [
-			createShoppingItem({ name: "謎の商品" }, new Date(), 0),
-			createShoppingItem({ name: "卵", categoryId: "eggs" }, new Date(), 1),
-		];
-
-		expect(sortShoppingItemsByCategory(items).map((item) => item.name)).toEqual(
-			["卵", "謎の商品"],
+		expect(sorted.map((item) => item.name)).toEqual(expected);
+		expect(sorted.map((item) => item.sortOrder)).toEqual(
+			expected.map((_, index) => index),
 		);
 	});
 
@@ -79,28 +43,5 @@ describe("sortShoppingItemsByCategory", () => {
 				categoryOrder: ["eggs", "produce"],
 			}).map((item) => item.name),
 		).toEqual(["卵", "玉ねぎ"]);
-	});
-
-	it("売り場順を逆回りにできる", () => {
-		const items = [
-			createShoppingItem(
-				{ name: "玉ねぎ", categoryId: "produce" },
-				new Date(),
-				0,
-			),
-			createShoppingItem({ name: "牛乳", categoryId: "dairy" }, new Date(), 1),
-			createShoppingItem({ name: "卵", categoryId: "eggs" }, new Date(), 2),
-		];
-
-		const sortedItems = sortShoppingItemsByCategory(items, {
-			direction: "reverse",
-		});
-
-		expect(sortedItems.map((item) => item.name)).toEqual([
-			"卵",
-			"牛乳",
-			"玉ねぎ",
-		]);
-		expect(sortedItems.map((item) => item.sortOrder)).toEqual([0, 1, 2]);
 	});
 });

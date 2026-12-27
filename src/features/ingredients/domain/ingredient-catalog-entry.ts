@@ -1,4 +1,5 @@
 import type { InventoryTrackingMode } from "#/features/inventory/domain/inventory-tracking-mode";
+import { getDefaultStockUnitLabel } from "./default-stock-unit-label";
 import type {
 	IngredientCatalogEntry,
 	IngredientPurchasePreset,
@@ -67,8 +68,6 @@ export function presetsFor(
 	specs: readonly PurchasePresetSpec[],
 	trackingMode: InventoryTrackingMode = "estimated",
 ): IngredientPurchasePreset[] {
-	const stockUnitLabels = { count: "個", g: "g", ml: "ml" } as const;
-
 	return specs.map((spec) => ({
 		label: spec.label,
 		quantity: spec.quantity,
@@ -76,7 +75,7 @@ export function presetsFor(
 		inventoryConversion: {
 			inputUnitCode: toInputUnitCode(spec.unit),
 			stockUnitCode,
-			stockUnitLabel: stockUnitLabels[stockUnitCode],
+			stockUnitLabel: getDefaultStockUnitLabel(stockUnitCode),
 			stockQuantityPerInputUnit: spec.per,
 			trackingMode,
 		},

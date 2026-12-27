@@ -1,12 +1,13 @@
 import * as v from "valibot";
 import { UserFacingError } from "#/errors/user-facing-error";
+import quantityData from "../../../../shared-data/quantity.json";
 import type { InventoryAdjustmentCommand } from "./inventory-adjustment-repository";
 import { inventoryLotInputSchema } from "./inventory-lot-input";
 
 const positiveQuantitySchema = v.pipe(
 	v.number(),
 	v.finite("数量には有限の数値を指定してください"),
-	v.gtValue(0, "数量は0より大きい数にしてください"),
+	v.gtValue(0, quantityData.errorMessages.notPositive),
 );
 
 const requiredTextSchema = v.pipe(

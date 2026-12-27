@@ -2,9 +2,9 @@ import { type SubmitEvent, useEffect, useMemo, useState } from "react";
 import * as v from "valibot";
 import { useButtonAction } from "#/components/button/use-button-action";
 import { describeError } from "#/errors/user-facing-error";
+import { getDefaultStockUnitLabel } from "#/features/ingredients/domain/default-stock-unit-label";
 import {
 	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
 	type IngredientPurchasePreset,
 } from "#/features/ingredients/domain/ingredient-catalog";
 import {

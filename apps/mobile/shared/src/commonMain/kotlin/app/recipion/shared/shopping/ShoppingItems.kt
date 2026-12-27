@@ -1,13 +1,12 @@
 package app.recipion.shared.shopping
 
+import app.recipion.shared.itemcategory.inferItemCategory
+import app.recipion.shared.itemcategory.itemCategories
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-
-// 項目の名前の上限（Web の shoppingRecordLimits.maxNameLength）。
-const val MAX_SHOPPING_ITEM_NAME_LENGTH = 100
 
 // Web の Date#toISOString と同じく、ミリ秒までの UTC の時刻。
 @OptIn(ExperimentalTime::class)
@@ -20,20 +19,16 @@ fun randomRecordId(): String = Uuid.random().toString()
 fun visibleShoppingItems(items: List<ShoppingItem>): List<ShoppingItem> =
     items.filter { it.status != ShoppingItemStatus.Purchased && it.branchId == null }.sortedBy { it.sortOrder }
 
-// 名前だけの項目を作る（数量 1、単位・店・カテゴリなし）。名前が空か長すぎれば null。
+// 入力から、一覧の最後に足す項目を作る。errorMessage() が null の入力だけに使う。
 fun createShoppingItem(
-    name: String,
-    existing: List<ShoppingItem>,
+    draft: ShoppingItemDraft,
+    memo: ShoppingMemoData,
     now: String = isoTimestampNow(),
     createId: () -> String = ::randomRecordId,
-): ShoppingItem? {
-    val trimmed = name.trim()
-
-    if (trimmed.isEmpty() || trimmed.length > MAX_SHOPPING_ITEM_NAME_LENGTH) return null
-
-    return ShoppingItem(
+): ShoppingItem {
+    val empty = ShoppingItem(
         id = createId(),
-        name = trimmed,
+        name = "",
         quantity = 1.0,
         unitLabel = null,
         inventoryConversion = null,
@@ -43,10 +38,12 @@ fun createShoppingItem(
         branchId = null,
         branchSide = null,
         status = ShoppingItemStatus.Pending,
-        sortOrder = existing.maxOfOrNull { it.sortOrder + 1 } ?: 0.0,
+        sortOrder = memo.items.maxOfOrNull { it.sortOrder + 1 } ?: 0.0,
         createdAt = now,
         updatedAt = now,
     )
+
+    return draft.applyTo(empty, memo, now)
 }
 
 fun toggleShoppingItem(item: ShoppingItem, now: String = isoTimestampNow()): ShoppingItem =
@@ -55,3 +52,25 @@ fun toggleShoppingItem(item: ShoppingItem, now: String = isoTimestampNow()): Sho
         ShoppingItemStatus.Pending -> item.copy(status = ShoppingItemStatus.Checked, updatedAt = now)
         ShoppingItemStatus.Checked -> item.copy(status = ShoppingItemStatus.Pending, updatedAt = now)
     }
+
+// カテゴリを決めていない項目を、名前からの推定で埋める（自分で「なし」にしたものは、変えない）。変えた項目だけを返す。
+fun categorizeUnassignedItems(items: List<ShoppingItem>, now: String = isoTimestampNow()): List<ShoppingItem> =
+    items.filter { it.categoryAssignment == null }.mapNotNull { item ->
+        if (item.categoryId != null) {
+            item.copy(categoryAssignment = CategoryAssignment.Manual, updatedAt = now)
+        } else {
+            inferItemCategory(item.name)?.let {
+                item.copy(categoryId = it, categoryAssignment = CategoryAssignment.Automatic, updatedAt = now)
+            }
+        }
+    }
+
+// 売り場順（reversed は逆回り）に並べ直す。同じカテゴリの中は、今の順番のまま。順番の変わった項目だけを返す。
+fun sortItemsByCategory(items: List<ShoppingItem>, reversed: Boolean, now: String = isoTimestampNow()): List<ShoppingItem> {
+    val ranks = itemCategories.withIndex().associate { (index, category) -> category.id to index }
+    val sorted = items.sortedWith(compareBy({ ranks[it.categoryId] ?: ranks.size }, { it.sortOrder }))
+
+    return (if (reversed) sorted.reversed() else sorted).mapIndexedNotNull { index, item ->
+        if (item.sortOrder == index.toDouble()) null else item.copy(sortOrder = index.toDouble(), updatedAt = now)
+    }
+}

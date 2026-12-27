@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { toggleUnit } from "../../../../shared-data/test-cases/quantity.json";
 import {
 	largerMeasureUnit,
 	toBaseMeasureAmount,
@@ -6,24 +7,25 @@ import {
 	withLargerMeasureUnits,
 } from "./measure-units";
 
-describe("toggleMeasureUnit・largerMeasureUnit（対になる単位）", () => {
+describe("toggleMeasureUnit（押したときの、次の単位）", () => {
+	// アプリ（Kotlin）も、同じデータで確かめる。
+	it.each(toggleUnit)("$unit → $expected", ({ unit, expected }) => {
+		expect(toggleMeasureUnit(unit)).toBe(expected);
+	});
+});
+
+describe("largerMeasureUnit（表示で、大きい量に使う単位）", () => {
 	it.each([
-		// 単位, 押したときの次, 表示で大きい量に使う単位
-		["g", "kg", "kg"],
-		["kg", "g", undefined],
-		["KG", "g", undefined],
-		["ml", "L", "L"],
-		["mL", "L", "L"],
-		["L", "ml", undefined],
-		["l", "ml", undefined],
-		// cc は ml と同じ量。押すと L、表示も L
-		["cc", "L", "L"],
-		// ほかの単位は、対がない
-		["個", null, undefined],
-		["", null, undefined],
-	])("%s", (unit, toggled, larger) => {
-		expect(toggleMeasureUnit(unit)).toBe(toggled);
-		expect(largerMeasureUnit(unit)).toBe(larger);
+		["g", "kg"],
+		["mL", "L"],
+		// cc は ml と同じ量
+		["cc", "L"],
+		["kg", undefined],
+		["l", undefined],
+		["個", undefined],
+		["", undefined],
+	])("%s → %s", (unit, expected) => {
+		expect(largerMeasureUnit(unit)).toBe(expected);
 	});
 });
 

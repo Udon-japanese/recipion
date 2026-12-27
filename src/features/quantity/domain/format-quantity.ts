@@ -1,6 +1,9 @@
-import { largerMeasureFactor, largerMeasureUnit } from "./measure-units";
-
-const fractionDenominators = [2, 3, 4, 8] as const;
+import quantityData from "../../../../shared-data/quantity.json";
+import {
+	findMeasureUnit,
+	largerMeasureFactor,
+	largerMeasureUnit,
+} from "./measure-units";
 
 const groupedFormatter = new Intl.NumberFormat("ja-JP", {
 	maximumFractionDigits: 6,
@@ -37,7 +40,7 @@ export function formatQuantity(
 		return decimalFormatter.format(whole);
 	}
 
-	for (const denominator of fractionDenominators) {
+	for (const denominator of quantityData.fractionDenominators) {
 		const numerator = Math.round(fractionPart * denominator);
 
 		if (
@@ -55,20 +58,15 @@ export function formatQuantity(
 	return decimalFormatter.format(value);
 }
 
-// 小数で表す単位（重さ・体積）。分数にはしない（1/2kg ではなく 0.5kg）。
-const decimalUnits = new Set(["g", "kg", "ml", "l", "cc"]);
-
 /**
- * 買うときの数量を、単位に合わせて表す。個・本・玉などは分数（1/3本）、g・kg・ml・l は小数。
+ * 買うときの数量を、単位に合わせて表す。個・本・玉などは分数（1/3本）、重さ・体積は小数（1/2kg ではなく 0.5kg）。
  */
 export function formatQuantityForUnit(
 	value: number,
 	unitLabel: string | null,
 ): string {
 	return formatQuantity(value, {
-		allowFractions:
-			unitLabel === null ||
-			!decimalUnits.has(unitLabel.toLocaleLowerCase("ja-JP")),
+		allowFractions: findMeasureUnit(unitLabel) === null,
 	});
 }
 

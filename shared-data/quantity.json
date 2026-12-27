@@ -1,0 +1,31 @@
+{
+	"measures": {
+		"weight": {
+			"base": "g",
+			"larger": "kg",
+			"baseAliases": ["g"],
+			"largerAliases": ["kg"]
+		},
+		"volume": {
+			"base": "ml",
+			"larger": "L",
+			"baseAliases": ["ml", "cc"],
+			"largerAliases": ["l"]
+		}
+	},
+	"largerMeasureFactor": 1000,
+	"vulgarFractions": {
+		"½": "1/2",
+		"⅓": "1/3",
+		"⅔": "2/3",
+		"¼": "1/4",
+		"¾": "3/4",
+		"⅛": "1/8"
+	},
+	"fractionDenominators": [2, 3, 4, 8],
+	"defaultStockUnitLabels": { "count": "個", "g": "g", "ml": "ml" },
+	"errorMessages": {
+		"unreadable": "数量を確認してください（例：2、1/2）",
+		"notPositive": "数量は0より大きい数にしてください"
+	}
+}

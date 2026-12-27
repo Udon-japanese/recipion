@@ -2,6 +2,7 @@ package app.recipion.shared.shopping
 
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
+import app.recipion.shared.config.shoppingData
 import app.recipion.shared.localdb.LocalDatabase
 import app.recipion.shared.localdb.ShoppingOutboxRow
 import app.recipion.shared.localdb.ShoppingRecordRow
@@ -65,8 +66,13 @@ class ShoppingMemoStore(
     suspend fun read(ownerScope: OwnerScope): ShoppingMemoData =
         shoppingMemoDataOf(dao.records(ownerScope.key).map { it.decode() })
 
-    suspend fun put(ownerScope: OwnerScope, records: List<ShoppingRecordData>) {
+    suspend fun put(ownerScope: OwnerScope, records: List<ShoppingRecordData>) = update(ownerScope) { records }
+
+    // いまの中身を読み、change が返した行（変えた行だけ）を書く。読んでから書くまでに、同期などの変更は入らない。
+    suspend fun update(ownerScope: OwnerScope, change: (ShoppingMemoData) -> List<ShoppingRecordData>) {
         write {
+            val records = change(read(ownerScope))
+
             dao.putRecords(records.map { it.toRow(ownerScope) })
             track(ownerScope, records.map { it.kind to it.recordId })
         }
@@ -150,7 +156,7 @@ class ShoppingMemoStore(
                         unackedChangeIds = Json.encodeToString(
                             changeIdsSerializer,
                             ((version?.let { unackedOf(it) } ?: emptyList()) + entry.changeId)
-                                .takeLast(ShoppingSyncLimits.MAX_UNACKED_CHANGE_IDS),
+                                .takeLast(shoppingData.sync.maxUnackedChangeIds),
                         ),
                     )
                 },

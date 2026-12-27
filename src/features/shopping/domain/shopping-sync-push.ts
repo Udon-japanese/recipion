@@ -1,4 +1,5 @@
 import * as v from "valibot";
+import shoppingData from "../../../../shared-data/shopping.json";
 import { maxShoppingBranchCount } from "./shopping-branch";
 import { shoppingRecordLimits } from "./shopping-record-schemas";
 import { maxShoppingStoreCount } from "./shopping-store";
@@ -59,7 +60,7 @@ export const shoppingSyncPageSchema = v.object({
 	hasMore: v.boolean(),
 });
 
-export const maxUnackedChangeIds = 5;
+export const { maxUnackedChangeIds } = shoppingData.sync;
 
 // 送られた1行を、サーバーの行に当てるか。
 // - duplicate：同じ変更の再送（返事を受け取れずに送り直した）。もう当ててあるので、二重に当てない。

@@ -42,11 +42,6 @@ val ShoppingRecordData.kind: ShoppingRecordKind
         is ShoppingItemMemory -> ShoppingRecordKind.ItemMemory
     }
 
-object ShoppingSyncLimits {
-    const val MAX_PUSH_RECORDS = 100
-    const val MAX_UNACKED_CHANGE_IDS = 5
-}
-
 internal val shoppingJson = Json { ignoreUnknownKeys = true }
 
 private fun serializerOf(kind: ShoppingRecordKind): KSerializer<out ShoppingRecordData> =

@@ -1,11 +1,10 @@
-import {
-	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
-} from "#/features/ingredients/domain/ingredient-catalog";
+import { getDefaultStockUnitLabel } from "#/features/ingredients/domain/default-stock-unit-label";
+import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingredient-catalog";
 import {
 	findMeasureUnit,
 	measureUnitLabel,
 } from "#/features/quantity/domain/measure-units";
+import shoppingData from "../../../../shared-data/shopping.json";
 import {
 	type ShoppingConversionDefaults,
 	toConversionDefaultKey,
@@ -13,10 +12,10 @@ import {
 import type { ShoppingItemMemories } from "./shopping-item-memory";
 
 // 買い物メモの追加・編集の、単位のチップ（その人がよく使う単位を、食材ごとに）。
-export const maxShoppingUnitChips = 5;
+export const maxShoppingUnitChips = shoppingData.unitChips.max;
 
 // 記憶もカタログもないときに、足りない分を埋める単位。
-const fallbackUnits = ["個", "本", "パック", "袋", "g"] as const;
+const { fallbackUnits } = shoppingData.unitChips;
 
 /**
  * 単位を見分けるキー。重さ・体積は、大きさによらず1つ（g と kg は同じチップ。cc は ml と同じ）。

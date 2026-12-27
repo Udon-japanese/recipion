@@ -2,10 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { pageTitle } from "#/config/app";
 import { IngredientDictionaryScope } from "#/features/ingredients/components/ingredient-dictionary-context";
-import {
-	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
-} from "#/features/ingredients/domain/ingredient-catalog";
+import { getDefaultStockUnitLabel } from "#/features/ingredients/domain/default-stock-unit-label";
+import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingredient-catalog";
 import { useIngredientDictionaryWithActions } from "#/features/ingredients/hooks/use-ingredient-dictionary";
 import {
 	type InventoryPurchaseOwnerScope,

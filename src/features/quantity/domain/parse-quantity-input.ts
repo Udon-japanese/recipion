@@ -1,22 +1,19 @@
+import quantityData from "../../../../shared-data/quantity.json";
+
 // 数量の入力（「1/2」「1と1/2」「1 1/2」「1½」「0.5」「½」）を、数値にする。読めなければ null。
 // 全角の数字・スラッシュは、NFKC で、半角に直してから読む。
 // 「½」などの1文字の分数。「1½」（＝1 1/2）を正しく読むため、NFKC の前に、「 1/2」へ直す
 // （NFKC だけだと、「1½」は「11/2」になってしまう）。
-const vulgarFractions: Record<string, string> = {
-	"½": " 1/2",
-	"⅓": " 1/3",
-	"⅔": " 2/3",
-	"¼": " 1/4",
-	"¾": " 3/4",
-	"⅛": " 1/8",
-};
+const vulgarFractions = new Map(Object.entries(quantityData.vulgarFractions));
 
 export function parseQuantityInput(text: string): number | null {
-	const normalized = text
-		.replace(
-			/[½⅓⅔¼¾⅛]/gu,
-			(character) => vulgarFractions[character] ?? character,
-		)
+	const normalized = [...text]
+		.map((character) => {
+			const fraction = vulgarFractions.get(character);
+
+			return fraction ? ` ${fraction}` : character;
+		})
+		.join("")
 		.normalize("NFKC")
 		// NFKC は、「½」を「1⁄2」（分数のスラッシュ）にするため、通常のスラッシュに直す。
 		.replace(/⁄/gu, "/")

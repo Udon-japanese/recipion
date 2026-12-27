@@ -10,10 +10,8 @@ import { ButtonLink } from "#/components/button/button-link";
 import { Tag } from "#/components/tag/tag";
 import { pageTitle } from "#/config/app";
 import type { Avatar } from "#/features/avatar/domain/avatar";
-import {
-	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
-} from "#/features/ingredients/domain/ingredient-catalog";
+import { getDefaultStockUnitLabel } from "#/features/ingredients/domain/default-stock-unit-label";
+import { findIngredientCatalogEntry } from "#/features/ingredients/domain/ingredient-catalog";
 import { useIngredientDictionaryWithActions } from "#/features/ingredients/hooks/use-ingredient-dictionary";
 import type { CorrectRecipeConsumptionCommand } from "#/features/inventory/application/inventory-adjustment-repository";
 import { userIdOfOwnerScope } from "#/features/inventory/application/inventory-purchase-outbox";

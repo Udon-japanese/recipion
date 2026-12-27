@@ -7,10 +7,8 @@ import { createIngredientRegistration } from "#/features/inventory/application/c
 import { inventoryUnitCodeSchema } from "#/features/inventory/domain/inventory-unit";
 import { inventoryItem } from "#/features/inventory/infrastructure/inventory.sql";
 import type { IngredientDictionaryRepository } from "../application/ingredient-dictionary-repository";
-import {
-	findIngredientCatalogEntry,
-	getDefaultStockUnitLabel,
-} from "../domain/ingredient-catalog";
+import { getDefaultStockUnitLabel } from "../domain/default-stock-unit-label";
+import { findIngredientCatalogEntry } from "../domain/ingredient-catalog";
 import type { IngredientDictionaryEntry } from "../domain/ingredient-dictionary";
 import {
 	formatIngredientName,

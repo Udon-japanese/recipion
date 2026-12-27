@@ -32,18 +32,6 @@ export type IngredientPurchasePreset = {
 	};
 };
 
-const defaultStockUnitLabels: Record<IngredientStockUnitCode, string> = {
-	count: "個",
-	g: "g",
-	ml: "ml",
-};
-
-export function getDefaultStockUnitLabel(
-	stockUnitCode: IngredientStockUnitCode,
-): string {
-	return defaultStockUnitLabels[stockUnitCode];
-}
-
 // 食材の期限の目安（食材のカタログの expiry）。値の意味は、ingredient-catalog-data/expiry.ts を参照。
 export type IngredientExpiryInfo = {
 	kind: "use-by" | "best-before" | "none";

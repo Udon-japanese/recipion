@@ -1,3 +1,4 @@
+import shoppingData from "../../../../shared-data/shopping.json";
 import type {
 	ShoppingPushRecord,
 	ShoppingPushResult,
@@ -66,7 +67,7 @@ export type SyncShoppingMemoResult = {
 };
 
 // 送り続けても印が減らない（書き続けている）ときに、止める回数。
-const maxPushRounds = 20;
+const { maxPushRounds } = shoppingData.sync;
 
 async function pullAll(
 	ownerScope: UserScope,

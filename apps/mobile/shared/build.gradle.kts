@@ -22,8 +22,10 @@ fun registerJsonConstants(taskName: String, sourceDir: Directory, constants: Map
 
         doLast {
             val body = files.entries.joinToString("\n") { (name, file) ->
-                val literal = JsonOutput.toJson(file.asFile.readText()).replace("$", "\\$")
-                "internal const val $name: String = $literal\n"
+                // JVM のクラスファイルの文字列の定数は 65,535 バイトまでなので、分けて書いてつなぐ。
+                val chunks = file.asFile.readText().chunked(15_000)
+                    .joinToString(",\n    ") { JsonOutput.toJson(it).replace("$", "\\$") }
+                "internal val $name: String get() = listOf(\n    $chunks,\n).joinToString(\"\")\n"
             }
             val target = outputDir.get().dir("app/recipion/shared/config").asFile
             target.mkdirs()
@@ -35,7 +37,13 @@ fun registerJsonConstants(taskName: String, sourceDir: Directory, constants: Map
 val generateSharedData = registerJsonConstants(
     "generateSharedDataJson",
     sharedDataDir,
-    mapOf("AUTH_JSON" to "auth.json"),
+    mapOf(
+        "AUTH_JSON" to "auth.json",
+        "INGREDIENT_CATALOG_JSON" to "generated/ingredient-catalog.json",
+        "ITEM_CATEGORY_JSON" to "generated/item-category.json",
+        "QUANTITY_JSON" to "quantity.json",
+        "SHOPPING_JSON" to "shopping.json",
+    ),
     "commonMain",
 )
 
@@ -45,7 +53,9 @@ val generateSharedTestData = registerJsonConstants(
     mapOf(
         "EMAIL_ADDRESS_CASES_JSON" to "test-cases/email-address.json",
         "OTP_DIGITS_CASES_JSON" to "test-cases/otp-digits.json",
+        "QUANTITY_CASES_JSON" to "test-cases/quantity.json",
         "SEND_CODE_REQUEST_HASH_CASES_JSON" to "test-cases/send-code-request-hash.json",
+        "SHOPPING_ITEM_INPUT_CASES_JSON" to "test-cases/shopping-item-input.json",
         "SHOPPING_MEMO_ADOPTION_CASES_JSON" to "test-cases/shopping-memo-adoption.json",
         "SHOPPING_SYNC_RECORDS_JSON" to "test-cases/shopping-sync-records.json",
     ),

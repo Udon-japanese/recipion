@@ -2,6 +2,8 @@ package app.recipion.shared.shopping
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.recipion.shared.itemcategory.preloadItemCategories
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,12 +11,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 data class ShoppingMemoUiState(
     val isLoading: Boolean = true,
     val items: List<ShoppingItem> = emptyList(),
-    val draftName: String = "",
+    // 足す欄の入力。
+    val addForm: ShoppingItemForm = ShoppingItemForm(),
+    // 直しているシート（開いていなければ null）。
+    val edit: ShoppingItemEdit? = null,
     // 送っていない変更の数（ゲストは 0）。
     val pendingCount: Int = 0,
     val syncFailed: Boolean = false,
@@ -22,12 +30,25 @@ data class ShoppingMemoUiState(
     val guestAdoptionItemCount: Int? = null,
     val errorMessage: String? = null,
 ) {
-    val canAdd: Boolean get() = draftName.isNotBlank()
+    val canAdd: Boolean get() = addForm.draft.name.isNotBlank()
+    val canSort: Boolean get() = items.size >= 2
 }
+
+data class ShoppingItemForm(
+    val draft: ShoppingItemDraft = ShoppingItemDraft(),
+    val unitChips: List<String> = emptyList(),
+)
+
+data class ShoppingItemEdit(
+    val itemId: String,
+    val form: ShoppingItemForm,
+    val errorMessage: String? = null,
+)
 
 // 変更をまとめて送るまで待つ時間。
 private const val SYNC_DEBOUNCE_MS = 1_000L
 
+@OptIn(ExperimentalTime::class)
 class ShoppingMemoViewModel(
     private val ownerScope: OwnerScope,
     private val syncer: ShoppingSyncer,
@@ -37,16 +58,21 @@ class ShoppingMemoViewModel(
 
     val state: StateFlow<ShoppingMemoUiState> = mutableState.asStateFlow()
 
-    private var allItems: List<ShoppingItem> = emptyList()
+    private var memo = ShoppingMemoData()
     private var debounceJob: Job? = null
     private var adoptionDismissed = false
 
     init {
         viewModelScope.launch {
-            store.watch(ownerScope).collect { memo ->
-                allItems = memo.items
-                mutableState.update { it.copy(isLoading = false, items = visibleShoppingItems(memo.items)) }
+            store.watch(ownerScope).collect { stored ->
+                memo = stored
+                mutableState.update { it.copy(isLoading = false, items = visibleShoppingItems(stored.items)) }
             }
+        }
+        // 開いたときに一度だけ、カテゴリのない項目を埋める。
+        viewModelScope.launch {
+            withContext(Dispatchers.Default) { preloadItemCategories() }
+            write { store.update(ownerScope) { categorizeUnassignedItems(it.items) } }
         }
 
         if (ownerScope is OwnerScope.User) {
@@ -64,27 +90,77 @@ class ShoppingMemoViewModel(
         }
     }
 
-    fun updateDraft(text: String) {
-        mutableState.update { it.copy(draftName = text, errorMessage = null) }
+    fun changeAddDraft(change: (ShoppingItemDraft) -> ShoppingItemDraft) {
+        mutableState.update { it.copy(addForm = formOf(change(it.addForm.draft)), errorMessage = null) }
     }
 
-    fun add() {
-        val item = createShoppingItem(state.value.draftName, allItems)
+    // 足す欄の名前を変える（前の買い方で、ほかの欄を埋める）。
+    fun renameAddDraft(name: String) = changeAddDraft { it.rename(name, memo.findItemMemory(name)) }
 
-        if (item == null) {
-            mutableState.update { it.copy(errorMessage = "名前は${MAX_SHOPPING_ITEM_NAME_LENGTH}文字までで入力してください") }
+    fun add() {
+        val draft = state.value.addForm.draft
+        val error = draft.errorMessage()
+
+        if (error != null) {
+            mutableState.update { it.copy(errorMessage = error) }
             return
         }
 
-        mutableState.update { it.copy(draftName = "") }
-        write { store.put(ownerScope, listOf(item)) }
+        mutableState.update { it.copy(addForm = ShoppingItemForm()) }
+        write { store.update(ownerScope) { withMemory(createShoppingItem(draft, it)) } }
+    }
+
+    fun startEdit(id: String) {
+        val item = memo.items.find { it.id == id } ?: return
+
+        mutableState.update { it.copy(edit = ShoppingItemEdit(id, formOf(draftOf(item)))) }
+    }
+
+    fun changeEditDraft(change: (ShoppingItemDraft) -> ShoppingItemDraft) {
+        mutableState.update { state ->
+            state.copy(edit = state.edit?.let { it.copy(form = formOf(change(it.form.draft)), errorMessage = null) })
+        }
+    }
+
+    fun cancelEdit() {
+        mutableState.update { it.copy(edit = null) }
+    }
+
+    fun saveEdit() {
+        val edit = state.value.edit ?: return
+        val draft = edit.form.draft
+        val error = draft.errorMessage()
+
+        mutableState.update { it.copy(edit = if (error == null) null else edit.copy(errorMessage = error)) }
+        if (error != null) return
+
+        write {
+            store.update(ownerScope) { current ->
+                // 直している間に、ほかの端末で消された項目は、戻さない。
+                current.items.find { it.id == edit.itemId }
+                    ?.let { withMemory(draft.applyTo(it, current, isoTimestampNow())) }
+                    ?: emptyList()
+            }
+        }
     }
 
     fun toggle(id: String) {
-        val item = allItems.find { it.id == id } ?: return
-
-        write { store.put(ownerScope, listOf(toggleShoppingItem(item))) }
+        write { store.update(ownerScope) { current -> current.items.filter { it.id == id }.map { toggleShoppingItem(it) } } }
     }
+
+    fun sortByCategory(reversed: Boolean) {
+        write {
+            store.update(ownerScope) { current ->
+                sortItemsByCategory(current.items.filter { it.branchId == null }, reversed)
+            }
+        }
+    }
+
+    private fun formOf(draft: ShoppingItemDraft) = ShoppingItemForm(draft, listShoppingUnitChips(draft.name, memo))
+
+    // 足した・直した項目を、その食材の前の買い方として覚える。
+    private fun withMemory(item: ShoppingItem): List<ShoppingRecordData> =
+        listOfNotNull(item, item.toMemory(usedAt = Clock.System.now().toEpochMilliseconds().toDouble()))
 
     fun delete(id: String) {
         write { store.delete(ownerScope, ShoppingRecordKind.Item, id) }

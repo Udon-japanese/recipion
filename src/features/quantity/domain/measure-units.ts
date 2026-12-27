@@ -1,9 +1,11 @@
 // 重さ・体積の、対になる単位（基本の単位と、その 1000 倍の単位）。
 // 表示の切り替え（1,000g 以上は kg）と、量の欄の切り替え（g ⇄ kg）で、同じ表を使う。
 
+import quantityData from "../../../../shared-data/quantity.json";
+
 export type MeasureKind = "weight" | "volume";
 
-export const largerMeasureFactor = 1000;
+export const { largerMeasureFactor } = quantityData;
 
 type Measure = {
 	// 基本の単位（在庫・保存の単位）。
@@ -15,20 +17,8 @@ type Measure = {
 	largerAliases: readonly string[];
 };
 
-const measures: Record<MeasureKind, Measure> = {
-	weight: {
-		base: "g",
-		larger: "kg",
-		baseAliases: ["g"],
-		largerAliases: ["kg"],
-	},
-	volume: {
-		base: "ml",
-		larger: "L",
-		baseAliases: ["ml", "cc"],
-		largerAliases: ["l"],
-	},
-};
+// 単位の表は、アプリ（Kotlin）と共通で shared-data/quantity.json に置く。
+const measures: Record<MeasureKind, Measure> = quantityData.measures;
 
 const measureKinds = Object.keys(measures) as MeasureKind[];
 
