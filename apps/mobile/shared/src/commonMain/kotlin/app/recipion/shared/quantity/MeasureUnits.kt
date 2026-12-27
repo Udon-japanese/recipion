@@ -25,6 +25,9 @@ internal fun findMeasureUnit(unit: String?): MeasureUnit? {
     }
 }
 
+// 1000 倍の単位を、基本の単位にする（kg → g、L → ml）。ほかの単位は、そのまま。
+internal fun toBaseMeasureUnit(unit: String): String = findMeasureUnit(unit)?.takeIf { it.isLarger }?.counterpart ?: unit
+
 // 重さ・体積の単位1つが、基本の単位（g・ml）でいくつか。大さじ・カップなど、料理の計量の単位も読む。ほかの単位は null。
 internal data class BaseMeasure(val kind: MeasureKind, val perUnit: Double)
 

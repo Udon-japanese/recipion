@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -103,11 +104,31 @@ private fun QuantityControls(panel: InventoryPanel, isReadOnly: Boolean, viewMod
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        panel.presets.forEach { preset ->
-            AssistChip(onClick = { viewModel.changePanelQuantity(preset.text) }, label = { Text(preset.label) })
+        panel.fixedPresets.forEach { preset ->
+            AssistChip(onClick = { viewModel.chooseFixedPreset(preset) }, label = { Text(preset.label) })
+        }
+        panel.rememberedPresets.forEach { preset ->
+            AssistChip(
+                onClick = { viewModel.changePanelQuantity(preset.text) },
+                label = { Text(preset.label) },
+                modifier = Modifier.semantics { contentDescription = "前に打った量：${preset.label}にする" },
+            )
         }
         panel.addAmounts.forEach { amount ->
             AssistChip(onClick = { viewModel.addToPanelQuantity(amount) }, label = { Text("+${formatQuantity(amount, allowFractions = false)}") })
+        }
+    }
+
+    if (panel.unitOptions.isNotEmpty()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("量の単位")
+            panel.unitOptions.forEach { option ->
+                FilterChip(
+                    selected = option == panel.baseUnitLabel,
+                    onClick = { viewModel.choosePanelUnit(option) },
+                    label = { Text(option) },
+                )
+            }
         }
     }
 
@@ -119,8 +140,12 @@ private fun QuantityControls(panel: InventoryPanel, isReadOnly: Boolean, viewMod
         ) { Text("使った") }
         OutlinedButton(
             onClick = { viewModel.adjust(InventoryOperation.Increase) },
-            enabled = canRun,
+            enabled = canRun && panel.isStockUnit,
             modifier = Modifier.weight(1f),
         ) { Text("買い足した") }
+    }
+
+    if (!panel.isStockUnit) {
+        Text("買い足すときは、${panel.item.stockUnitLabel}で打ってください。", style = MaterialTheme.typography.bodySmall)
     }
 }

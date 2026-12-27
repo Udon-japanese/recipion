@@ -1,9 +1,11 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import lotUnits from "../../../../shared-data/test-cases/lot-units.json";
 import type { InventoryLot, InventoryLotPurchaseUnit } from "./inventory-lot";
+import { inventoryUnitCodeSchema } from "./inventory-unit";
 import {
 	convertLotUnitAmount,
 	listLotAmountUnits,
-	lotQuantityInUnit,
 	lotsQuantityInUnit,
 	planLotUnitDecrease,
 	remainingLotsAfter,
@@ -289,94 +291,34 @@ describe("remainingLotsAfter", () => {
 	});
 });
 
-describe("listLotAmountUnits", () => {
-	it("ロットの換算から、在庫の単位のほかに打てる単位を、重ねずに返す", () => {
-		const perPack = { label: "パック", quantity: 5, quantityUnitLabel: "個" };
+// アプリ（Kotlin）と同じデータで確かめる。
+describe.each(lotUnits.cases)("ロットの換算の単位：$name", (testCase) => {
+	const { units, conversions, totals } = testCase;
+	const stock = {
+		...testCase.stock,
+		stockUnitCode: v.parse(
+			inventoryUnitCodeSchema,
+			testCase.stock.stockUnitCode,
+		),
+	};
+	// 同じ期限なら、入れた順（ID の順）に使う。
+	const lots = testCase.lots.map(({ quantity, purchaseUnit }, index) =>
+		lot(String(index), quantity, purchaseUnit),
+	);
 
-		expect(
-			listLotAmountUnits(
-				[
-					lot("a", 2, each110g),
-					lot("b", 1, each100g),
-					lot("c", 5, perPack),
-					lot("d", 3, null),
-					lot("empty", 0, {
-						label: "個",
-						quantity: 1,
-						quantityUnitLabel: "枚",
-					}),
-				],
-				countStock,
-			),
-		).toEqual(["g", "パック"]);
-	});
-});
-
-describe("convertLotUnitAmount", () => {
-	it("打った g を、ロットごとの換算で個にする（端数はぴったり）", () => {
-		expect(
-			convertLotUnitAmount(
-				[lot("early", 1, each100g, "2026-11-12"), lot("late", 3, each110g)],
-				{ quantity: 210, unitLabel: "g" },
-				countStock,
-			),
-		).toBe(2);
+	it("打てる単位", () => {
+		expect(listLotAmountUnits(lots, stock)).toEqual(units);
 	});
 
-	it("在庫より多い量も、そのまま返す", () => {
-		expect(
-			convertLotUnitAmount(
-				[lot("a", 1, each110g)],
-				{ quantity: 220, unitLabel: "g" },
-				countStock,
-			),
-		).toBe(2);
+	it("打った量を、在庫の単位にする", () => {
+		for (const { expected, ...amount } of conversions) {
+			expect(convertLotUnitAmount(lots, amount, stock)).toBe(expected);
+		}
 	});
 
-	it("量れなければ null", () => {
-		expect(
-			convertLotUnitAmount(
-				[lot("a", 1, null)],
-				{ quantity: 220, unitLabel: "g" },
-				countStock,
-			),
-		).toBeNull();
-	});
-});
-
-describe("lotQuantityInUnit・lotsQuantityInUnit", () => {
-	const perBall = { label: "玉", quantity: 200, quantityUnitLabel: "g" };
-	const gramStock = { stockUnitCode: "g", stockUnitLabel: "g" } as const;
-
-	it("在庫が個で 1個＝110g なら、3個を 330g で表す", () => {
-		expect(lotQuantityInUnit(lot("a", 3, each110g), "g", countStock)).toBe(330);
-	});
-
-	it("在庫が g で 1玉＝200g なら、600g を 3玉で表す", () => {
-		expect(lotQuantityInUnit(lot("a", 600, perBall), "玉", gramStock)).toBe(3);
-	});
-
-	it("換算のないロット・単位の違う換算は null", () => {
-		expect(lotQuantityInUnit(lot("a", 3, null), "g", countStock)).toBeNull();
-		expect(
-			lotQuantityInUnit(lot("a", 3, each110g), "ml", countStock),
-		).toBeNull();
-	});
-
-	it("合計は、全部のロットを直せるときだけ（0のロットは数えない）", () => {
-		expect(
-			lotsQuantityInUnit(
-				[lot("a", 3, each110g), lot("b", 1, each100g), lot("c", 0, null)],
-				"g",
-				countStock,
-			),
-		).toBe(430);
-		expect(
-			lotsQuantityInUnit(
-				[lot("a", 3, each110g), lot("b", 1, null)],
-				"g",
-				countStock,
-			),
-		).toBeNull();
+	it("在庫の合計を、換算の単位で表す", () => {
+		for (const { unitLabel, expected } of totals) {
+			expect(lotsQuantityInUnit(lots, unitLabel, stock)).toBe(expected);
+		}
 	});
 });

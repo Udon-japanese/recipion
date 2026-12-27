@@ -69,6 +69,10 @@ private val entriesByName: Map<String, IngredientCatalogEntry> by lazy {
 fun findIngredientCatalogEntry(name: String): IngredientCatalogEntry? =
     normalizeIngredientName(name)?.let { entriesByName[it] }
 
+// 食材ごとに覚えるときのキー。同じ食材の別名（「しょうゆ」「醤油」）は、同じキー。
+internal fun ingredientMemoryKey(name: String): String =
+    findIngredientCatalogEntry(name)?.id ?: normalizeIngredientName(name).orEmpty()
+
 // 検索の対象：名前・別名・読み仮名。
 private val searchIndex: List<Pair<IngredientCatalogEntry, List<String>>> by lazy {
     catalogEntries.map { entry ->

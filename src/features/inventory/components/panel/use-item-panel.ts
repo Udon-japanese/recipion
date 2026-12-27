@@ -18,6 +18,7 @@ import { formatQuantity } from "#/features/quantity/domain/format-quantity";
 import { toBaseMeasureAmount } from "#/features/quantity/domain/measure-units";
 import { parseQuantityInput } from "#/features/quantity/domain/parse-quantity-input";
 import { initialQuantityInput } from "#/features/quantity/domain/quantity-buttons";
+import inventoryData from "../../../../../shared-data/inventory.json";
 import { createManualInventoryAdjustment } from "../../application/create-manual-inventory-adjustment";
 import type { InventoryListItem } from "../../application/inventory-query-repository";
 import type { ChangeInventoryTrackingModeCommand } from "../../application/inventory-tracking-mode-repository";
@@ -271,7 +272,9 @@ export function useItemPanel({ item, actions, onUpdate, onDeleted }: Options) {
 
 		if (quantity === null) {
 			setErrorMessage(
-				`${unitLabel}から${item.stockUnitLabel}に直せませんでした。${item.stockUnitLabel}で打ってください`,
+				inventoryData.unconvertibleAmountMessage
+					.replace("{from}", unitLabel)
+					.replaceAll("{to}", item.stockUnitLabel),
 			);
 
 			return false;

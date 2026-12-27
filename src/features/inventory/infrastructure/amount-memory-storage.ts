@@ -4,10 +4,11 @@ import {
 	defineStorageItem,
 	type KeyValueStorage,
 } from "#/local-storage/storage-item";
+import inventoryData from "../../../../shared-data/inventory.json";
 
 // 「使った」「買い足した」で打った量を、食材と単位ごとに覚えて、量の欄のチップに出す（この端末だけに保存する）。
-// 新しい順に、同じ量は1つにまとめて、最大3つ。
-export const maxRememberedAmounts = 3;
+// 新しい順に、同じ量は1つにまとめる。
+const { maxRememberedAmounts } = inventoryData;
 
 type AmountsByKey = Record<string, number[]>;
 

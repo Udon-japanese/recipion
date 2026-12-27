@@ -85,6 +85,55 @@ interface InventoryCacheDao {
     suspend fun deleteCache(ownerScope: String)
 }
 
+// 「使った」「買い足した」で打った量（この端末だけ）。ingredientKey は、食材ごとに覚えるときのキー。
+@Entity(tableName = "remembered_amount", primaryKeys = ["ownerScope", "ingredientKey", "unitLabel", "amount"])
+data class RememberedAmountRow(
+    val ownerScope: String,
+    val ingredientKey: String,
+    val unitLabel: String,
+    val amount: Double,
+)
+
+// 食材ごとに、最後に選んだ重さ・体積の単位（この端末だけ）。
+@Entity(tableName = "measure_unit_preference", primaryKeys = ["ownerScope", "ingredientKey", "kind"])
+data class MeasureUnitPreferenceRow(
+    val ownerScope: String,
+    val ingredientKey: String,
+    val kind: String,
+    // 1000 倍の単位（kg・L）を選んだか。
+    val isLarger: Boolean,
+)
+
+@Dao
+interface AmountMemoryDao {
+    // 入れ直すと rowid が新しくなるので、rowid の大きいものほど、最近打った量。
+    @Query("SELECT * FROM remembered_amount WHERE ownerScope = :ownerScope AND ingredientKey = :ingredientKey ORDER BY rowid DESC")
+    suspend fun amounts(ownerScope: String, ingredientKey: String): List<RememberedAmountRow>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putAmount(row: RememberedAmountRow)
+
+    // 新しい limit 個だけを残す。
+    @Query(
+        "DELETE FROM remembered_amount WHERE ownerScope = :ownerScope AND ingredientKey = :ingredientKey AND unitLabel = :unitLabel " +
+            "AND rowid NOT IN (SELECT rowid FROM remembered_amount WHERE ownerScope = :ownerScope AND ingredientKey = :ingredientKey " +
+            "AND unitLabel = :unitLabel ORDER BY rowid DESC LIMIT :limit)",
+    )
+    suspend fun trimAmounts(ownerScope: String, ingredientKey: String, unitLabel: String, limit: Int)
+
+    @Query("SELECT * FROM measure_unit_preference WHERE ownerScope = :ownerScope AND ingredientKey = :ingredientKey")
+    suspend fun unitPreferences(ownerScope: String, ingredientKey: String): List<MeasureUnitPreferenceRow>
+
+    @Upsert
+    suspend fun putUnitPreference(row: MeasureUnitPreferenceRow)
+
+    @Query("DELETE FROM remembered_amount WHERE ownerScope = :ownerScope")
+    suspend fun deleteAmounts(ownerScope: String)
+
+    @Query("DELETE FROM measure_unit_preference WHERE ownerScope = :ownerScope")
+    suspend fun deleteUnitPreferences(ownerScope: String)
+}
+
 @Dao
 interface InventoryPurchaseDao {
     // 同じときに確定したものは、入れた順（rowid）。
@@ -178,13 +227,17 @@ interface ShoppingDao {
         ShoppingSyncStateRow::class,
         InventoryPurchaseRow::class,
         InventoryCacheRow::class,
+        RememberedAmountRow::class,
+        MeasureUnitPreferenceRow::class,
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @ConstructedBy(LocalDatabaseConstructor::class)
 abstract class LocalDatabase : RoomDatabase() {
     abstract fun shopping(): ShoppingDao
+
+    abstract fun amountMemory(): AmountMemoryDao
 
     abstract fun inventoryCache(): InventoryCacheDao
 

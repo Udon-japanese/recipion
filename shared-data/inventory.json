@@ -1,5 +1,7 @@
 {
 	"longLifePantryDays": 90,
+	"maxRememberedAmounts": 3,
+	"unconvertibleAmountMessage": "{from}から{to}に直せませんでした。{to}で打ってください",
 	"purchaseSyncMessages": {
 		"offline": "通信できないため、買ったものを在庫に入れていません。通信が戻ったら、もう一度送ります",
 		"account": "ログインの状態を確かめられないため、買ったものを在庫に入れていません。開き直すか、ログインし直してください",

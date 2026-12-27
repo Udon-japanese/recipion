@@ -123,7 +123,13 @@ internal data class ApiErrorsData(val accountErrorCodes: Set<String>, val server
 internal val apiErrorsData: ApiErrorsData = Json.decodeFromString(API_ERRORS_JSON)
 
 @Serializable
-internal data class InventoryData(val longLifePantryDays: Int, val purchaseSyncMessages: PurchaseSyncMessages) {
+internal data class InventoryData(
+    val longLifePantryDays: Int,
+    // 「使った」「買い足した」で打った量を、食材と単位ごとに覚える数。
+    val maxRememberedAmounts: Int,
+    val unconvertibleAmountMessage: String,
+    val purchaseSyncMessages: PurchaseSyncMessages,
+) {
     @Serializable
     data class PurchaseSyncMessages(val offline: String, val account: String, val server: String, val rejected: String)
 }

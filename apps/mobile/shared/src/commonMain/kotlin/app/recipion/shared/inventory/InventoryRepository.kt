@@ -2,8 +2,14 @@ package app.recipion.shared.inventory
 
 import app.recipion.shared.api.FailureKind
 import app.recipion.shared.api.failureKindOf
+import app.recipion.shared.config.inventoryData
+import app.recipion.shared.ingredient.ingredientMemoryKey
 import app.recipion.shared.localdb.InventoryCacheRow
 import app.recipion.shared.localdb.LocalDatabase
+import app.recipion.shared.localdb.MeasureUnitPreferenceRow
+import app.recipion.shared.localdb.RememberedAmountRow
+import app.recipion.shared.quantity.MeasureKind
+import app.recipion.shared.quantity.findMeasureUnit
 import app.recipion.shared.shopping.OwnerScope
 import app.recipion.shared.shopping.isoTimestampNow
 import kotlinx.coroutines.sync.Mutex
@@ -29,6 +35,7 @@ data class LoadedInventory(
 // 在庫の一覧を読み、増減する。読めたら端末に控え、読めなければ控えを使う。
 class InventoryRepository(database: LocalDatabase, private val remote: InventoryRemote) {
     private val dao = database.inventoryCache()
+    private val memoryDao = database.amountMemory()
 
     // ログアウトで消したあとに、読み込み中だった一覧を書かない。
     private val mutex = Mutex()
@@ -63,8 +70,12 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
         }
     }
 
-    // 増減して、控えも直す。戻り値は、増減したあとの一覧。
-    suspend fun adjust(ownerScope: OwnerScope.User, adjustment: InventoryAdjustment): List<InventoryItem> = mutex.withLock {
+    // 増減して、控えも直す。戻り値は、増減したあとの一覧。typed は、次のために覚える、打ったままの量。
+    internal suspend fun adjust(
+        ownerScope: OwnerScope.User,
+        adjustment: InventoryAdjustment,
+        typed: TypedAmount? = null,
+    ): List<InventoryItem> = mutex.withLock {
         val adjusted = remote.adjust(adjustment)
         val row = dao.cache(ownerScope.key)
         // 控えがないのは、ログアウトで消したあとだけ。
@@ -72,8 +83,40 @@ class InventoryRepository(database: LocalDatabase, private val remote: Inventory
         val payload = replaceStock(row.payload, adjustment.inventoryItemId, adjusted)
 
         dao.putCache(row.copy(payload = payload))
+        typed?.let { remember(ownerScope, it) }
         decodeInventoryItems(payload)
     }
 
-    suspend fun clear(ownerScope: OwnerScope.User) = mutex.withLock { dao.deleteCache(ownerScope.key) }
+    private suspend fun remember(ownerScope: OwnerScope.User, typed: TypedAmount) {
+        val key = ingredientMemoryKey(typed.ingredientName)
+
+        memoryDao.putAmount(RememberedAmountRow(ownerScope.key, key, typed.unitLabel, typed.amount))
+        memoryDao.trimAmounts(ownerScope.key, key, typed.unitLabel, inventoryData.maxRememberedAmounts)
+    }
+
+    suspend fun amountMemory(ownerScope: OwnerScope.User, ingredientName: String): AmountMemory {
+        val key = ingredientMemoryKey(ingredientName)
+
+        return AmountMemory(
+            amounts = memoryDao.amounts(ownerScope.key, key).groupBy({ it.unitLabel }, { it.amount }),
+            largerUnits = memoryDao.unitPreferences(ownerScope.key, key)
+                .mapNotNull { row -> MeasureKind.entries.find { it.name == row.kind }?.let { it to row.isLarger } }
+                .toMap(),
+        )
+    }
+
+    // 最後に選んだ、重さ・体積の単位を覚える。
+    suspend fun rememberUnit(ownerScope: OwnerScope.User, ingredientName: String, unitLabel: String) {
+        val measure = findMeasureUnit(unitLabel) ?: return
+
+        memoryDao.putUnitPreference(
+            MeasureUnitPreferenceRow(ownerScope.key, ingredientMemoryKey(ingredientName), measure.kind.name, measure.isLarger),
+        )
+    }
+
+    suspend fun clear(ownerScope: OwnerScope.User) = mutex.withLock {
+        dao.deleteCache(ownerScope.key)
+        memoryDao.deleteAmounts(ownerScope.key)
+        memoryDao.deleteUnitPreferences(ownerScope.key)
+    }
 }

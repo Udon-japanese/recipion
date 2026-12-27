@@ -3,6 +3,7 @@ package app.recipion.shared.inventory
 import app.recipion.shared.quantity.round6
 import app.recipion.shared.shopping.InventoryTrackingMode
 import app.recipion.shared.shopping.StockUnitCode
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -25,6 +26,7 @@ data class InventoryItem(
     val displayName: String?,
     // 保存したカテゴリ（null なら、名前から推定する）。
     val categoryId: String?,
+    // 在庫のあるロット（使う順。サーバーが並べる）。
     val lots: List<InventoryLot>,
     val stockUnitCode: StockUnitCode,
     val stockUnitLabel: String,
@@ -42,7 +44,12 @@ data class InventoryLot(
     // 期限が、入力した日付ではなく、目安。
     val isExpiryEstimated: Boolean,
     val createdAt: String,
+    // 入れたときの換算（1個＝110g など）。
+    val purchaseUnit: PurchaseUnit? = null,
 )
+
+@Serializable
+data class PurchaseUnit(val label: String, val quantity: Double, val quantityUnitLabel: String)
 
 internal val List<InventoryLot>.totalQuantity: Double get() = round6(sumOf { it.quantity })
 
@@ -101,6 +108,7 @@ private fun WireInventoryLot.toDomain() = InventoryLot(
     },
     isExpiryEstimated = expirySource == WireInventoryLot.ExpirySource.ESTIMATED,
     createdAt = createdAt,
+    purchaseUnit = purchaseUnit?.let { PurchaseUnit(it.label, it.quantity, it.quantityUnitLabel) },
 )
 
 private fun WireStorage.toDomain() = when (this) {

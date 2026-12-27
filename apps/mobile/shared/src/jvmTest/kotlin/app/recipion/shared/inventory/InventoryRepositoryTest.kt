@@ -124,6 +124,7 @@ class InventoryRepositoryTest {
 
             refresh()
             viewModel.openPanel("i1")
+            viewModel.state.first { it.panel != null }
 
             respondToAdjust = { throw IOException() }
             press("2")
@@ -143,6 +144,9 @@ class InventoryRepositoryTest {
 
             assertEquals("3個", viewModel.state.value.panel?.stockLabel)
             assertEquals("1", viewModel.state.value.panel?.quantityText)
+            // 送れた量だけを、次のチップに出す（「今ある分」と同じ量は、重ねて出さない）。
+            assertEquals(mapOf("個" to listOf(3.0)), viewModel.state.first { it.panel?.memory?.amounts?.isNotEmpty() == true }.panel?.memory?.amounts)
+            assertEquals(emptyList(), viewModel.state.value.panel?.rememberedPresets)
         } finally {
             // 残った処理が、Main を戻したあとに動かないように、終わるまで待つ。
             viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
@@ -158,9 +162,50 @@ class InventoryRepositoryTest {
         val panel = InventoryPanel(item, unitLabel = "kg")
 
         assertEquals("約 1.5kg", panel.stockLabel)
-        assertEquals("1.5", panel.presets.first().text)
+        assertEquals("1.5", panel.fixedPresets.first().text)
         assertEquals(StockQuantityInput.Valid(500.0), panel.copy(quantityText = "0.5").stockQuantity())
         assertIs<StockQuantityInput.Invalid>(panel.copy(quantityText = "").stockQuantity())
         assertIs<StockQuantityInput.Invalid>(panel.copy(quantityText = "0").stockQuantity())
+    }
+
+    // 打った量は、別名でも同じ食材として、単位ごとに新しい順に3つ。単位の好みと合わせて、ログアウトで消す。
+    @Test
+    fun amountMemory() = runTest {
+        respondToAdjust = { adjustedBody(it, quantity = 6) }
+        repository.load(user)
+        for (amount in listOf(1.0, 2.0, 3.0, 1.0, 4.0)) {
+            repository.adjust(user, InventoryAdjustment("t", "i1", amount, StockUnitCode.Count, InventoryOperation.Increase), TypedAmount("しょうゆ", "ml", amount))
+        }
+        repository.rememberUnit(user, "醤油", "L")
+
+        val memory = repository.amountMemory(user, "醤油")
+
+        assertEquals(mapOf("ml" to listOf(4.0, 1.0, 3.0)), memory.amounts)
+        assertEquals("L", memory.preferredUnit("ml"))
+        assertEquals("g", memory.preferredUnit("g"))
+        assertEquals(AmountMemory(), repository.amountMemory(OwnerScope.User("u2"), "醤油"))
+
+        repository.clear(user)
+        assertEquals(AmountMemory(), repository.amountMemory(user, "醤油"))
+    }
+
+    // 1個＝110g なら、g で打てる。量れない単位になったら、在庫の単位に戻す。チップで入れた量は覚えない。
+    @Test
+    fun panelUsesLotUnits() {
+        val lot = InventoryLot("l1", 3.0, null, null, null, false, T, PurchaseUnit("個", 110.0, "g"))
+        val item = InventoryItem("i1", "鶏もも肉", null, null, listOf(lot), StockUnitCode.Count, "個", InventoryTrackingMode.Exact, null)
+        val panel = InventoryPanel(item)
+        val inGrams = panel.withUnit("g").copy(quantityText = "220")
+
+        assertEquals(listOf("個", "g"), panel.unitOptions)
+        assertEquals("3個（330g）", inGrams.stockLabel)
+        assertEquals(StockQuantityInput.Valid(2.0), inGrams.stockQuantity())
+        assertEquals(StockQuantityInput.Valid(2.0), inGrams.copy(unitLabel = "kg", quantityText = "0.22").stockQuantity())
+        assertEquals(TypedAmount("鶏もも肉", "g", 220.0), inGrams.amountToRemember())
+
+        assertNull(panel.withFixedPreset(panel.fixedPresets.first()).amountToRemember())
+
+        val withoutUnit = inGrams.withItem(item.copy(lots = listOf(lot.copy(purchaseUnit = null))))
+        assertEquals("個" to "1", withoutUnit.unitLabel to withoutUnit.quantityText)
     }
 }

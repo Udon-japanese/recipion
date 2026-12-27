@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.recipion.shared.api.FailureKind
 import app.recipion.shared.api.failureKindOf
 import app.recipion.shared.api.userMessageOf
+import app.recipion.shared.quantity.QuantityPreset
 import app.recipion.shared.quantity.addToQuantityInput
 import app.recipion.shared.quantity.initialQuantityInput
 import app.recipion.shared.shopping.OwnerScope
@@ -56,8 +57,11 @@ class InventoryViewModel(
     private var loading: Job? = null
     private var arranging: Job? = null
 
-    // 届いたか分からない増減。同じ内容で押し直したら、同じ取引 ID で送る（二重に減らさない）。
-    private var unconfirmed: InventoryAdjustment? = null
+    // 食材ごとの、送っている操作。
+    private val running = mutableMapOf<String, InventoryOperation>()
+
+    // 食材ごとの、届いたか分からない増減。同じ内容で押し直したら、同じ取引 ID で送る（二重に減らさない）。
+    private val unconfirmed = mutableMapOf<String, InventoryAdjustment>()
 
     // 画面を開いたとき・アプリに戻ったとき・「更新」。
     fun refresh() {
@@ -74,7 +78,7 @@ class InventoryViewModel(
                 val loaded = repository.load(ownerScope)
 
                 // 読み直した量を見て押すのは、新しい操作。
-                if (loaded.cachedAt == null) unconfirmed = null
+                if (loaded.cachedAt == null) unconfirmed.clear()
                 show(loaded.items)
                 mutableState.update { it.copy(cachedAt = loaded.cachedAt, isOffline = loaded.isOffline) }
             } catch (error: Throwable) {
@@ -92,7 +96,7 @@ class InventoryViewModel(
         mutableState.update { current ->
             val panel = current.panel ?: return@update current
 
-            current.copy(panel = loaded.find { it.id == panel.item.id }?.let { panel.copy(item = it) })
+            current.copy(panel = loaded.find { it.id == panel.item.id }?.let(panel::withItem))
         }
         arrange()
     }
@@ -104,54 +108,87 @@ class InventoryViewModel(
     fun setHideOutOfStock(hide: Boolean) = change { it.copy(hideOutOfStock = hide) }
 
     fun openPanel(itemId: String) {
-        val item = items?.find { it.id == itemId } ?: return
+        val ingredientName = items?.find { it.id == itemId }?.name ?: return
 
-        mutableState.update { it.copy(panel = InventoryPanel(item)) }
+        viewModelScope.launch {
+            val memory = repository.amountMemory(ownerScope, ingredientName)
+            val item = items?.find { it.id == itemId } ?: return@launch
+
+            mutableState.update { it.copy(panel = InventoryPanel(item, memory, running = running[itemId])) }
+        }
     }
 
     fun closePanel() = mutableState.update { it.copy(panel = null) }
 
     fun changePanelQuantity(text: String) = changePanel { it.copy(quantityText = text, errorMessage = null) }
 
+    fun chooseFixedPreset(preset: QuantityPreset) = changePanel { it.withFixedPreset(preset) }
+
     fun addToPanelQuantity(amount: Double) =
         changePanel { it.copy(quantityText = addToQuantityInput(it.quantityText, amount), errorMessage = null) }
 
-    // 打った数はそのままで、単位だけを替える。
-    fun togglePanelUnit() = changePanel { it.copy(unitLabel = it.toggledUnitLabel ?: it.unitLabel) }
+    // 在庫の単位と、ロットの換算の単位から選ぶ。
+    fun choosePanelUnit(option: String) = changePanel { it.withUnit(option) }
 
-    private fun changePanel(transform: (InventoryPanel) -> InventoryPanel) =
-        mutableState.update { it.copy(panel = it.panel?.let(transform)) }
+    // g ⇄ kg・ml ⇄ L。打った数はそのままで、単位だけを替え、次に開いたときのために覚える。
+    fun togglePanelUnit() {
+        val panel = state.value.panel ?: return
+        val unit = panel.toggledUnitLabel ?: return
+
+        changePanel { it.copy(unitLabel = unit) }
+        viewModelScope.launch {
+            repository.rememberUnit(ownerScope, panel.item.name, unit)
+            refreshMemory(panel.item)
+        }
+    }
+
+    private suspend fun refreshMemory(item: InventoryItem) {
+        val memory = repository.amountMemory(ownerScope, item.name)
+
+        changePanel(item.id) { it.copy(memory = memory) }
+    }
+
+    // itemId を渡すと、その食材のパネルが開いているときだけ変える（送っている間に、別の食材を開くことがある）。
+    private fun changePanel(itemId: String? = null, transform: (InventoryPanel) -> InventoryPanel) =
+        mutableState.update { current ->
+            current.copy(panel = current.panel?.let { if (itemId == null || it.item.id == itemId) transform(it) else it })
+        }
 
     // 「使った」「買い足した」、有無だけの食材の「なくなった」「ある」。
     fun adjust(operation: InventoryOperation) {
         val panel = state.value.panel ?: return
+        val itemId = panel.item.id
 
-        if (panel.running != null || state.value.isReadOnly) return
+        if (itemId in running || state.value.isReadOnly) return
+        if (operation == InventoryOperation.Increase && !panel.isStockUnit) return
 
         val quantity = when (val input = panel.stockQuantity()) {
             is StockQuantityInput.Invalid -> return changePanel { it.copy(errorMessage = input.message) }
             is StockQuantityInput.Valid -> input.quantity
         }
-        val created = InventoryAdjustment(createId(), panel.item.id, quantity, panel.item.stockUnitCode, operation)
-        val adjustment = unconfirmed?.takeIf { created.copy(transactionId = it.transactionId) == it } ?: created
+        val created = InventoryAdjustment(createId(), itemId, quantity, panel.item.stockUnitCode, operation)
+        val adjustment = unconfirmed[itemId]?.takeIf { created.copy(transactionId = it.transactionId) == it } ?: created
 
+        running[itemId] = operation
         changePanel { it.copy(running = operation, errorMessage = null) }
         viewModelScope.launch {
             try {
-                val adjusted = repository.adjust(ownerScope, adjustment)
+                val adjusted = repository.adjust(ownerScope, adjustment, panel.amountToRemember())
 
-                unconfirmed = null
+                unconfirmed.remove(itemId)
                 show(adjusted)
-                changePanel { it.copy(quantityText = initialQuantityInput(it.unitLabel)) }
+                changePanel(itemId) { it.copy(quantityText = initialQuantityInput(it.unitLabel)) }
+                refreshMemory(panel.item)
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
 
                 val kind = failureKindOf(error)
 
-                unconfirmed = adjustment.takeIf { kind == FailureKind.Offline || kind == FailureKind.Server }
-                changePanel { it.copy(errorMessage = "在庫数量を変更できませんでした。${userMessageOf(error)}") }
+                if (kind == FailureKind.Offline || kind == FailureKind.Server) unconfirmed[itemId] = adjustment else unconfirmed.remove(itemId)
+                changePanel(itemId) { it.copy(errorMessage = "在庫数量を変更できませんでした。${userMessageOf(error)}") }
             } finally {
-                changePanel { it.copy(running = null) }
+                running.remove(itemId)
+                changePanel(itemId) { it.copy(running = null) }
             }
         }
     }
