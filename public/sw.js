@@ -79,29 +79,38 @@ self.addEventListener("fetch", (event) => {
 		url.pathname.startsWith("/assets/") ||
 		STATIC_URLS.includes(url.pathname)
 	) {
-		event.respondWith(
-			// 配信側が Vary: Origin を付けるため、取得経路（CORS の有無）が違うと、
-			// 同じ URL でも既定では一致しない。URL だけで照合する。
-			caches
-				.match(request, { ignoreVary: true })
-				.then(async (cachedResponse) => {
-					if (cachedResponse) {
-						return cachedResponse;
-					}
-
-					const response = await fetch(request);
-
-					if (response.ok) {
-						const cache = await caches.open(CACHE_NAME);
-
-						await cache.put(request, response.clone());
-					}
-
-					return response;
-				}),
-		);
+		event.respondWith(handleAsset(event));
 	}
 });
+
+// ビルドしたファイル（JS・CSS など）：キャッシュを優先し、なければ取りに行って、控えを残す。
+// キャッシュは読めない・書けないことがある（容量の不足、ブラウザの設定など）。そのときも、届いたファイルは画面に返す。
+async function handleAsset(event) {
+	const { request } = event;
+	// 配信側が Vary: Origin を付けるため、取得経路（CORS の有無）が違うと、
+	// 同じ URL でも既定では一致しない。URL だけで照合する。
+	const cachedResponse = await caches
+		.match(request, { ignoreVary: true })
+		.catch(() => undefined);
+
+	if (cachedResponse) {
+		return cachedResponse;
+	}
+
+	const response = await fetch(request);
+
+	if (response.ok) {
+		event.waitUntil(saveToCache(request, response.clone()).catch(() => {}));
+	}
+
+	return response;
+}
+
+async function saveToCache(request, response) {
+	const cache = await caches.open(CACHE_NAME);
+
+	await cache.put(request, response);
+}
 
 // 画面の HTML は、今のビルドのキャッシュだけから探す（caches.match は、古いキャッシュから順に探すため。MDN）。
 // 前のビルドの HTML は、今のビルドのファイルと合わない。
