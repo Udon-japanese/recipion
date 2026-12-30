@@ -1,5 +1,3 @@
-import { useRouter, useRouterState } from "@tanstack/react-router";
-import { useState } from "react";
 import { Mascot } from "../mascot/mascot";
 import * as styles from "./route-pending.css";
 
@@ -11,21 +9,10 @@ export const routePendingOptions = {
 } as const;
 
 // 全画面に共通の、読み込み中の表示（ルーターの defaultPendingComponent）。
-// アプリを開いて最初の読み込みでは、ヘッダー・ナビも覆う全画面にする（OS のスプラッシュから、つなげて見せる）。
+// アプリを開いて最初の読み込みは、index.html の起動中の表示（#launch）が受け持つ。
 export function RoutePending() {
-	const router = useRouter();
-	const resolvedOnce = useRouterState({
-		select: (state) => state.resolvedLocation !== undefined,
-	});
-	// サーバーの描画は、いつも最初の読み込み（ハイドレーションで食い違わないよう、サーバーでは全画面に決める）。
-	// 出ている間に読み込みが終わっても切り替えない（消える直前に形が変わらないよう、出したときの形を保つ）。
-	const [launch] = useState(() => router.isServer || !resolvedOnce);
-
 	return (
-		<output
-			className={launch ? styles.launch : styles.root}
-			data-launch={launch || undefined}
-		>
+		<output className={styles.root}>
 			<Mascot size={56} motion="loop" />
 			よみこみ中...
 		</output>

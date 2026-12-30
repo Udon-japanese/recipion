@@ -17,9 +17,72 @@
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="icon" href="/recipion-icon.svg" type="image/svg+xml" />
 		<!-- 題名は、画面ごとに HeadContent が付ける（TanStack Router の SPA の手順どおり、ここには書かない）。 -->
+		<style>
+			/* 起動中の表示。JS を読み終える前から見せるため、ここに書く。消すのは src/launch-screen.ts。 */
+			#launch {
+				position: fixed;
+				inset: 0;
+				z-index: 100;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 16px;
+				color: var(--color-text-muted);
+				background: var(--color-background);
+				font-size: var(--font-size-sm);
+				font-weight: var(--font-weight-bold);
+			}
+			/* 形は components/mascot/mascot.css.ts と同じ。 */
+			#launch i {
+				position: relative;
+				width: 56px;
+				height: 53px;
+				border-radius: 50% 50% 38% 38% / 58% 58% 42% 42%;
+				background: var(--color-mascot);
+				animation: launch-hop 500ms cubic-bezier(0.3, 0, 0.6, 1) infinite
+					alternate;
+			}
+			#launch i::before,
+			#launch i::after {
+				content: "";
+				position: absolute;
+				top: 15px;
+				width: 8px;
+				height: 15px;
+				border-radius: 999px;
+				background: var(--color-text);
+			}
+			#launch i::before {
+				left: 15px;
+			}
+			#launch i::after {
+				right: 15px;
+			}
+			/* すぐ開けたときに、文字がちらつかないようにする。 */
+			#launch span {
+				animation: launch-text 200ms 400ms both;
+			}
+			@keyframes launch-hop {
+				to {
+					transform: translateY(-14px);
+				}
+			}
+			@keyframes launch-text {
+				from {
+					opacity: 0;
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				#launch i {
+					animation: none;
+				}
+			}
+		</style>
 	</head>
 	<body>
 		<div id="app"></div>
+		<div id="launch" role="status"><i></i><span>よみこみ中...</span></div>
 		<script type="module" src="/src/main.tsx"></script>
 	</body>
 </html>
