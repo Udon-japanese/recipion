@@ -205,7 +205,35 @@ test("アプリ本体の JS が届かないときは、待たせ続けず、読�
 
 	await expect(page.getByText("アプリを読み込めませんでした。")).toBeVisible();
 
+	// 案内のあいだは止まって待つ。
+	const pose = () =>
+		page.locator("#launch i").evaluate((body) => body.style.transform);
+
+	await expect.poll(pose).not.toBe("");
+
+	const restingPose = await pose();
+
+	await page.waitForTimeout(500);
+	expect(await pose()).toBe(restingPose);
+
+	// 押したら、次の画面が届くまで跳ねる（移動中の画面は Playwright から見られないので、画面の中で数えて残す）。
+	await page.evaluate(() => {
+		const poses = new Set<string>();
+		const body = document.querySelector<HTMLElement>("#launch i");
+
+		setInterval(() => poses.add(body?.style.transform ?? ""), 50);
+		window.addEventListener("pagehide", () =>
+			sessionStorage.setItem("poseCount", String(poses.size)),
+		);
+	});
 	await page.unroute("**/assets/index-*.js");
+	await page.route("**/shopping", async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 1000));
+		await route.continue();
+	});
 	await page.getByRole("button", { name: "もう一度読み込む" }).click();
 	await expect(page.getByText("買うものはまだありません。")).toBeVisible();
+	expect(
+		Number(await page.evaluate(() => sessionStorage.getItem("poseCount"))),
+	).toBeGreaterThan(5);
 });

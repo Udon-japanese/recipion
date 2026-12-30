@@ -11,9 +11,9 @@ import {
 	isAuthRequiredError,
 } from "./user-facing-error";
 
-// 画面の JS を読み込めなかったときの、各ブラウザの文（Chrome・Firefox／Safari）。
+// 画面の JS・CSS を読み込めなかったときの文（JS は Chrome・Firefox／Safari、CSS は Vite）。
 const moduleLoadErrorPattern =
-	/dynamically imported module|importing a module script failed/iu;
+	/dynamically imported module|importing a module script failed|unable to preload css/iu;
 
 type RouteErrorProps = ErrorComponentProps & {
 	// 何を表示できなかったか（例：「レシピ」）。
@@ -38,7 +38,7 @@ export function RouteError({
 	const detail = describeError(error);
 
 	function retry() {
-		// 読み込みに失敗した JS は、画面を開き直さないと、読み直されないことがある。
+		// 読み込みに失敗した JS・CSS は、画面を開き直さないと、読み直されないことがある。
 		if (error instanceof Error && moduleLoadErrorPattern.test(error.message)) {
 			window.location.reload();
 

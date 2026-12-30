@@ -15,16 +15,24 @@ if (launch && body) {
 
 			launch.dataset.shownAt = String(performance.now());
 
-			const { stop } = animateMascot(body, {
-				motion: "loop",
-				scale: body.offsetWidth / MASCOT_BASE_WIDTH,
-			});
+			// 読み込めなかったとき（launch-recovery.ts が data-failed を付ける）は、止まって待つ。
+			const animate = () =>
+				animateMascot(body, {
+					motion: "failed" in launch.dataset ? "still" : "loop",
+					scale: body.offsetWidth / MASCOT_BASE_WIDTH,
+				});
+			let animation = animate();
+
+			new MutationObserver(() => {
+				animation.stop();
+				animation = animate();
+			}).observe(launch, { attributeFilter: ["data-failed"] });
 
 			new MutationObserver((_, observer) => {
 				if (launch.isConnected) return;
 
 				observer.disconnect();
-				stop();
+				animation.stop();
 			}).observe(document.body, { childList: true });
 		},
 		Math.max(0, PENDING_DELAY_MS - performance.now()),
