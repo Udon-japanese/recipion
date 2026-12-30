@@ -472,9 +472,6 @@ describe("InventoryList", () => {
 			/>,
 		);
 
-		expect(
-			screen.getByText("ログインすると在庫を確認できます。"),
-		).toBeInTheDocument();
 		expect(loadInventoryItems).not.toHaveBeenCalled();
 	});
 

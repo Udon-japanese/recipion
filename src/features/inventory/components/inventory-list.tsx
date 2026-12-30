@@ -578,13 +578,6 @@ export function InventoryList({
 				</div>
 			) : null}
 
-			{ownerScope === "guest" ? (
-				<div className={styles.center}>
-					<Mascot size={64} />
-					<p>ログインすると在庫を確認できます。</p>
-				</div>
-			) : null}
-
 			{errorMessage ? <Note tone="error">{errorMessage}</Note> : null}
 
 			{isRegisteredButStale ? (

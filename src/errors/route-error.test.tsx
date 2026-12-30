@@ -20,7 +20,7 @@ async function renderError(error: Error) {
 				reset={() => {}}
 				info={undefined}
 				subject="レシピ"
-				loginMessage="ログインすると、レシピを作成・閲覧できます"
+				loginFeature="recipes"
 			/>
 		),
 	});
@@ -34,7 +34,7 @@ async function renderError(error: Error) {
 	});
 
 	render(<RouterProvider router={router} />);
-	await screen.findByRole("status");
+	await screen.findByText(/ログイン|表示できませんでした/u);
 }
 
 describe("RouteError", () => {
@@ -44,9 +44,11 @@ describe("RouteError", () => {
 		);
 
 		expect(
-			screen.getByText("ログインすると、レシピを作成・閲覧できます"),
+			screen.getByRole("heading", { name: "さあ、つくろう。" }),
 		).toBeTruthy();
-		expect(screen.getByRole("link", { name: "ログイン" })).toBeTruthy();
+		expect(
+			screen.getByRole("link", { name: "ログイン" }).getAttribute("href"),
+		).toBe("/login?redirect=%2F");
 		expect(
 			screen.queryByRole("button", { name: "もう一度読み込む" }),
 		).toBeNull();

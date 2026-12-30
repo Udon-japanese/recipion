@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { pageTitle } from "#/config/app";
+import { LoginRequired } from "#/features/auth/components/login-required";
 import { IngredientDictionaryScope } from "#/features/ingredients/components/ingredient-dictionary-context";
 import { useIngredientDictionaryWithActions } from "#/features/ingredients/hooks/use-ingredient-dictionary";
 import type { AdjustInventoryInput } from "#/features/inventory/application/adjust-inventory-input";
@@ -241,6 +242,10 @@ function InventoryPage() {
 		},
 		[ownerScope, reloadDictionary],
 	);
+
+	if (ownerScope === "guest") {
+		return <LoginRequired feature="inventory" />;
+	}
 
 	return (
 		<IngredientDictionaryScope dictionary={dictionary} mergeNames={mergeNames}>
