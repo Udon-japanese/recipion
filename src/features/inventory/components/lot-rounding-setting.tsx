@@ -1,4 +1,7 @@
-import { RadioList } from "#/components/radio-list/radio-list";
+import {
+	ChoiceSetting,
+	type SettingChoice,
+} from "#/components/setting-list/choice-setting";
 import type { LotRounding } from "../domain/lot-unit-decrease";
 
 export type LotRoundingSettingProps = {
@@ -6,21 +9,17 @@ export type LotRoundingSettingProps = {
 	onChange: (rounding: LotRounding) => void;
 };
 
-const options: readonly {
-	value: LotRounding;
-	label: string;
-	detail?: string;
-}[] = [
+const options: readonly SettingChoice<LotRounding>[] = [
 	{
 		value: "up",
-		label: "切り上げる",
+		label: "切り上げ",
 		detail:
-			"うどん200gを、1個＝110gの在庫から、2個引く（1個＝12枚 のように枚・本で数える換算は、切り上げない）",
+			"うどん200gを、1個＝110gの在庫から2個引きます（枚・本で数えるものは切り上げません）",
 	},
 	{
 		value: "exact",
-		label: "ぴったり引く",
-		detail: "うどん200gを、1個＝110gの在庫から、1.8個引く",
+		label: "ぴったり",
+		detail: "うどん200gを、1個＝110gの在庫から1.8個引きます",
 	},
 ];
 
@@ -30,9 +29,11 @@ export function LotRoundingSetting({
 	onChange,
 }: LotRoundingSettingProps) {
 	return (
-		<RadioList
-			legend="買った単位の換算で引くときの端数"
+		<ChoiceSetting
+			icon="ruler"
+			label="在庫を引くときの端数"
 			name="lot-rounding"
+			description="「つくった」を押したとき、買った単位に換算して出た端数の引き方です。"
 			options={options}
 			value={rounding}
 			onChange={onChange}

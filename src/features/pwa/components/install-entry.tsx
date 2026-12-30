@@ -1,12 +1,15 @@
-import { useId, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button } from "#/components/button/button";
+import {
+	SettingGroup,
+	SettingRow,
+} from "#/components/setting-list/setting-list";
 import { useMediaQuery } from "#/components/use-media-query";
 import { decideInstallGuide, type InstallGuide } from "../domain/install-guide";
 import {
 	type InstallPromptStore,
 	installPromptStore,
 } from "../infrastructure/install-prompt";
-import * as styles from "./install-entry.css";
 
 const noSubscribe = () => () => {};
 
@@ -49,7 +52,7 @@ export function useInstallGuide(
 	});
 }
 
-// 「アプリとして使う」の案内（設定の上）。出せる案内がなければ、何も出さない。
+// 「アプリとして使う」の案内（設定の一覧の下）。出せる案内がなければ、何も出さない。
 export function InstallEntry({
 	store = installPromptStore,
 }: {
@@ -57,7 +60,6 @@ export function InstallEntry({
 }) {
 	const guide = useInstallGuide(store);
 	const [prompting, setPrompting] = useState(false);
-	const titleId = useId();
 
 	if (guide === "none") {
 		return null;
@@ -74,35 +76,30 @@ export function InstallEntry({
 	}
 
 	return (
-		<section className={styles.card} aria-labelledby={titleId}>
-			<h2 className={styles.title} id={titleId}>
-				アプリとして使う
-			</h2>
+		<SettingGroup title="アプリとして使う">
 			{guide === "prompt" ? (
-				<>
-					<p className={styles.text}>
-						ホーム画面に追加すると、アプリのように全画面で開けます。
-					</p>
-					<div>
-						<Button
-							variant="secondary"
-							onClick={() => void handleInstall()}
-							disabled={prompting}
-						>
-							ホーム画面に追加
-						</Button>
-					</div>
-				</>
+				<SettingRow
+					icon="arrow-down"
+					label="ホーム画面に追加"
+					note="アプリのように全画面で開けます"
+				>
+					<Button
+						variant="secondary"
+						size="sm"
+						aria-label="ホーム画面に追加"
+						onClick={() => void handleInstall()}
+						disabled={prompting}
+					>
+						追加
+					</Button>
+				</SettingRow>
 			) : (
-				<>
-					<p className={styles.text}>
-						共有ボタンから「ホーム画面に追加」を選ぶと、アプリのように全画面で開けます。
-					</p>
-					<p className={styles.note}>
-						追加したアプリでは、もう一度ログインが必要です。ログインしていないときの買い物メモは、引き継がれません。
-					</p>
-				</>
+				<SettingRow
+					icon="arrow-down"
+					label="共有ボタンから「ホーム画面に追加」を選ぶ"
+					note="アプリのように全画面で開けます。追加したアプリでは、もう一度ログインが必要です。ログインしていないときの買い物メモは、引き継がれません"
+				/>
 			)}
-		</section>
+		</SettingGroup>
 	);
 }

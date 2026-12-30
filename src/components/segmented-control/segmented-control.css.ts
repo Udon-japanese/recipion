@@ -9,6 +9,7 @@ export const root = style({
 	border: 0,
 	borderRadius: 9999,
 	background: "var(--color-surface-muted)",
+	selectors: { "&[data-fit]": { flex: "none" } },
 });
 
 export const option = style({
@@ -31,6 +32,11 @@ export const option = style({
 	transition: `background-color var(--duration-fast) var(--ease-standard)`,
 
 	selectors: {
+		[`${root}[data-fit] &`]: {
+			flex: "none",
+			padding: "0 14px",
+			whiteSpace: "nowrap",
+		},
 		'&[aria-pressed="true"]': {
 			background: "var(--color-surface)",
 			borderColor: "var(--color-text)",

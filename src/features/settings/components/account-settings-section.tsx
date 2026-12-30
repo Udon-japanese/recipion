@@ -1,33 +1,35 @@
 import type { ReactNode } from "react";
-import * as styles from "./settings-page.css";
+import {
+	SettingGroup,
+	SettingRow,
+} from "#/components/setting-list/setting-list";
 
 type AccountSettingsSectionProps = {
 	email: string;
+	// プロフィールの画面へのリンク（行）。
+	profile: ReactNode;
 	// ログアウトのボタン。
 	signOut: ReactNode;
-	// アカウントの削除の欄。
+	// アカウントの削除の行。
 	deletion: ReactNode;
 };
 
-// 設定の、アカウントのカテゴリ。ログイン中のメールアドレス・ログアウト・アカウントの削除。
+// 設定の「アカウント」。プロフィールへのリンク・ログイン中のメールアドレスとログアウト・アカウントの削除。
 export function AccountSettingsSection({
 	email,
+	profile,
 	signOut,
 	deletion,
 }: AccountSettingsSectionProps) {
 	return (
-		<section className={styles.section} aria-labelledby="settings-account">
-			<h2 className={styles.sectionTitle} id="settings-account">
-				アカウント
-			</h2>
-			<dl className={styles.email}>
-				<dt className={styles.emailLabel}>
-					ログイン中のメールアドレス（公開されません）
-				</dt>
-				<dd className={styles.emailValue}>{email}</dd>
-			</dl>
-			<div className={styles.signOut}>{signOut}</div>
+		<>
+			<SettingGroup>{profile}</SettingGroup>
+			<SettingGroup title="ログイン中のメールアドレス">
+				<SettingRow label={email} note="ほかの人には見えません" wrap>
+					{signOut}
+				</SettingRow>
+			</SettingGroup>
 			{deletion}
-		</section>
+		</>
 	);
 }

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import * as styles from "./radio-list.css";
 
 type RadioOption<Value extends string> = {
@@ -19,6 +20,8 @@ type RadioListProps<Value extends string> = {
 	options: readonly RadioOption<Value>[];
 	value: Value;
 	onChange: (value: Value) => void;
+	// 指やマウスで行を押したあと（いま選ばれている行でも）。矢印キーで選び直しただけのときは呼ばない。
+	onPick?: () => void;
 };
 
 // 行を並べた選択（3つ前後から 1 つ選ぶ。行のどこを押しても選べる）。選ばれた行は、黄色の地。
@@ -29,7 +32,10 @@ export function RadioList<Value extends string>({
 	options,
 	value,
 	onChange,
+	onPick,
 }: RadioListProps<Value>) {
+	const isPointerRef = useRef(false);
+
 	return (
 		<fieldset className={styles.root}>
 			<legend className={hideLegend ? styles.hiddenLegend : styles.legend}>
@@ -38,7 +44,13 @@ export function RadioList<Value extends string>({
 
 			<div className={styles.options}>
 				{options.map((option) => (
-					<label className={styles.option} key={option.value}>
+					<label
+						className={styles.option}
+						key={option.value}
+						onPointerDown={() => {
+							isPointerRef.current = true;
+						}}
+					>
 						<input
 							className={styles.radio}
 							type="radio"
@@ -47,6 +59,15 @@ export function RadioList<Value extends string>({
 							checked={value === option.value}
 							disabled={option.disabled}
 							onChange={() => onChange(option.value)}
+							onKeyDown={() => {
+								isPointerRef.current = false;
+							}}
+							onClick={() => {
+								if (isPointerRef.current) {
+									isPointerRef.current = false;
+									onPick?.();
+								}
+							}}
 						/>
 						<span className={styles.mark} aria-hidden="true" />
 						<span className={styles.optionText}>
