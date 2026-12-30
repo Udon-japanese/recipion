@@ -19,6 +19,8 @@ export type EditableIngredientDictionary = {
 	loadError: string | null;
 	// 失敗したら、画面に出す文を返す（成功なら null）。
 	run: (change: IngredientDictionaryChange) => Promise<string | null>;
+	// ほかの操作（ファイルから戻すなど）で変わったあとに、読み直す。
+	reload: () => void;
 };
 
 type Pending = { change: IngredientDictionaryChange };
@@ -127,6 +129,23 @@ export function useEditableIngredientDictionary(
 		[store],
 	);
 
+	const reload = useCallback(() => {
+		if (!store) {
+			return;
+		}
+
+		queue.current = queue.current
+			.then(() => store.loadRemote())
+			.then((entries) => {
+				setLoadError(null);
+				setLoaded((current) =>
+					current && current.store !== store ? current : { store, entries },
+				);
+			})
+			// 読み直せなくても、いまの一覧を見せ続ける。
+			.catch(() => {});
+	}, [store]);
+
 	const entries = useMemo(
 		() =>
 			loaded && loaded.store === store
@@ -139,5 +158,5 @@ export function useEditableIngredientDictionary(
 		[loaded, pending, store],
 	);
 
-	return { entries, loadError, run };
+	return { entries, loadError, run, reload };
 }

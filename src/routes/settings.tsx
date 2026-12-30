@@ -21,8 +21,7 @@ import type {
 	BackupExportDependencies,
 	BackupImportDependencies,
 } from "#/features/backup/application/backup-transfer";
-import { BackupSettingsSection } from "#/features/backup/components/backup-settings-section";
-import { ShoppingBackupSection } from "#/features/backup/components/shopping-backup-section";
+import { BackupSection } from "#/features/backup/components/backup-section";
 import {
 	backupExportApi,
 	backupImportApi,
@@ -192,25 +191,35 @@ function SettingsRoute() {
 				)
 			}
 			data={
-				<>
-					{shoppingOwner ? (
-						<ShoppingBackupSection
-							key={shoppingOwner}
-							loadData={() => readShoppingData(shoppingOwner)}
-							replaceData={(data) => replaceShoppingData(shoppingOwner, data)}
-						/>
-					) : null}
-					{session ? (
-						<BackupSettingsSection
-							exportDependencies={exportDependencies}
-							importDependencies={createImportDependencies(session.user.id)}
-						/>
-					) : (
-						<LoginRequired>
-							ログインすると、在庫とレシピも、ファイルに保存したり、ファイルから戻したりできます。
-						</LoginRequired>
-					)}
-				</>
+				<BackupSection
+					// 人が変わったら、開いている確認や結果を残さない。
+					key={shoppingOwner}
+					account={
+						userId
+							? {
+									exportDependencies,
+									importDependencies: createImportDependencies(userId),
+								}
+							: null
+					}
+					login={
+						shoppingOwner === "guest" ? (
+							<ButtonLink to="/login" variant="secondary" size="sm">
+								ログイン
+							</ButtonLink>
+						) : undefined
+					}
+					shopping={
+						shoppingOwner
+							? {
+									loadData: () => readShoppingData(shoppingOwner),
+									replaceData: (data) =>
+										replaceShoppingData(shoppingOwner, data),
+								}
+							: null
+					}
+					onAccountRestored={ingredients.reload}
+				/>
 			}
 			account={
 				session ? (
