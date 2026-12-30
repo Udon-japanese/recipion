@@ -35,6 +35,7 @@ export function useShoppingItems(
 	// 分岐型のメモの中の項目も含む、すべての項目。
 	const [allItems, setItems] = useState<ShoppingItem[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
+	const [hasLoadFailed, setHasLoadFailed] = useState(false);
 	const [isReordering, setIsReordering] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -67,7 +68,7 @@ export function useShoppingItems(
 
 		function handleLoadError() {
 			if (isActive) {
-				setErrorMessage("買い物メモを読み込めませんでした");
+				setHasLoadFailed(true);
 				setIsLoading(false);
 			}
 		}
@@ -255,6 +256,7 @@ export function useShoppingItems(
 		allItems,
 		setItems,
 		isLoading,
+		hasLoadFailed,
 		isReordering,
 		errorMessage,
 		setErrorMessage,

@@ -36,6 +36,7 @@ import { Tag } from "#/components/tag/tag";
 import { Toast } from "#/components/toast/toast";
 import { Toggle } from "#/components/toggle/toggle";
 import { START_PATH } from "#/config/app";
+import { LoadFailed } from "#/errors/load-failed";
 import { AvatarArt } from "#/features/avatar/components/avatar-art";
 import { AvatarField } from "#/features/avatar/components/avatar-field";
 import { avatarPresets } from "#/features/avatar/domain/avatar-presets";
@@ -411,6 +412,10 @@ export function UiGallery() {
 
 			<SheetGallery />
 			<BranchGallery />
+
+			<Section title="読み込めなかったとき">
+				<LoadFailed title="レシピを表示できませんでした。" onRetry={() => {}} />
+			</Section>
 
 			<Section title="れしぽよの大きさ">
 				<div style={row}>

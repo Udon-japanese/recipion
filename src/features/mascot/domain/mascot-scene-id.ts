@@ -1,5 +1,6 @@
 export type MascotSceneId =
 	| "bag"
+	| "spilled-bag"
 	| "fridge"
 	| "bowl"
 	| "chef"

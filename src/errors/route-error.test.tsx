@@ -68,9 +68,7 @@ describe("RouteError", () => {
 		await renderError(new Error('Failed query: select "x" from "recipe"'));
 
 		expect(
-			screen.getByText(
-				"レシピを表示できませんでした。時間をおいてもう一度お試しください。",
-			),
+			screen.getByText("時間をおいてもう一度お試しください。"),
 		).toBeTruthy();
 		expect(screen.queryByText(/うまく処理できませんでした/u)).toBeNull();
 	});
@@ -82,10 +80,6 @@ describe("RouteError", () => {
 			}),
 		);
 
-		expect(
-			screen.getByText(
-				"レシピを表示できませんでした。このレシピは、見られません",
-			),
-		).toBeTruthy();
+		expect(screen.getByText("このレシピは、見られません")).toBeTruthy();
 	});
 });

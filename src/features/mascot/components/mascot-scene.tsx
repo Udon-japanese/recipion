@@ -70,6 +70,21 @@ const scenes: Record<Exclude<MascotSceneId, "chef">, Scene> = {
 			</>
 		),
 	},
+	"spilled-bag": {
+		width: 136,
+		height: 72,
+		mascot: { x: 82, y: 68, width: 54 },
+		front: (
+			<>
+				<path d="M46 32H18Q6 32 6 42V60Q6 70 18 70H46Z" fill="#e9bd84" />
+				<ellipse cx="46" cy="51" rx="9" ry="20" fill="#f6d6a6" />
+				<ellipse cx="47" cy="51" rx="5.5" ry="15" fill="#b98a52" />
+				<Food partId="carrot" x={61} y={62} size={38} rotate={135} />
+				<Food presetId="tomato" x={96} y={59} size={25} />
+				<Food presetId="egg" x={121} y={59} size={25} rotate={24} />
+			</>
+		),
+	},
 	fridge: {
 		width: 86,
 		height: 78,
