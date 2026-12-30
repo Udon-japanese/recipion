@@ -214,7 +214,7 @@ describe("RecipeList の自分のレシピの検索", () => {
 		]);
 	});
 
-	it("履歴の条件を読めるまで（isRestoring）は、一覧も検索の欄も出さない（全件を一瞬見せない）", () => {
+	it("履歴の条件を読めるまで（isRestoring）は、一覧も検索の欄も出さない（全件を一瞬見せない）", async () => {
 		render(
 			<RecipeList
 				recipes={[recipe("a", "豚の生姜焼き")]}
@@ -226,7 +226,10 @@ describe("RecipeList の自分のレシピの検索", () => {
 			/>,
 		);
 
-		expect(screen.getByRole("status")).toHaveTextContent("よみこみ中...");
+		expect(screen.queryByText("豚の生姜焼き")).toBeNull();
+		expect(await screen.findByRole("status")).toHaveTextContent(
+			"よみこみ中...",
+		);
 		expect(screen.queryByText("豚の生姜焼き")).toBeNull();
 		expect(screen.queryByRole("searchbox")).toBeNull();
 	});

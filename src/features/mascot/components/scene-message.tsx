@@ -7,21 +7,23 @@ import * as styles from "./scene-message.css";
 export function SceneMessage({
 	scene,
 	title,
-	titleAs: Title = "p",
+	fullPage = false,
 	description,
 	action,
 	note,
 }: {
 	scene: MascotSceneId;
 	title: string;
-	// 画面にほかの見出しがなく、この一言が画面の見出しになるときは h1。
-	titleAs?: "p" | "h1";
+	// この案内だけの画面（上下も真ん中に置き、一言を見出しにする）。
+	fullPage?: boolean;
 	description?: string;
 	action?: ReactNode;
 	note?: string;
 }) {
+	const Title = fullPage ? "h1" : "p";
+
 	return (
-		<div className={styles.root}>
+		<div className={fullPage ? styles.fullPage : styles.root}>
 			<MascotScene scene={scene} height={152} />
 			<Title className={styles.title}>{title}</Title>
 			{description ? <p className={styles.description}>{description}</p> : null}

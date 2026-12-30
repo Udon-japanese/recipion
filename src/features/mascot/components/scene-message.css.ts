@@ -8,6 +8,17 @@ export const root = style({
 	textAlign: "center",
 });
 
+// 枠（app-shell.css.ts の content）の高さいっぱいに広げて、真ん中に置く。
+export const fullPage = style([
+	root,
+	{
+		boxSizing: "border-box",
+		justifyContent: "center",
+		minHeight: "100%",
+		paddingBlock: 24,
+	},
+]);
+
 export const title = style({
 	margin: "24px 0 0",
 	fontSize: "var(--font-size-xl)",

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import * as v from "valibot";
 import { ButtonLink } from "#/components/button/button-link";
 import { Note } from "#/components/note/note";
+import { SlowPending } from "#/components/route-pending/route-pending";
 import { pageTitle } from "#/config/app";
 import { LoginRequired } from "#/features/auth/components/login-required";
 import { IngredientDictionaryScope } from "#/features/ingredients/components/ingredient-dictionary-context";
@@ -114,7 +115,7 @@ function NewRecipePage() {
 	const { linkTargets, initialYieldText, personalTagSuggestions, fork } =
 		Route.useLoaderData();
 
-	if (ownerScope === null) return null;
+	if (ownerScope === null) return <SlowPending />;
 
 	if (ownerScope === "guest") {
 		return <LoginRequired feature="recipes" />;
@@ -125,7 +126,7 @@ function NewRecipePage() {
 			<SceneMessage
 				scene="search"
 				title="もとにするレシピが見つかりません。"
-				titleAs="h1"
+				fullPage
 			/>
 		);
 	}

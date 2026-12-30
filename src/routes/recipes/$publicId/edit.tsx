@@ -133,7 +133,7 @@ function RecipeNotFound() {
 		<SceneMessage
 			scene="search"
 			title="レシピが見つかりません。"
-			titleAs="h1"
+			fullPage
 			action={
 				<ButtonLink to="/recipes" variant="secondary" fullWidth>
 					レシピ一覧へ

@@ -2,6 +2,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 
 import "./styles.css";
+import { whenSessionKnown } from "./integrations/better-auth/when-session-known";
 import { hideLaunchScreenWhenReady } from "./launch-screen";
 import { getRouter } from "./router";
 
@@ -14,5 +15,5 @@ if (!container) {
 
 const router = getRouter();
 
-hideLaunchScreenWhenReady(router);
+hideLaunchScreenWhenReady(router, whenSessionKnown());
 createRoot(container).render(<RouterProvider router={router} />);

@@ -452,6 +452,8 @@ export function InventoryScene({
 }
 
 type InventorySceneLoadingProps = {
+	// 時間がかかっている（れしぽよが、ふきだしで知らせる）。
+	slow: boolean;
 	night: boolean;
 	petVisible: boolean;
 	toolbar: ReactNode;
@@ -460,6 +462,7 @@ type InventorySceneLoadingProps = {
 
 // 在庫を読み込んでいる間のおうち：絵だけを描き、れしぽよが、その場でふきだしで知らせる（押せる場所は置かない）。
 export function InventorySceneLoading({
+	slow,
 	night,
 	petVisible,
 	toolbar,
@@ -488,8 +491,8 @@ export function InventorySceneLoading({
 						<Pet
 							mood={spot.mood}
 							boundsRef={frameRef}
-							message="よみこみ中…"
-							showMessage
+							message={slow ? "よみこみ中…" : undefined}
+							showMessage={slow}
 							style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
 						/>
 					) : null}

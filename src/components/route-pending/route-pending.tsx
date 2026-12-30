@@ -1,11 +1,12 @@
 import { Mascot } from "../mascot/mascot";
+import { useDelayedFlag } from "../use-delayed-flag";
+import { PENDING_DELAY_MS, PENDING_MIN_MS } from "./pending-timing";
 import * as styles from "./route-pending.css";
 
-// 画面の読み込み待ちに出すまでの時間と、出したら最低限出しておく時間（速い読み込みで、ちらつかせない）。
-// 既定（1000ms）では、待っても何も出ない時間が長すぎるため、短くする。
+// ルーターの設定。既定（1000ms）では、待っても何も出ない時間が長すぎるため、短くする。
 export const routePendingOptions = {
-	defaultPendingMs: 300,
-	defaultPendingMinMs: 500,
+	defaultPendingMs: PENDING_DELAY_MS,
+	defaultPendingMinMs: PENDING_MIN_MS,
 } as const;
 
 // 全画面に共通の、読み込み中の表示（ルーターの defaultPendingComponent）。
@@ -17,4 +18,9 @@ export function RoutePending() {
 			よみこみ中...
 		</output>
 	);
+}
+
+// 画面の側で待つとき（ログイン状態の確認など）の、読み込み中の表示。すぐ終わるときは、何も出さない。
+export function SlowPending() {
+	return useDelayedFlag(true, PENDING_DELAY_MS) ? <RoutePending /> : null;
 }

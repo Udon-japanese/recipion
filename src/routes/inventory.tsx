@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { SlowPending } from "#/components/route-pending/route-pending";
 import { pageTitle } from "#/config/app";
 import { LoginRequired } from "#/features/auth/components/login-required";
 import { IngredientDictionaryScope } from "#/features/ingredients/components/ingredient-dictionary-context";
@@ -242,6 +243,10 @@ function InventoryPage() {
 		},
 		[ownerScope, reloadDictionary],
 	);
+
+	if (ownerScope === null) {
+		return <SlowPending />;
+	}
 
 	if (ownerScope === "guest") {
 		return <LoginRequired feature="inventory" />;
