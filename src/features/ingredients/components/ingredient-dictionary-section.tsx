@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "#/components/button/button";
 import { useButtonAction } from "#/components/button/use-button-action";
 import { SearchInput, TextInput } from "#/components/field/field";
@@ -6,9 +6,7 @@ import { IconButton } from "#/components/icon-button/icon-button";
 import { Note } from "#/components/note/note";
 import { Tag } from "#/components/tag/tag";
 import { Toggle } from "#/components/toggle/toggle";
-import { describeError } from "#/errors/user-facing-error";
 import * as settingsStyles from "#/features/settings/components/settings-page.css";
-import type { IngredientDictionaryCommand } from "../application/manage-ingredient-dictionary";
 import { foldIngredientSearchText } from "../domain/ingredient-catalog";
 import {
 	createIngredientDictionary,
@@ -19,55 +17,21 @@ import {
 	type IngredientDictionaryEntry,
 	listUserAliases,
 } from "../domain/ingredient-dictionary";
+import type { EditableIngredientDictionary } from "../hooks/use-editable-ingredient-dictionary";
 import * as styles from "./ingredient-dictionary-section.css";
 
-type IngredientDictionarySectionProps = {
-	loadEntries: () => Promise<IngredientDictionaryEntry[]>;
-	runCommand: (command: IngredientDictionaryCommand) => Promise<void>;
-};
-
-// 書き込みを送り、読み直す。失敗したら、文を返す（成功なら null）。
-type Run = (command: IngredientDictionaryCommand) => Promise<string | null>;
+// 書き込みを送る。失敗したら、文を返す（成功なら null）。
+type Run = EditableIngredientDictionary["run"];
 
 // 設定の「材料」：自分の材料（在庫に登録したもの・ここで足したもの）と、その呼び名。
 // 呼び名を足すと、レシピ・在庫・買い物メモで、同じ材料として扱う（本文やメモの文字は変えない）。
 export function IngredientDictionarySection({
-	loadEntries,
-	runCommand,
-}: IngredientDictionarySectionProps) {
-	const [entries, setEntries] = useState<IngredientDictionaryEntry[] | null>(
-		null,
-	);
-	const [loadError, setLoadError] = useState<string | null>(null);
+	entries,
+	loadError,
+	run,
+}: EditableIngredientDictionary) {
 	const [query, setQuery] = useState("");
 	const [openId, setOpenId] = useState<string | null>(null);
-
-	const reload = useCallback(async () => {
-		try {
-			setEntries(await loadEntries());
-			setLoadError(null);
-		} catch (error) {
-			setLoadError(describeError(error, "材料を読み込めませんでした"));
-		}
-	}, [loadEntries]);
-
-	useEffect(() => {
-		void reload();
-	}, [reload]);
-
-	const run: Run = async (command) => {
-		try {
-			await runCommand(command);
-			await reload();
-
-			return null;
-		} catch (error) {
-			return describeError(
-				error,
-				"保存できませんでした。通信を確認してください",
-			);
-		}
-	};
 
 	const dictionary = createIngredientDictionary(entries ?? []);
 	const folded = foldIngredientSearchText(query);
@@ -97,7 +61,11 @@ export function IngredientDictionarySection({
 
 			{loadError ? <Note tone="error">{loadError}</Note> : null}
 
-			{entries === null ? null : entries.length === 0 ? (
+			{entries === null ? (
+				loadError ? null : (
+					<p className={settingsStyles.sectionNote}>読み込んでいます…</p>
+				)
+			) : entries.length === 0 ? (
 				<p className={settingsStyles.sectionNote}>まだ材料はありません。</p>
 			) : (
 				<>
