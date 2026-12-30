@@ -155,3 +155,39 @@ test.describe("前のビルドのキャッシュ", () => {
 		await expect(page.getByText("前のビルドの画面")).toHaveCount(0);
 	});
 });
+
+test("サービスワーカーが JS を渡せないときは、外して開き直す。次に開いても、登録し直さない", async ({
+	page,
+}) => {
+	await waitForServiceWorker(page);
+	// fetch では読めるが、import では読めない応答（JS ではない種類）を、控えに入れる。
+	await page.evaluate(async () => {
+		for (const name of await caches.keys()) {
+			const cache = await caches.open(name);
+
+			for (const { url } of await cache.keys()) {
+				if (/\/assets\/shopping-[^/]+\.js$/u.test(url)) {
+					await cache.put(
+						url,
+						new Response("壊れた控え", {
+							headers: { "Content-Type": "text/plain" },
+						}),
+					);
+				}
+			}
+		}
+	});
+
+	const countRegistrations = () =>
+		page.evaluate(
+			async () => (await navigator.serviceWorker.getRegistrations()).length,
+		);
+
+	await page.goto("/shopping");
+	await expect(page.getByText("買うものはまだありません。")).toBeVisible();
+	expect(await countRegistrations()).toBe(0);
+
+	await page.reload();
+	await expect(page.getByText("買うものはまだありません。")).toBeVisible();
+	expect(await countRegistrations()).toBe(0);
+});

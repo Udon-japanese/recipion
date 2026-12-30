@@ -37,6 +37,8 @@ export const storageKeys = {
 	recipeEditorTemplate: "recipe-editor-template",
 	// レシピの参照：見ているあいだ、画面を消灯させないか。
 	recipeKeepAwake: "recipe-keep-awake",
+	// PWA：サービスワーカーを外しておく期限（JS の受け渡しに失敗したブラウザだけ）。
+	serviceWorkerPausedUntil: "service-worker-paused-until",
 } as const;
 
 export type StorageKey = (typeof storageKeys)[keyof typeof storageKeys];
