@@ -16,6 +16,8 @@ type SegmentedControlProps<Value extends string> = {
 	onChange: (value: Value) => void;
 	// 変えられないとき（選ばれているものは、そのまま見える）。
 	disabled?: boolean;
+	// 幅を、枠いっぱいの等分でなく、それぞれの文字に合わせる（行の右端に置くとき）。
+	fit?: boolean;
 };
 
 // 2〜3つの選択（表示の切り替え・管理方法など）。選ばれているものは、白い地＋濃い枠。
@@ -25,9 +27,14 @@ export function SegmentedControl<Value extends string>({
 	value,
 	onChange,
 	disabled,
+	fit = false,
 }: SegmentedControlProps<Value>) {
 	return (
-		<fieldset className={styles.root} aria-label={label}>
+		<fieldset
+			className={styles.root}
+			aria-label={label}
+			data-fit={fit || undefined}
+		>
 			{options.map((option) => (
 				<button
 					className={styles.option}

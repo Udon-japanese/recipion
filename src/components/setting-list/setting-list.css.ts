@@ -83,7 +83,7 @@ export const text = style({
 	minWidth: 0,
 	lineHeight: "var(--line-height-tight)",
 	selectors: {
-		[`${row}[data-wrap] &`]: { flex: "1 1 200px" },
+		[`${row}[data-wrap] &`]: { flex: "1 1 160px" },
 	},
 });
 

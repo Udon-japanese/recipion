@@ -17,7 +17,7 @@ describe("AccountDeletionSection", () => {
 
 		await user.click(screen.getByRole("button", { name: /アカウントを削除/u }));
 
-		const send = screen.getByRole("button", { name: "確認のメールを送る" });
+		const send = screen.getByRole("button", { name: "メールを送る" });
 
 		expect(send).toBeDisabled();
 
@@ -46,9 +46,7 @@ describe("AccountDeletionSection", () => {
 
 		await user.click(screen.getByRole("button", { name: /アカウントを削除/u }));
 		await user.type(screen.getByLabelText(/ハンドル/u), "user-abc123");
-		await user.click(
-			screen.getByRole("button", { name: "確認のメールを送る" }),
-		);
+		await user.click(screen.getByRole("button", { name: "メールを送る" }));
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"送れませんでした",

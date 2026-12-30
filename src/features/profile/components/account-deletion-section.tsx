@@ -84,7 +84,7 @@ export function AccountDeletionSection({
 					onClick: close,
 				}}
 				right={{
-					label: "確認のメールを送る",
+					label: "メールを送る",
 					icon: "check",
 					danger: true,
 					status: action.status,
@@ -106,7 +106,9 @@ export function AccountDeletionSection({
 						</li>
 						<li>この端末の買い物メモなどのデータも削除されます。</li>
 					</ul>
-					<Field label={`確認のため、ハンドル（${handle}）を入力してください`}>
+					<Field
+						label={`確認のメールを送ります。ハンドル（${handle}）を入力してください`}
+					>
 						{(control) => (
 							<TextInput
 								{...control}

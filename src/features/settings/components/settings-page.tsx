@@ -104,7 +104,7 @@ function NarrowSettings({
 				<SettingButton
 					icon="book"
 					label={tabLabels.ingredients}
-					note="「とりむね」を「鶏むね肉」として扱う"
+					note="「とりむね」も「鶏むね肉」に"
 					value={
 						ingredientSummary?.count === undefined
 							? undefined

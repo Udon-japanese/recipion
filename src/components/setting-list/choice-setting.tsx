@@ -43,6 +43,7 @@ export function ChoiceSetting<Value extends string>({
 		return (
 			<SettingRow label={label} note={selected?.detail} wrap>
 				<SegmentedControl
+					fit
 					label={label}
 					options={options}
 					value={value}
