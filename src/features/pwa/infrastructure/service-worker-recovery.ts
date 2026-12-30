@@ -28,13 +28,10 @@ export async function unregisterServiceWorkers(): Promise<void> {
 	);
 }
 
-// import は失敗したのに、同じファイルを fetch で読めるなら、通信やファイルではなく、サービスワーカーの受け渡しの問題。
+// 画面では読み込めなかった JS を fetch で読めるなら、通信やファイルではなく、サービスワーカーの受け渡しの問題。
 // Firefox で、この失敗が続いて画面を開けない人がいた（2026-12-31。ほかのブラウザでは起きず、原因は不明）。
-async function isServiceWorkerAtFault(error: Error): Promise<boolean> {
-	// 読めなかったファイルの URL は、エラーの文にだけ入っている（Safari の文には入らないので、対象外）。
-	const url = /https?:\S+\.js/u.exec(error.message)?.[0];
-
-	if (!url || !navigator.serviceWorker?.controller) {
+async function isServiceWorkerAtFault(url: string): Promise<boolean> {
+	if (!navigator.serviceWorker?.controller) {
 		return false;
 	}
 
@@ -49,10 +46,11 @@ async function isServiceWorkerAtFault(error: Error): Promise<boolean> {
 
 // JS を読み込めなかったとき、原因がサービスワーカーなら外す。外したら true。
 export async function pauseServiceWorkerIfAtFault(
-	error: Error,
+	url: string,
 	now = Date.now(),
 ): Promise<boolean> {
-	if (!(await isServiceWorkerAtFault(error))) {
+	// 外したはずなのにまだ失敗するなら、外し直しても直らない（開き直しを繰り返さない）。
+	if (isServiceWorkerPaused(now) || !(await isServiceWorkerAtFault(url))) {
 		return false;
 	}
 
@@ -65,10 +63,15 @@ export async function pauseServiceWorkerIfAtFault(
 export function recoverFromServiceWorkerFailure() {
 	// Vite が、分割した JS を読み込めなかったときに出すイベント。
 	window.addEventListener("vite:preloadError", (event) => {
+		// 読めなかったファイルの URL は、エラーの文にだけ入っている（Safari の文には入らないので、対象外）。
+		const url = /https?:\S+\.js/u.exec(event.payload.message)?.[0];
+
+		if (!url) return;
+
 		// 開き直すのは、起動中だけ（使い始めたあとは、入力の途中かもしれない。次に開いたときから直る）。
 		const isLaunching = document.getElementById("launch") !== null;
 
-		void pauseServiceWorkerIfAtFault(event.payload).then((isPaused) => {
+		void pauseServiceWorkerIfAtFault(url).then((isPaused) => {
 			if (isPaused && isLaunching) {
 				window.location.reload();
 			}

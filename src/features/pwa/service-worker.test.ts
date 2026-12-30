@@ -15,7 +15,13 @@ const fail = async () => {
 };
 
 // public/sw.js をそのまま動かし、/assets/ の JS を1つ取りに行ったときの応答を返す。
-async function requestAsset(brokenCaches: Record<string, unknown>) {
+async function requestAsset(
+	brokenCaches: Record<string, unknown>,
+	navigator: { onLine: boolean; userAgent: string } = {
+		onLine: true,
+		userAgent: "Chrome/150.0",
+	},
+) {
 	const handlers = new Map<string, (event: FetchEvent) => void>();
 	const works: Promise<unknown>[] = [];
 	let responded: Promise<Response> | undefined;
@@ -24,7 +30,7 @@ async function requestAsset(brokenCaches: Record<string, unknown>) {
 		self: {
 			__APP_BUILD__: { id: "test", urls: [] },
 			location: { origin: "https://app.test" },
-			navigator: { onLine: true },
+			navigator,
 			addEventListener: (type: string, handler: (event: FetchEvent) => void) =>
 				handlers.set(type, handler),
 		},
@@ -73,5 +79,17 @@ describe("サービスワーカー：ビルドしたファイルの取得", () =
 		expect(
 			await requestAsset({ match: async () => new Response("控え") }),
 		).toBe("控え");
+	});
+
+	it.each([
+		["オンラインなら、ブラウザに直接読ませる", true, undefined],
+		["オフラインなら、控えを返す", false, "控え"],
+	])("Firefox では、%s", async (_label, onLine, expected) => {
+		expect(
+			await requestAsset(
+				{ match: async () => new Response("控え") },
+				{ onLine, userAgent: "Firefox/162.0" },
+			),
+		).toBe(expected);
 	});
 });

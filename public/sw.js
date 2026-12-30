@@ -20,6 +20,10 @@ const STATIC_URLS = ["/manifest.webmanifest", "/recipion-icon.svg"];
 // 値は仮。実機（Android の弱い電波）で計測して決める。
 const NAVIGATION_TIMEOUT_MS = 3000;
 
+// Firefox では、Service Worker が正しい JS を渡しても、画面が受け取りに失敗することがある
+// （2026-12-31 に、画面を開けない人がいた。fetch では読める。原因は不明）。オンラインの間は、ブラウザに直接読ませる。
+const LETS_BROWSER_LOAD_FILES = /Firefox\//.test(self.navigator.userAgent);
+
 self.addEventListener("install", (event) => {
 	event.waitUntil(
 		(async () => {
@@ -72,6 +76,10 @@ self.addEventListener("fetch", (event) => {
 	if (request.mode === "navigate") {
 		event.respondWith(handleNavigation(request));
 
+		return;
+	}
+
+	if (LETS_BROWSER_LOAD_FILES && self.navigator.onLine) {
 		return;
 	}
 

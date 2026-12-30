@@ -5,36 +5,46 @@ import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
 import viteReact from "@vitejs/plugin-react";
 import { build, defineConfig, type Plugin } from "vite";
 
-// 起動中の表示を動かす小さなスクリプトを、index.html に埋め込む（アプリ本体の JS を待たずに動かすため）。
-function inlineLaunchMascot(): Plugin {
+// アプリ本体の JS を待たずに動かす小さなスクリプトを、index.html に埋め込む。
+const launchScripts = [
+	// 本体の読み込みの失敗を逃さないよう、本体の script より前に置く。
+	{ entry: "src/launch-recovery.ts", injectTo: "head-prepend" },
+	{ entry: "src/launch-mascot.ts", injectTo: "body" },
+] as const;
+
+function inlineLaunchScripts(): Plugin {
 	return {
-		name: "inline-launch-mascot",
-		async transformIndexHtml() {
-			const result = await build({
-				configFile: false,
-				logLevel: "silent",
-				publicDir: false,
-				build: {
-					write: false,
-					minify: true,
-					lib: {
-						entry: "src/launch-mascot.ts",
-						formats: ["iife"],
-						name: "launchMascot",
-					},
-				},
-			});
-			const [first] = Array.isArray(result) ? result : [result];
-
-			if (!first || !("output" in first)) {
-				throw new Error("起動中の表示のスクリプトをビルドできませんでした");
-			}
-
-			return [
-				{ tag: "script", children: first.output[0].code, injectTo: "body" },
-			];
-		},
+		name: "inline-launch-scripts",
+		transformIndexHtml: () =>
+			Promise.all(
+				launchScripts.map(async ({ entry, injectTo }) => ({
+					tag: "script",
+					children: await bundleScript(entry),
+					injectTo,
+				})),
+			),
 	};
+}
+
+async function bundleScript(entry: string): Promise<string> {
+	const result = await build({
+		configFile: false,
+		logLevel: "silent",
+		publicDir: false,
+		resolve: { tsconfigPaths: true },
+		build: {
+			write: false,
+			minify: true,
+			lib: { entry, formats: ["iife"], name: "launch" },
+		},
+	});
+	const [first] = Array.isArray(result) ? result : [result];
+
+	if (!first || !("output" in first)) {
+		throw new Error(`${entry} をビルドできませんでした`);
+	}
+
+	return first.output[0].code;
 }
 
 const config = defineConfig(({ isPreview }) => ({
@@ -54,7 +64,7 @@ const config = defineConfig(({ isPreview }) => ({
 		tanstackRouter({ target: "react", autoCodeSplitting: true }),
 		viteReact(),
 		vanillaExtractPlugin(),
-		inlineLaunchMascot(),
+		inlineLaunchScripts(),
 	],
 }));
 
