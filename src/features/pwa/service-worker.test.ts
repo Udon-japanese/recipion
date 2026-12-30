@@ -31,6 +31,7 @@ async function requestAsset(brokenCaches: Record<string, unknown>) {
 		importScripts: () => {},
 		caches: {
 			match: async () => undefined,
+			keys: async () => [],
 			open: async () => ({ put: async () => {} }),
 			...brokenCaches,
 		},
@@ -60,7 +61,17 @@ describe("サービスワーカー：ビルドしたファイルの取得", () =
 		["控えを保存できない", { open: async () => ({ put: fail }) }],
 		["キャッシュを開けない", { open: fail }],
 		["キャッシュを照合できない", { match: fail }],
+		[
+			"控えの中身が失われている（0バイト）",
+			{ match: async () => new Response("") },
+		],
 	])("%s ときも、届いたファイルを画面に返す", async (_label, brokenCaches) => {
 		expect(await requestAsset(brokenCaches)).toBe("js");
+	});
+
+	it("控えの中身を読めるときは、取りに行かずに控えを返す", async () => {
+		expect(
+			await requestAsset({ match: async () => new Response("控え") }),
+		).toBe("控え");
 	});
 });
