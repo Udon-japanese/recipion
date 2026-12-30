@@ -1,4 +1,10 @@
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
+import { IconButton } from "#/components/icon-button/icon-button";
+import {
+	SettingButton,
+	SettingGroup,
+} from "#/components/setting-list/setting-list";
+import { wide } from "#/components/setting-list/setting-list.css";
 import { useMediaQuery } from "#/components/use-media-query";
 import { ExpiryEstimateSetting } from "#/features/inventory/components/expiry-estimate-setting";
 import { LotRoundingSetting } from "#/features/inventory/components/lot-rounding-setting";
@@ -13,7 +19,6 @@ import * as styles from "./settings-page.css";
 export const settingsTabs = [
 	"inventory",
 	"ingredients",
-	"recipe",
 	"data",
 	"account",
 ] as const;
@@ -21,46 +26,119 @@ export const settingsTabs = [
 export type SettingsTab = (typeof settingsTabs)[number];
 
 const tabLabels: Record<SettingsTab, string> = {
-	inventory: "在庫",
-	ingredients: "材料",
-	recipe: "レシピ",
-	data: "データ",
+	inventory: "料理と在庫",
+	ingredients: "材料と呼び名",
+	data: "バックアップ",
 	account: "アカウント",
 };
 
 type SettingsPageProps = {
-	tab: SettingsTab;
-	onTabChange: (tab: SettingsTab) => void;
-	// 材料の欄（自分の材料と呼び名）。
+	// 開いている分類（undefined は、狭い画面では一覧、広い画面では最初の分類）。
+	tab: SettingsTab | undefined;
+	onOpenTab: (tab: SettingsTab) => void;
+	// 狭い画面で、分類から一覧へ戻る。
+	onBack: () => void;
+	// 狭い画面の一覧の一番上（ログインしている人、またはログインへの案内）。
+	accountEntry: ReactNode;
+	// うちの人数の行（ログインしているときだけ渡す）。
+	householdSize?: ReactNode;
+	// 材料の数（ログインしているときだけ渡す。count が undefined なら、読み込み中）。
+	ingredientSummary?: { count: number | undefined };
 	ingredients: ReactNode;
-	// レシピの欄（うちの人数。ログインしているときだけ渡す。なければ、タブも出さない）。
-	recipe?: ReactNode;
-	// データの欄（書き出し・読み込み）。
 	data: ReactNode;
-	// アカウントの欄（ログインしているときだけ渡す。なければ、タブも出さない）。
+	// アカウントの中身（ログインしているときだけ渡す）。
 	account?: ReactNode;
 };
 
-// 設定の画面。カテゴリごとにタブで分ける（狭い画面は上に横並び、PC は左に縦並び）。
-// 在庫の設定は、この端末だけに保存する（ログインしていなくても開ける）。
-export function SettingsPage({
+// 設定の画面。広い画面は、左に分類・右に内容。狭い画面は、いまの値が見える一覧で、多いものは別の画面に分ける。
+// 在庫の設定は、この端末だけに保存する（ログインしていなくても使える）。
+export function SettingsPage(props: SettingsPageProps) {
+	const isWide = useMediaQuery(wide);
+	const tab =
+		props.tab === "account" && props.account === undefined
+			? undefined
+			: props.tab;
+
+	return isWide ? (
+		<WideSettings {...props} tab={tab ?? "inventory"} />
+	) : (
+		<NarrowSettings {...props} tab={tab === "inventory" ? undefined : tab} />
+	);
+}
+
+function NarrowSettings({
 	tab,
-	onTabChange,
+	onOpenTab,
+	onBack,
+	accountEntry,
+	householdSize,
+	ingredientSummary,
+	...panels
+}: SettingsPageProps & { tab: Exclude<SettingsTab, "inventory"> | undefined }) {
+	if (tab) {
+		return (
+			<div className={styles.page}>
+				<div className={styles.backRow}>
+					<IconButton
+						icon="chevron-left"
+						label="設定の一覧に戻る"
+						size="std"
+						tone="plain"
+						onClick={onBack}
+					/>
+					<h1 className={styles.title}>{tabLabels[tab]}</h1>
+				</div>
+				{panels[tab]}
+			</div>
+		);
+	}
+
+	return (
+		<div className={styles.page}>
+			<h1 className={styles.title}>設定</h1>
+			<SettingGroup>{accountEntry}</SettingGroup>
+			<SettingGroup title={tabLabels.inventory}>
+				<KitchenSettings householdSize={householdSize} />
+			</SettingGroup>
+			<SettingGroup title="データ">
+				<SettingButton
+					icon="book"
+					label={tabLabels.ingredients}
+					note="「とりむね」を「鶏むね肉」として扱う"
+					value={
+						ingredientSummary?.count === undefined
+							? undefined
+							: `${ingredientSummary.count}件`
+					}
+					hasValue={ingredientSummary !== undefined}
+					onClick={() => onOpenTab("ingredients")}
+				/>
+				<SettingButton
+					icon="arrow-down"
+					label={tabLabels.data}
+					note="ファイルに保存・ファイルから戻す"
+					onClick={() => onOpenTab("data")}
+				/>
+			</SettingGroup>
+			<InstallEntry />
+		</div>
+	);
+}
+
+function WideSettings({
+	tab: activeTab,
+	onOpenTab,
+	householdSize,
 	ingredients,
-	recipe,
 	data,
 	account,
-}: SettingsPageProps) {
+}: SettingsPageProps & { tab: SettingsTab }) {
 	const tabs = settingsTabs.filter(
-		(candidate) =>
-			(candidate !== "account" || account !== undefined) &&
-			(candidate !== "recipe" || recipe !== undefined),
+		(candidate) => candidate !== "account" || account !== undefined,
 	);
-	const activeTab = tabs.includes(tab) ? tab : "inventory";
 	const tabRefs = useRef(new Map<SettingsTab, HTMLButtonElement>());
-	const isWide = useMediaQuery(styles.wide);
 
-	// 矢印キーで隣のタブへ（横並びでも縦並びでも、どちらの矢印でも動く）。Home・End で端へ。
+	// 矢印キーで隣の分類へ。Home・End で端へ。
 	function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
 		const index = tabs.indexOf(activeTab);
 		const nextIndex =
@@ -83,7 +161,7 @@ export function SettingsPage({
 		const next = tabs[nextIndex];
 
 		if (next !== undefined) {
-			onTabChange(next);
+			onOpenTab(next);
 			tabRefs.current.get(next)?.focus();
 		}
 	}
@@ -91,14 +169,12 @@ export function SettingsPage({
 	return (
 		<div className={styles.page}>
 			<h1 className={styles.title}>設定</h1>
-			<InstallEntry />
-
 			<div className={styles.layout}>
 				<div
 					className={styles.tabList}
 					role="tablist"
-					aria-label="設定のカテゴリ"
-					aria-orientation={isWide ? "vertical" : "horizontal"}
+					aria-label="設定の分類"
+					aria-orientation="vertical"
 				>
 					{tabs.map((candidate) => (
 						<button
@@ -108,7 +184,11 @@ export function SettingsPage({
 							key={candidate}
 							id={`settings-tab-${candidate}`}
 							aria-selected={candidate === activeTab}
-							aria-controls={`settings-panel-${candidate}`}
+							aria-controls={
+								candidate === activeTab
+									? `settings-panel-${candidate}`
+									: undefined
+							}
 							tabIndex={candidate === activeTab ? 0 : -1}
 							ref={(node) => {
 								if (node) {
@@ -117,7 +197,7 @@ export function SettingsPage({
 									tabRefs.current.delete(candidate);
 								}
 							}}
-							onClick={() => onTabChange(candidate)}
+							onClick={() => onOpenTab(candidate)}
 							onKeyDown={handleKeyDown}
 						>
 							{tabLabels[candidate]}
@@ -131,9 +211,15 @@ export function SettingsPage({
 					id={`settings-panel-${activeTab}`}
 					aria-labelledby={`settings-tab-${activeTab}`}
 				>
-					{activeTab === "inventory" ? <InventorySettings /> : null}
+					{activeTab === "inventory" ? (
+						<>
+							<SettingGroup>
+								<KitchenSettings householdSize={householdSize} />
+							</SettingGroup>
+							<InstallEntry />
+						</>
+					) : null}
 					{activeTab === "ingredients" ? ingredients : null}
-					{activeTab === "recipe" ? recipe : null}
 					{activeTab === "data" ? data : null}
 					{activeTab === "account" ? account : null}
 				</div>
@@ -142,25 +228,21 @@ export function SettingsPage({
 	);
 }
 
-function InventorySettings() {
+function KitchenSettings({ householdSize }: { householdSize: ReactNode }) {
 	const [expiryEstimateLevel, setExpiryEstimateLevel] =
 		useExpiryEstimateLevel();
 	const [standInMode, setStandInMode] = useStorageItem(standInModeItem);
 	const [lotRounding, setLotRounding] = useStorageItem(lotRoundingItem);
 
 	return (
-		<section className={styles.section} aria-labelledby="settings-inventory">
-			<div className={styles.sectionHead}>
-				<h2 className={styles.sectionTitle} id="settings-inventory">
-					在庫
-				</h2>
-			</div>
+		<>
+			{householdSize}
 			<ExpiryEstimateSetting
 				level={expiryEstimateLevel}
 				onChange={setExpiryEstimateLevel}
 			/>
 			<StandInModeSetting mode={standInMode} onChange={setStandInMode} />
 			<LotRoundingSetting rounding={lotRounding} onChange={setLotRounding} />
-		</section>
+		</>
 	);
 }

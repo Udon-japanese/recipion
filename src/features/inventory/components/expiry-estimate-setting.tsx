@@ -1,4 +1,7 @@
-import { RadioList } from "#/components/radio-list/radio-list";
+import {
+	ChoiceSetting,
+	type SettingChoice,
+} from "#/components/setting-list/choice-setting";
 import type { ExpiryEstimateLevel } from "../domain/estimate-lot-expiry";
 
 export type ExpiryEstimateSettingProps = {
@@ -6,21 +9,21 @@ export type ExpiryEstimateSettingProps = {
 	onChange: (level: ExpiryEstimateLevel) => void;
 };
 
-const options: readonly {
-	value: ExpiryEstimateLevel;
-	label: string;
-	detail?: string;
-}[] = [
-	{ value: "off", label: "入れない" },
+const options: readonly SettingChoice<ExpiryEstimateLevel>[] = [
+	{
+		value: "off",
+		label: "入れない",
+		detail: "期限は、自分で入れたときだけ付きます",
+	},
 	{
 		value: "reliable",
 		label: "確実なものだけ",
-		detail: "野菜・冷凍・日持ちする保存食など",
+		detail: "野菜・冷凍・日持ちする保存食などに入れます",
 	},
 	{
 		value: "all",
 		label: "すべて",
-		detail: "肉・魚など、傷みやすいものにも短めの目安を入れる",
+		detail: "肉・魚など、傷みやすいものにも短めの目安を入れます",
 	},
 ];
 
@@ -30,9 +33,11 @@ export function ExpiryEstimateSetting({
 	onChange,
 }: ExpiryEstimateSettingProps) {
 	return (
-		<RadioList
-			legend="期限の目安の自動入力"
+		<ChoiceSetting
+			icon="clock"
+			label="期限の目安"
 			name="expiry-estimate-level"
+			description="在庫に入れるとき、期限の目安を自動で入れます。"
 			options={options}
 			value={level}
 			onChange={onChange}

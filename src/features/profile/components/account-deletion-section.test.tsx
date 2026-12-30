@@ -15,9 +15,7 @@ describe("AccountDeletionSection", () => {
 			/>,
 		);
 
-		await user.click(
-			screen.getByRole("button", { name: "アカウントを削除する" }),
-		);
+		await user.click(screen.getByRole("button", { name: /アカウントを削除/u }));
 
 		const send = screen.getByRole("button", { name: "確認のメールを送る" });
 
@@ -46,9 +44,7 @@ describe("AccountDeletionSection", () => {
 			/>,
 		);
 
-		await user.click(
-			screen.getByRole("button", { name: "アカウントを削除する" }),
-		);
+		await user.click(screen.getByRole("button", { name: /アカウントを削除/u }));
 		await user.type(screen.getByLabelText(/ハンドル/u), "user-abc123");
 		await user.click(
 			screen.getByRole("button", { name: "確認のメールを送る" }),
@@ -61,7 +57,7 @@ describe("AccountDeletionSection", () => {
 		await user.click(screen.getByRole("button", { name: "やめる" }));
 
 		expect(
-			screen.getByRole("button", { name: "アカウントを削除する" }),
+			screen.getByRole("button", { name: /アカウントを削除/u }),
 		).toBeInTheDocument();
 	});
 });

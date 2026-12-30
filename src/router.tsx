@@ -46,5 +46,7 @@ declare module "@tanstack/react-router" {
 		ownRecipeSearch?: StoredOwnRecipeSearch;
 		// みんなのレシピで、最後に探した条件（切り替えで戻るとき、URL へ戻す）。読むときは readPublicRecipeSearch で確かめる。
 		publicRecipeSearch?: StoredPublicRecipeSearch;
+		// 設定の一覧から開いた画面か（戻るとき、一覧を重ねて積まずに、履歴を戻る）。
+		openedFromSettingsList?: boolean;
 	}
 }

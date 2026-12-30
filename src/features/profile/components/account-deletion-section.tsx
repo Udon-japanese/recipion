@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { Button } from "#/components/button/button";
 import { useButtonAction } from "#/components/button/use-button-action";
+import { CornerSheet } from "#/components/corner-sheet/corner-sheet";
 import { Field, TextInput } from "#/components/field/field";
 import { Note } from "#/components/note/note";
+import {
+	SettingButton,
+	SettingGroup,
+	SettingMessage,
+} from "#/components/setting-list/setting-list";
 import * as styles from "./account-deletion-section.css";
 
 type AccountDeletionSectionProps = {
@@ -11,61 +16,84 @@ type AccountDeletionSectionProps = {
 	onRequestDeletion: () => Promise<boolean>;
 };
 
-type Step = "closed" | "confirming" | "sent";
+const sendFailedMessage =
+	"確認のメールを送れませんでした。時間をおいてもう一度お試しください。";
 
 // アカウントの削除。ハンドルを入力 → 確認のメールを送る → メールのリンクを開くと、すぐに削除される。
 export function AccountDeletionSection({
 	handle,
 	onRequestDeletion,
 }: AccountDeletionSectionProps) {
-	const [step, setStep] = useState<Step>("closed");
+	const [isOpen, setIsOpen] = useState(false);
+	const [isSent, setIsSent] = useState(false);
 	const [typedHandle, setTypedHandle] = useState("");
 	const action = useButtonAction();
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+	function close() {
+		setIsOpen(false);
+		setTypedHandle("");
+		setErrorMessage(null);
+	}
+
 	async function send() {
 		setErrorMessage(null);
 
-		try {
-			if (await onRequestDeletion()) {
-				setStep("sent");
+		if (await onRequestDeletion().catch(() => false)) {
+			setIsSent(true);
+			close();
 
-				return true;
-			}
-
-			setErrorMessage(
-				"確認のメールを送れませんでした。時間をおいてもう一度お試しください。",
-			);
-
-			return false;
-		} catch {
-			setErrorMessage(
-				"確認のメールを送れませんでした。時間をおいてもう一度お試しください。",
-			);
-
-			return false;
+			return true;
 		}
+
+		setErrorMessage(sendFailedMessage);
+
+		return false;
 	}
 
 	return (
-		<section className={styles.container} aria-label="アカウントの削除">
-			<h3 className={styles.title}>アカウントの削除</h3>
-
-			{step === "closed" ? (
-				<>
-					<p className={styles.note}>
-						アカウントと保存した情報を削除します。削除はすぐに行われ、取り消せません。
-					</p>
-					<div className={styles.actions}>
-						<Button variant="danger" onClick={() => setStep("confirming")}>
-							アカウントを削除する
-						</Button>
-					</div>
-				</>
+		<SettingGroup>
+			<SettingButton
+				label="アカウントを削除"
+				note="レシピと在庫も消えます。取り消せません"
+				tone="danger"
+				aria-haspopup="dialog"
+				onClick={() => {
+					setIsSent(false);
+					setIsOpen(true);
+				}}
+			/>
+			{isSent ? (
+				<SettingMessage>
+					<Note tone="success">
+						確認のメールを送りました。メールのリンクをこのブラウザで開くと、アカウントが削除されます（1時間以内）。メールが届かないときは、しばらく待ってからもう一度お試しください。リンクを開かなければ、何も削除されません。
+					</Note>
+				</SettingMessage>
 			) : null}
 
-			{step === "confirming" ? (
-				<>
+			<CornerSheet
+				open={isOpen}
+				role="alertdialog"
+				title="アカウントを削除しますか"
+				actions="inline"
+				onDismiss={action.isPending ? undefined : close}
+				left={{
+					label: "やめる",
+					icon: "close",
+					disabled: action.isPending,
+					onClick: close,
+				}}
+				right={{
+					label: "確認のメールを送る",
+					icon: "check",
+					danger: true,
+					status: action.status,
+					errorLabel: "送れませんでした",
+					disabled: typedHandle.trim() !== handle,
+					onClick: () => void action.run(send),
+				}}
+			>
+				<div className={styles.sheet}>
 					<ul className={styles.list}>
 						<li>
 							削除されるもの：レシピ（公開したものを含む）、在庫、食材の設定、表示名・ハンドル、ログインの状態。
@@ -89,38 +117,8 @@ export function AccountDeletionSection({
 						)}
 					</Field>
 					{errorMessage ? <Note tone="error">{errorMessage}</Note> : null}
-					<div className={styles.actions}>
-						<Button
-							variant="danger"
-							size="sm"
-							status={action.status}
-							successLabel="送りました"
-							errorLabel="送れませんでした"
-							disabled={typedHandle.trim() !== handle}
-							onClick={() => void action.run(send)}
-						>
-							確認のメールを送る
-						</Button>
-						<Button
-							variant="secondary"
-							size="sm"
-							onClick={() => {
-								setStep("closed");
-								setTypedHandle("");
-								setErrorMessage(null);
-							}}
-						>
-							やめる
-						</Button>
-					</div>
-				</>
-			) : null}
-
-			{step === "sent" ? (
-				<Note tone="success">
-					確認のメールを送りました。メールのリンクをこのブラウザで開くと、アカウントが削除されます（1時間以内）。メールが届かないときは、しばらく待ってからもう一度お試しください。リンクを開かなければ、何も削除されません。
-				</Note>
-			) : null}
-		</section>
+				</div>
+			</CornerSheet>
+		</SettingGroup>
 	);
 }

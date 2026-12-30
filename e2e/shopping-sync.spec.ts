@@ -130,7 +130,7 @@ test("ログアウトすると、この端末からその人のメモが消え�
 		await waitForShoppingSent(page);
 		expect(await countAccountItems(page)).toBeGreaterThan(0);
 
-		// ログアウトは、設定の「アカウント」のタブにある。
+		// ログアウトは、設定の「アカウント」にある。
 		await page.goto("/settings");
 		await page.getByRole("tab", { name: "アカウント" }).click();
 		await page.getByRole("button", { name: "ログアウト" }).click();

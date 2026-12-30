@@ -1,116 +1,151 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { readExpiryEstimateLevel } from "#/features/inventory/infrastructure/expiry-estimate-level-storage";
 import { standInModeItem } from "#/features/recipes/infrastructure/stand-in-mode-storage";
-import { AccountSettingsSection } from "./account-settings-section";
 import { SettingsPage, type SettingsTab } from "./settings-page";
 
+function setWide(isWide: boolean) {
+	Object.defineProperty(window, "matchMedia", {
+		configurable: true,
+		value: (query: string) => ({
+			matches: isWide && query.includes("min-width"),
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}),
+	});
+}
+
 afterEach(() => {
+	cleanup();
 	localStorage.clear();
+	Reflect.deleteProperty(window, "matchMedia");
 });
 
 function TestSettingsPage({
-	initialTab = "inventory",
+	initialTab,
 	loggedIn = false,
+	count,
 }: {
 	initialTab?: SettingsTab;
 	loggedIn?: boolean;
+	count?: number;
 }) {
-	const [tab, setTab] = useState<SettingsTab>(initialTab);
+	const [tab, setTab] = useState(initialTab);
 
 	return (
 		<SettingsPage
 			tab={tab}
-			onTabChange={setTab}
+			onOpenTab={setTab}
+			onBack={() => setTab(undefined)}
+			accountEntry={<p>アカウントの行</p>}
+			householdSize={loggedIn ? <p>人数の行</p> : undefined}
+			ingredientSummary={loggedIn ? { count } : undefined}
 			ingredients={<p>材料の欄</p>}
-			recipe={loggedIn ? <p>レシピの欄</p> : undefined}
-			data={<p>データの欄</p>}
-			account={
-				loggedIn ? (
-					<AccountSettingsSection
-						email="yamada@example.com"
-						signOut={<button type="button">ログアウト</button>}
-						deletion={<p>削除の欄</p>}
-					/>
-				) : undefined
-			}
+			data={<p>バックアップの欄</p>}
+			account={loggedIn ? <p>アカウントの欄</p> : undefined}
 		/>
 	);
 }
 
-describe("SettingsPage", () => {
-	it("期限の目安の自動入力は、初期値が「確実なものだけ」で、選び直すと、この端末に保存する", async () => {
+describe("SettingsPage（狭い画面）", () => {
+	it("一覧でいまの値が分かり、行を押したシートで選ぶと、保存して閉じる", async () => {
 		const user = userEvent.setup();
 
 		render(<TestSettingsPage />);
 
-		expect(
-			screen.getByRole("radio", { name: /確実なものだけ/u }),
-		).toBeChecked();
+		const row = screen.getByRole("button", { name: /期限の目安/u });
 
-		await user.click(screen.getByRole("radio", { name: /すべて/u }));
+		expect(row).toHaveTextContent("確実なものだけ");
 
-		expect(screen.getByRole("radio", { name: /すべて/u })).toBeChecked();
+		await user.click(row);
+		await user.click(
+			within(screen.getByRole("dialog")).getByRole("radio", {
+				name: /すべて/u,
+			}),
+		);
+
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(row).toHaveTextContent("すべて");
 		expect(readExpiryEstimateLevel(localStorage)).toBe("all");
 	});
 
-	it("冷凍野菜の代わりは、初期値が「自動で使う」で、選び直すと、この端末に保存する", async () => {
+	it("矢印キーで選び直している間は、シートを閉じない", async () => {
 		const user = userEvent.setup();
 
 		render(<TestSettingsPage />);
+		await user.click(screen.getByRole("button", { name: /冷凍野菜で代用/u }));
+		screen.getByRole("radio", { name: /自動/u }).focus();
+		await user.keyboard("{ArrowDown}");
 
-		expect(screen.getByRole("radio", { name: /自動で使う/u })).toBeChecked();
-
-		await user.click(screen.getByRole("radio", { name: /^毎回選ぶ$/u }));
-
-		expect(screen.getByRole("radio", { name: /^毎回選ぶ$/u })).toBeChecked();
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
 		expect(standInModeItem.read(localStorage)).toBe("ask");
 	});
 
-	it("タブで欄を切り替える（押す・矢印キー・Home/End）", async () => {
+	it("材料の数は、分かるまで「0件」と見せない。押すと別の画面が開き、戻れる", async () => {
+		const user = userEvent.setup();
+		const { rerender } = render(<TestSettingsPage loggedIn />);
+		const row = screen.getByRole("button", { name: /材料と呼び名/u });
+
+		expect(row).not.toHaveTextContent("件");
+
+		rerender(<TestSettingsPage loggedIn count={24} />);
+		expect(row).toHaveTextContent("24件");
+
+		await user.click(row);
+		expect(screen.getByText("材料の欄")).toBeInTheDocument();
+		expect(screen.queryByText("アカウントの行")).toBeNull();
+
+		await user.click(screen.getByRole("button", { name: "設定の一覧に戻る" }));
+		expect(screen.getByText("アカウントの行")).toBeInTheDocument();
+	});
+
+	it("ログインしていないときに、アカウントを開こうとすると、一覧を出す", () => {
+		render(<TestSettingsPage initialTab="account" />);
+
+		expect(screen.getByText("アカウントの行")).toBeInTheDocument();
+	});
+});
+
+describe("SettingsPage（広い画面）", () => {
+	it("選択肢をその場で切り替え、説明は選んだものに変わる", async () => {
+		setWide(true);
+		const user = userEvent.setup();
+
+		render(<TestSettingsPage />);
+		await user.click(screen.getByRole("button", { name: "毎回選ぶ" }));
+
+		expect(standInModeItem.read(localStorage)).toBe("ask");
+		expect(screen.getByText(/使うかどうかを毎回選びます/u)).toBeInTheDocument();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("分類を、押す・矢印キー・Home/End で切り替える", async () => {
+		setWide(true);
 		const user = userEvent.setup();
 
 		render(<TestSettingsPage loggedIn />);
-
-		await user.click(screen.getByRole("tab", { name: "データ" }));
-
-		expect(screen.getByRole("tab", { name: "データ" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
-		expect(screen.getByRole("tabpanel")).toHaveTextContent("データの欄");
-
-		await user.keyboard("{ArrowRight}");
-
-		expect(screen.getByRole("tab", { name: "アカウント" })).toHaveFocus();
-		expect(screen.getByText("yamada@example.com")).toBeInTheDocument();
+		await user.click(screen.getByRole("tab", { name: "バックアップ" }));
+		expect(screen.getByRole("tabpanel")).toHaveTextContent("バックアップの欄");
 
 		await user.keyboard("{ArrowDown}");
-
-		expect(screen.getByRole("tab", { name: "在庫" })).toHaveFocus();
-		expect(screen.getByRole("heading", { name: "在庫" })).toBeInTheDocument();
-
-		await user.keyboard("{End}");
-
 		expect(screen.getByRole("tab", { name: "アカウント" })).toHaveFocus();
+		expect(screen.getByRole("tabpanel")).toHaveTextContent("アカウントの欄");
 
 		await user.keyboard("{Home}");
-
-		expect(screen.getByRole("tab", { name: "在庫" })).toHaveFocus();
+		expect(screen.getByRole("tab", { name: "料理と在庫" })).toHaveFocus();
+		expect(screen.getByRole("tabpanel")).toHaveTextContent("人数の行");
 	});
 
-	it("ログインしていないときは、アカウントのタブを出さず、開こうとしても在庫を出す", () => {
+	it("ログインしていないときは、アカウントを出さない", () => {
+		setWide(true);
 		render(<TestSettingsPage initialTab="account" />);
 
 		expect(screen.queryByRole("tab", { name: "アカウント" })).toBeNull();
-		// レシピの設定（うちの人数）も、ログインしているときだけ。
-		expect(screen.queryByRole("tab", { name: "レシピ" })).toBeNull();
-		expect(screen.getByRole("tab", { name: "在庫" })).toHaveAttribute(
+		expect(screen.getByRole("tab", { name: "料理と在庫" })).toHaveAttribute(
 			"aria-selected",
 			"true",
 		);
-		expect(screen.queryByText("yamada@example.com")).toBeNull();
 	});
 });

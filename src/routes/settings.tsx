@@ -1,9 +1,22 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
+import {
+	createFileRoute,
+	useNavigate,
+	useRouter,
+} from "@tanstack/react-router";
+import { type ReactNode, useMemo } from "react";
 import * as v from "valibot";
 import { ButtonLink } from "#/components/button/button-link";
+import {
+	SettingButton,
+	SettingLink,
+	SettingRow,
+	SettingValue,
+} from "#/components/setting-list/setting-list";
+import { wide } from "#/components/setting-list/setting-list.css";
+import { useMediaQuery } from "#/components/use-media-query";
 import { pageTitle } from "#/config/app";
 import { SignOutButton } from "#/features/auth/components/sign-out-button";
+import { UserAvatar } from "#/features/avatar/components/user-avatar";
 import type {
 	BackupExportDependencies,
 	BackupImportDependencies,
@@ -31,6 +44,7 @@ import * as recipesApi from "#/features/recipes/infrastructure/recipes-api";
 import { AccountSettingsSection } from "#/features/settings/components/account-settings-section";
 import {
 	SettingsPage,
+	type SettingsTab,
 	settingsTabs,
 } from "#/features/settings/components/settings-page";
 import * as settingsStyles from "#/features/settings/components/settings-page.css";
@@ -43,9 +57,9 @@ import { useStorageItem } from "#/local-storage/use-storage-item";
 
 export const Route = createFileRoute("/settings")({
 	head: () => ({ meta: [{ title: pageTitle("設定") }] }),
-	// tab：在庫（inventory）／材料（ingredients）／レシピ（recipe）／データ（data）／アカウント（account）。
+	// tab：開いている分類（なければ、狭い画面は一覧、広い画面は最初の分類）。知らない値は、なしとして開く。
 	validateSearch: v.object({
-		tab: v.optional(v.picklist(settingsTabs), "inventory"),
+		tab: v.fallback(v.optional(v.picklist(settingsTabs)), undefined),
 	}),
 	component: SettingsRoute,
 });
@@ -83,6 +97,17 @@ function UserHouseholdSize({ userId }: { userId: string }) {
 	return <HouseholdSizeSetting {...householdSize} />;
 }
 
+function LoginRequired({ children }: { children: ReactNode }) {
+	return (
+		<section className={settingsStyles.section}>
+			<p className={settingsStyles.sectionNote}>{children}</p>
+			<div>
+				<ButtonLink to="/login">ログイン</ButtonLink>
+			</div>
+		</section>
+	);
+}
+
 function SettingsRoute() {
 	const { data: session } = useAppSession();
 	// 書き出す・置き換える買い物メモの持ち主（買い物メモの画面と同じ決め方）。
@@ -99,46 +124,72 @@ function SettingsRoute() {
 	const ingredients = useEditableIngredientDictionary(ingredientStore);
 	const { tab } = Route.useSearch();
 	const navigate = useNavigate({ from: "/settings" });
+	const router = useRouter();
+	const isWide = useMediaQuery(wide);
+
+	function openTab(next: SettingsTab) {
+		void navigate({
+			search: { tab: next },
+			replace: isWide,
+			state: isWide ? {} : { openedFromSettingsList: true },
+		});
+	}
+
+	function backToList() {
+		if (router.state.location.state.openedFromSettingsList) {
+			router.history.back();
+		} else {
+			void navigate({ search: {}, replace: true });
+		}
+	}
 
 	return (
 		<SettingsPage
 			tab={tab}
-			onTabChange={(next) => navigate({ search: { tab: next }, replace: true })}
+			onOpenTab={openTab}
+			onBack={backToList}
+			accountEntry={
+				session ? (
+					<SettingButton
+						leading={
+							<UserAvatar
+								userId={session.user.id}
+								avatar={session.user.avatar}
+								size={44}
+							/>
+						}
+						label={session.user.name}
+						note={session.user.email}
+						onClick={() => openTab("account")}
+					/>
+				) : userId || shoppingOwner === null ? (
+					<SettingRow
+						icon="users"
+						label={<SettingValue>{undefined}</SettingValue>}
+					/>
+				) : (
+					<SettingLink
+						to="/login"
+						icon="users"
+						label="ログイン"
+						note="在庫とレシピを使えるようになります"
+					/>
+				)
+			}
+			householdSize={
+				userId ? <UserHouseholdSize key={userId} userId={userId} /> : undefined
+			}
+			ingredientSummary={
+				userId ? { count: ingredients.entries?.length } : undefined
+			}
 			ingredients={
 				userId ? (
 					<IngredientDictionarySection {...ingredients} />
 				) : (
-					<section
-						className={settingsStyles.section}
-						aria-labelledby="settings-ingredients"
-					>
-						<h2
-							className={settingsStyles.sectionTitle}
-							id="settings-ingredients"
-						>
-							材料
-						</h2>
-						<p className={settingsStyles.sectionNote}>
-							ログインすると、自分の材料と呼び名を登録できます。
-						</p>
-						<div>
-							<ButtonLink to="/login">ログイン</ButtonLink>
-						</div>
-					</section>
+					<LoginRequired>
+						ログインすると、自分の材料と呼び名を登録できます。
+					</LoginRequired>
 				)
-			}
-			recipe={
-				userId ? (
-					<section
-						className={settingsStyles.section}
-						aria-labelledby="settings-recipe"
-					>
-						<h2 className={settingsStyles.sectionTitle} id="settings-recipe">
-							レシピ
-						</h2>
-						<UserHouseholdSize userId={userId} />
-					</section>
-				) : undefined
 			}
 			data={
 				<>
@@ -155,20 +206,9 @@ function SettingsRoute() {
 							importDependencies={createImportDependencies(session.user.id)}
 						/>
 					) : (
-						<section
-							className={settingsStyles.section}
-							aria-labelledby="settings-data"
-						>
-							<h2 className={settingsStyles.sectionTitle} id="settings-data">
-								在庫とレシピ
-							</h2>
-							<p className={settingsStyles.sectionNote}>
-								ログインすると、在庫とレシピを、ファイルに書き出したり、読み込んだりできます。
-							</p>
-							<div>
-								<ButtonLink to="/login">ログイン</ButtonLink>
-							</div>
-						</section>
+						<LoginRequired>
+							ログインすると、在庫とレシピも、ファイルに保存したり、ファイルから戻したりできます。
+						</LoginRequired>
 					)}
 				</>
 			}
@@ -176,6 +216,20 @@ function SettingsRoute() {
 				session ? (
 					<AccountSettingsSection
 						email={session.user.email}
+						profile={
+							<SettingLink
+								to="/profile"
+								leading={
+									<UserAvatar
+										userId={session.user.id}
+										avatar={session.user.avatar}
+										size={44}
+									/>
+								}
+								label="プロフィール"
+								note="表示名・ハンドル・アバター"
+							/>
+						}
 						signOut={
 							<SignOutButton
 								syncBeforeSignOut={(ownerScope) =>
