@@ -2,6 +2,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 
 import "./styles.css";
+import { hideLaunchScreenWhenReady } from "./launch-screen";
 import { getRouter } from "./router";
 
 // Web の画面の入口（ブラウザだけで描く SPA。HTML は index.html で、Cloudflare の静的ファイルとして配る）。
@@ -11,4 +12,7 @@ if (!container) {
 	throw new Error("index.html に #app がありません");
 }
 
-createRoot(container).render(<RouterProvider router={getRouter()} />);
+const router = getRouter();
+
+hideLaunchScreenWhenReady(router);
+createRoot(container).render(<RouterProvider router={router} />);
