@@ -12,6 +12,7 @@ import { pageTitle } from "#/config/app";
 import { IngredientDictionaryScope } from "#/features/ingredients/components/ingredient-dictionary-context";
 import { useIngredientDictionaryWithActions } from "#/features/ingredients/hooks/use-ingredient-dictionary";
 import { useOwnerScope } from "#/features/inventory/hooks/use-owner-scope";
+import { SceneMessage } from "#/features/mascot/components/scene-message";
 import { RecipeEditor } from "#/features/recipes/components/recipe-editor";
 import { RecipeParentMerge } from "#/features/recipes/components/recipe-parent-merge";
 import { RecipeRouteError } from "#/features/recipes/components/recipe-route-error";
@@ -129,10 +130,16 @@ export const Route = createFileRoute("/recipes/$publicId/edit")({
 
 function RecipeNotFound() {
 	return (
-		<>
-			<p>レシピが見つかりません。</p>
-			<Link to="/recipes">レシピ一覧へ</Link>
-		</>
+		<SceneMessage
+			scene="search"
+			title="レシピが見つかりません。"
+			titleAs="h1"
+			action={
+				<ButtonLink to="/recipes" variant="secondary" fullWidth>
+					レシピ一覧へ
+				</ButtonLink>
+			}
+		/>
 	);
 }
 

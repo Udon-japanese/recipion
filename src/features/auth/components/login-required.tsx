@@ -1,8 +1,7 @@
 import { useLocation } from "@tanstack/react-router";
 import { ButtonLink } from "#/components/button/button-link";
-import { MascotScene } from "#/features/mascot/components/mascot-scene";
+import { SceneMessage } from "#/features/mascot/components/scene-message";
 import type { MascotSceneId } from "#/features/mascot/domain/mascot-scene-id";
-import * as styles from "./login-required.css";
 
 export type LoginRequiredFeature =
 	"inventory" | "recipes" | "profile" | "other";
@@ -40,11 +39,12 @@ export function LoginRequired({ feature }: { feature: LoginRequiredFeature }) {
 	const { scene, title, description } = contents[feature];
 
 	return (
-		<section className={styles.root}>
-			<MascotScene scene={scene} height={168} />
-			<h1 className={styles.title}>{title}</h1>
-			<p className={styles.description}>{description}</p>
-			<div className={styles.action}>
+		<SceneMessage
+			scene={scene}
+			title={title}
+			titleAs="h1"
+			description={description}
+			action={
 				<ButtonLink
 					to="/login"
 					search={{ redirect: `${location.pathname}${location.searchStr}` }}
@@ -52,8 +52,8 @@ export function LoginRequired({ feature }: { feature: LoginRequiredFeature }) {
 				>
 					ログイン
 				</ButtonLink>
-			</div>
-			<p className={styles.note}>メールに届くコードだけで使えます</p>
-		</section>
+			}
+			note="メールに届くコードだけで使えます"
+		/>
 	);
 }

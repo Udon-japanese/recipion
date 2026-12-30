@@ -4,9 +4,7 @@ export const root = style({
 	display: "flex",
 	flexDirection: "column",
 	alignItems: "center",
-	justifyContent: "center",
-	minHeight: "60dvh",
-	paddingBlock: 24,
+	paddingBlock: 48,
 	textAlign: "center",
 });
 
@@ -14,6 +12,11 @@ export const title = style({
 	margin: "24px 0 0",
 	fontSize: "var(--font-size-xl)",
 	fontWeight: "var(--font-weight-extrabold)",
+	lineHeight: "var(--line-height-tight)",
+	// 探した言葉が長いときも、はみ出さない。
+	overflowWrap: "anywhere",
+	textWrap: "balance",
+	wordBreak: "auto-phrase",
 });
 
 export const description = style({

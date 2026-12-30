@@ -46,6 +46,16 @@ function Food({
 	);
 }
 
+function OpenFridge() {
+	return (
+		<>
+			<rect x="16" y="32" width="88" height="106" rx="15" fill="#8fcdf5" />
+			<rect x="24" y="40" width="72" height="90" rx="9" fill="#e4f4ff" />
+			<path d="M24 85H96" stroke="#8fcdf5" strokeWidth="4" />
+		</>
+	);
+}
+
 // れしぽよの形は、どの場面でも同じ（共通の Mascot）。まわりの物だけを変える。
 const scenes: Record<Exclude<MascotSceneId, "chef">, Scene> = {
 	bag: {
@@ -90,14 +100,60 @@ const scenes: Record<Exclude<MascotSceneId, "chef">, Scene> = {
 		mascot: { x: 60, y: 47, width: 44 },
 		front: (
 			<>
-				<rect x="16" y="32" width="88" height="106" rx="15" fill="#8fcdf5" />
-				<rect x="24" y="40" width="72" height="90" rx="9" fill="#e4f4ff" />
-				<path d="M24 85H96" stroke="#8fcdf5" strokeWidth="4" />
+				<OpenFridge />
 				<Food presetId="egg" x={43} y={64} size={36} />
 				<Food presetId="tomato" x={77} y={64} size={36} />
 				<Food presetId="onion" x={43} y={109} size={38} />
 				<Food presetId="eggplant" x={77} y={109} size={36} />
 			</>
+		),
+	},
+	"empty-fridge": {
+		width: 120,
+		height: 140,
+		mascot: { x: 60, y: 47, width: 44 },
+		front: <OpenFridge />,
+	},
+	pan: {
+		width: 92,
+		height: 72,
+		mascot: { x: 36, y: 56, width: 50 },
+		front: (
+			<>
+				<rect x="60" y="45" width="30" height="8" rx="4" fill="#292720" />
+				<path d="M4 42H68Q67 68 48 70H24Q5 68 4 42Z" fill="#4b4943" />
+				<rect x="2" y="39" width="68" height="7" rx="3.5" fill="#63605a" />
+			</>
+		),
+	},
+	search: {
+		width: 100,
+		height: 86,
+		mascot: { x: 46, y: 74, width: 50 },
+		front: (
+			<g transform="translate(13 20) scale(0.87)">
+				<path
+					d="M73 55L81 63"
+					stroke="#c98f58"
+					strokeWidth="6"
+					strokeLinecap="round"
+				/>
+				<circle
+					cx="64"
+					cy="46"
+					r="11"
+					fill="#e4f4ff"
+					stroke="#63605a"
+					strokeWidth="4"
+				/>
+				<path
+					d="M58 44Q59 40 63 39"
+					stroke="#fff"
+					strokeWidth="2.5"
+					strokeLinecap="round"
+					fill="none"
+				/>
+			</g>
 		),
 	},
 	icons: {

@@ -20,6 +20,7 @@ import {
 import { useMediaQuery } from "#/components/use-media-query";
 import { MASCOT_DISPLAY_NAME } from "#/config/app";
 import { normalizeIngredientName } from "#/features/ingredients/domain/normalize-ingredient-name";
+import { SceneMessage } from "#/features/mascot/components/scene-message";
 import { useStorageItem } from "#/local-storage/use-storage-item";
 import type { InventoryPurchaseOwnerScope } from "../application/inventory-purchase-outbox";
 import type { InventoryListItem } from "../application/inventory-query-repository";
@@ -638,19 +639,22 @@ export function InventoryList({
 			) : null}
 
 			{showEmpty ? (
-				<div className={styles.empty}>
-					<Mascot size={72} />
-					<p className={styles.srOnly}>在庫はまだありません。</p>
-					{registration ? (
-						<Button
-							leadingIcon={<Icon name="plus" size={20} />}
-							aria-haspopup="dialog"
-							onClick={() => handleRegistrationOpenChange(true)}
-						>
-							在庫に追加
-						</Button>
-					) : null}
-				</div>
+				<SceneMessage
+					scene="empty-fridge"
+					title="在庫はまだありません。"
+					action={
+						registration ? (
+							<Button
+								fullWidth
+								leadingIcon={<Icon name="plus" size={20} />}
+								aria-haspopup="dialog"
+								onClick={() => handleRegistrationOpenChange(true)}
+							>
+								在庫に追加
+							</Button>
+						) : null
+					}
+				/>
 			) : null}
 
 			{showFridge && view === "list" ? (

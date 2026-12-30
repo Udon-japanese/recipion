@@ -3,9 +3,11 @@ import * as v from "valibot";
 import { ButtonLink } from "#/components/button/button-link";
 import { Note } from "#/components/note/note";
 import { pageTitle } from "#/config/app";
+import { LoginRequired } from "#/features/auth/components/login-required";
 import { IngredientDictionaryScope } from "#/features/ingredients/components/ingredient-dictionary-context";
 import { useIngredientDictionaryWithActions } from "#/features/ingredients/hooks/use-ingredient-dictionary";
 import { useOwnerScope } from "#/features/inventory/hooks/use-owner-scope";
+import { SceneMessage } from "#/features/mascot/components/scene-message";
 import { RecipeEditor } from "#/features/recipes/components/recipe-editor";
 import { createForkDocument } from "#/features/recipes/domain/create-fork-document";
 import { collectOwnRecipeTags } from "#/features/recipes/domain/filter-own-recipes";
@@ -115,11 +117,17 @@ function NewRecipePage() {
 	if (ownerScope === null) return null;
 
 	if (ownerScope === "guest") {
-		return <p>レシピを登録するにはログインしてください。</p>;
+		return <LoginRequired feature="recipes" />;
 	}
 
 	if (fork?.status === "unavailable") {
-		return <p>もとにするレシピが見つかりません。</p>;
+		return (
+			<SceneMessage
+				scene="search"
+				title="もとにするレシピが見つかりません。"
+				titleAs="h1"
+			/>
+		);
 	}
 
 	return (

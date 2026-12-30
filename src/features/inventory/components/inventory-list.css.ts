@@ -85,14 +85,6 @@ export const sceneAddButton = style({
 	},
 });
 
-// 在庫がまだないとき：れしぽよと、追加の入口だけ（枠や地色はつけない）。
-export const empty = style({
-	display: "grid",
-	justifyItems: "center",
-	gap: 16,
-	padding: "56px 16px",
-});
-
 export const srOnly = style({
 	position: "absolute",
 	width: 1,

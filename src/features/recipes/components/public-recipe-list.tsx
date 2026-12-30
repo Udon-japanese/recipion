@@ -2,9 +2,9 @@ import { type SubmitEvent, useState } from "react";
 import { Button } from "#/components/button/button";
 import { Chip, ChipGroup } from "#/components/chip/chip";
 import { Field, SearchInput } from "#/components/field/field";
-import { Mascot } from "#/components/mascot/mascot";
 import { useMediaQuery } from "#/components/use-media-query";
 import { UserFacingError } from "#/errors/user-facing-error";
+import { SceneMessage } from "#/features/mascot/components/scene-message";
 import type { PublicRecipePage } from "../domain/public-recipe-search";
 import { maxSearchQueryLength } from "../domain/public-recipe-search";
 import {
@@ -169,16 +169,16 @@ export function PublicRecipeList({
 			</RecipeDialog>
 
 			{recipes.length === 0 ? (
-				<div className={styles.empty}>
-					<Mascot size={64} motion="still" />
-					<p className={styles.emptyText}>
-						{query === "" && tags.length === 0
+				<SceneMessage
+					scene={query === "" && tags.length === 0 ? "bowl" : "search"}
+					title={
+						query === "" && tags.length === 0
 							? "まだ、ほかの人が公開したレシピはありません。"
 							: query === ""
 								? "選んだタグに合うレシピは見つかりませんでした。"
-								: `「${query}」に合うレシピは見つかりませんでした。`}
-					</p>
-				</div>
+								: `「${query}」に合うレシピは見つかりませんでした。`
+					}
+				/>
 			) : (
 				<ul className={cardStyles.grid}>
 					{recipes.map((recipe) => (
