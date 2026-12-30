@@ -87,11 +87,7 @@ self.addEventListener("fetch", (event) => {
 // キャッシュは読めない・書けないことがある（容量の不足、ブラウザの設定など）。そのときも、届いたファイルは画面に返す。
 async function handleAsset(event) {
 	const { request } = event;
-	// 配信側が Vary: Origin を付けるため、取得経路（CORS の有無）が違うと、
-	// 同じ URL でも既定では一致しない。URL だけで照合する。
-	const cachedResponse = await caches
-		.match(request, { ignoreVary: true })
-		.catch(() => undefined);
+	const cachedResponse = await matchReadable(request).catch(() => undefined);
 
 	if (cachedResponse) {
 		return cachedResponse;
@@ -106,7 +102,43 @@ async function handleAsset(event) {
 	return response;
 }
 
+// 中身を確かめた控え（この Service Worker が動いている間だけ覚える）。
+const readableUrls = new Set();
+
+// キャッシュから、中身を読める応答だけを返す。
+// Firefox では、一覧は残ったまま中身のファイルだけが失われることがあり、「成功・0バイト」の応答が返る。
+// そのまま渡すと読み込みに失敗し、通常の再読み込みでは直らない（2026-12-31 に再現）。
+async function matchReadable(request, cacheName) {
+	// 配信側が Vary: Origin を付けるため、取得経路（CORS の有無）が違うと、
+	// 同じ URL でも既定では一致しない。URL だけで照合する。
+	const options = { cacheName, ignoreVary: true };
+	const response = await caches.match(request, options);
+	const url = typeof request === "string" ? request : request.url;
+
+	if (!response || readableUrls.has(url)) {
+		return response;
+	}
+
+	if ((await response.blob()).size === 0) {
+		return undefined;
+	}
+
+	readableUrls.add(url);
+
+	// 中身を読んだ応答は渡せないので、取り直す。
+	return caches.match(request, options);
+}
+
 async function saveToCache(request, response) {
+	// 前のビルドのキャッシュに壊れた控えがあると、そちらが先に見つかるので、消してから入れる。
+	for (const cacheName of await caches.keys()) {
+		if (cacheName.startsWith(CACHE_PREFIX)) {
+			const cache = await caches.open(cacheName);
+
+			await cache.delete(request, { ignoreVary: true });
+		}
+	}
+
 	const cache = await caches.open(CACHE_NAME);
 
 	await cache.put(request, response);
@@ -115,7 +147,7 @@ async function saveToCache(request, response) {
 // 画面の HTML は、今のビルドのキャッシュだけから探す（caches.match は、古いキャッシュから順に探すため。MDN）。
 // 前のビルドの HTML は、今のビルドのファイルと合わない。
 async function matchCurrentBuild(url) {
-	return caches.match(url, { cacheName: CACHE_NAME, ignoreVary: true });
+	return matchReadable(url, CACHE_NAME).catch(() => undefined);
 }
 
 // ネットワークで開けなかったときの画面：SPA の入口（どの画面も、これで開く）。
