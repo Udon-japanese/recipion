@@ -94,4 +94,21 @@ describe("useEditableIngredientDictionary", () => {
 		await act(async () => finishFirst());
 		await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
 	});
+
+	it("ほかの操作で変わったあとは、読み直せる", async () => {
+		const added = buildDictionaryEntry({ id: "added", name: "うちのたれ" });
+		const loadRemote = vi
+			.fn<IngredientDictionaryStore["loadRemote"]>()
+			.mockResolvedValueOnce([cached])
+			.mockResolvedValueOnce([cached, added]);
+		const store = createStore({ loadRemote });
+		const { result } = renderHook(() => useEditableIngredientDictionary(store));
+
+		await waitFor(() => expect(result.current.entries).toEqual([cached]));
+		act(() => result.current.reload());
+
+		await waitFor(() =>
+			expect(result.current.entries).toEqual([cached, added]),
+		);
+	});
 });

@@ -1,6 +1,8 @@
-// 書き出し・読み込みの画面（在庫とレシピ、買い物メモ）で共通の小さな処理。
+import type { ShoppingBackupData } from "../domain/shopping-backup-file";
 
-// 書き出したファイルを、端末に保存する（ダウンロード）。
+// バックアップの画面（在庫とレシピ、買い物メモ）で共通の小さな処理。
+
+// 作ったファイルを、端末に保存する（ダウンロード）。
 export function saveFileWithDownload(fileName: string, contents: string): void {
 	const url = URL.createObjectURL(
 		new Blob([contents], { type: "application/json" }),
@@ -18,7 +20,7 @@ export function formatCount(count: number): string {
 	return count.toLocaleString("ja-JP");
 }
 
-// 書き出した日時（日本時間）。
+// 保存した日時（日本時間）。
 export function formatBackupDate(value: string): string {
 	return new Intl.DateTimeFormat("ja-JP", {
 		timeZone: "Asia/Tokyo",
@@ -28,4 +30,10 @@ export function formatBackupDate(value: string): string {
 		hour: "numeric",
 		minute: "2-digit",
 	}).format(new Date(value));
+}
+
+export function describeShoppingContents(
+	data: Pick<ShoppingBackupData, "items" | "stores" | "branches">,
+): string {
+	return `項目${formatCount(data.items.length)}件・店${formatCount(data.stores.length)}件・条件つきメモ${formatCount(data.branches.length)}件`;
 }

@@ -31,7 +31,7 @@ export function IngredientDictionarySection({
 	entries,
 	loadError,
 	run,
-}: EditableIngredientDictionary) {
+}: Pick<EditableIngredientDictionary, "entries" | "loadError" | "run">) {
 	const isSideBySide = useMediaQuery(styles.sideBySide);
 	const [query, setQuery] = useState("");
 	const [selectedId, setSelectedId] = useState<string | null>(null);

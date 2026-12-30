@@ -85,20 +85,6 @@ export const section = style({
 	gap: 12,
 });
 
-export const sectionTitle = style({
-	margin: 0,
-	fontSize: "var(--font-size-lg)",
-	fontWeight: "var(--font-weight-bold)",
-});
-
-export const sectionHead = style({
-	display: "flex",
-	flexWrap: "wrap",
-	alignItems: "baseline",
-	justifyContent: "space-between",
-	gap: 8,
-});
-
 export const sectionNote = style({
 	margin: 0,
 	color: "var(--color-text-muted)",
