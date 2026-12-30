@@ -156,17 +156,22 @@ test.describe("前のビルドのキャッシュ", () => {
 	});
 });
 
-test("サービスワーカーが JS を渡せないときは、外して開き直す。次に開いても、登録し直さない", async ({
+for (const [label, file] of [
+	["画面の JS", "shopping"],
+	["アプリ本体の JS", "index"],
+]) test(`サービスワーカーが、${label} を渡せないときは、外して開き直す。次に開いても、登録し直さない`, async ({
 	page,
 }) => {
 	await waitForServiceWorker(page);
-	// fetch では読めるが、import では読めない応答（JS ではない種類）を、控えに入れる。
-	await page.evaluate(async () => {
-		for (const name of await caches.keys()) {
-			const cache = await caches.open(name);
+	// fetch では読めるが、画面では読めない応答（JS ではない種類）を、控えに入れる。
+	await page.evaluate(async (name) => {
+		const pattern = new RegExp(`/assets/${name}-[^/]+\\.js$`, "u");
+
+		for (const cacheName of await caches.keys()) {
+			const cache = await caches.open(cacheName);
 
 			for (const { url } of await cache.keys()) {
-				if (/\/assets\/shopping-[^/]+\.js$/u.test(url)) {
+				if (pattern.test(url)) {
 					await cache.put(
 						url,
 						new Response("壊れた控え", {
@@ -176,7 +181,7 @@ test("サービスワーカーが JS を渡せないときは、外して開き�
 				}
 			}
 		}
-	});
+	}, file);
 
 	const countRegistrations = () =>
 		page.evaluate(
@@ -190,4 +195,17 @@ test("サービスワーカーが JS を渡せないときは、外して開き�
 	await page.reload();
 	await expect(page.getByText("買うものはまだありません。")).toBeVisible();
 	expect(await countRegistrations()).toBe(0);
+});
+
+test("アプリ本体の JS が届かないときは、待たせ続けず、読み込み直しを出す", async ({
+	page,
+}) => {
+	await page.route("**/assets/index-*.js", (route) => route.abort());
+	await page.goto("/shopping");
+
+	await expect(page.getByText("アプリを読み込めませんでした。")).toBeVisible();
+
+	await page.unroute("**/assets/index-*.js");
+	await page.getByRole("button", { name: "もう一度読み込む" }).click();
+	await expect(page.getByText("買うものはまだありません。")).toBeVisible();
 });

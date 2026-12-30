@@ -3,7 +3,7 @@ import { MASCOT_BASE_WIDTH } from "./components/mascot/mascot-physics";
 import { PENDING_DELAY_MS } from "./components/route-pending/pending-timing";
 
 // 起動中の表示（index.html の #launch）を動かす。アプリ本体の JS を待たずに動かすため、
-// ビルドで index.html に埋め込む（vite.config.ts の inlineLaunchMascot）。React などを読まないこと。
+// ビルドで index.html に埋め込む（vite.config.ts の inlineLaunchScripts）。React などを読まないこと。
 const launch = document.getElementById("launch");
 const body = launch?.querySelector("i");
 
