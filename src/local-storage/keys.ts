@@ -33,6 +33,8 @@ export const storageKeys = {
 	shoppingSignedInOwner: "shopping-signed-in-owner",
 	// 買い物メモ：表示の切り替え（aisle＝売り場順 / store＝店ごと）。
 	shoppingView: "shopping-view",
+	// うちの人数の控え（だれのものかも持つ。設定の画面で、サーバーの返事を待たずに見せる。ログアウトで消す）。
+	householdSize: "household-size",
 	// レシピの入力：新規登録で、見出しの雛形を最初から入れるか。
 	recipeEditorTemplate: "recipe-editor-template",
 	// レシピの参照：見ているあいだ、画面を消灯させないか。

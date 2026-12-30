@@ -5,6 +5,7 @@ import { useButtonAction } from "#/components/button/use-button-action";
 import { ConfirmDialog } from "#/components/dialog/confirm-dialog";
 import { Note } from "#/components/note/note";
 import { START_PATH } from "#/config/app";
+import { householdSizeItem } from "#/features/recipes/infrastructure/household-size-storage";
 import { signedInOwnerStorage } from "#/features/shopping/infrastructure/signed-in-owner-storage";
 import { authClient } from "#/integrations/better-auth/auth-client";
 import { getAuthErrorMessage } from "#/integrations/better-auth/auth-error-message";
@@ -107,8 +108,9 @@ export function SignOutButton({
 				).catch(() => false);
 			}
 
-			// この端末の「いまログインしている人」の記憶を消す（次の人に、買い物メモを見せない）。
+			// この端末の「いまログインしている人」の記憶と、うちの人数の控えを消す（次の人に見せない）。
 			signedInOwnerStorage.remove();
+			householdSizeItem.remove();
 			await refetch();
 			await navigate({ to: START_PATH });
 

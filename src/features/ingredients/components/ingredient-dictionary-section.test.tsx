@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { UserFacingError } from "#/errors/user-facing-error";
 import { buildDictionaryEntry } from "#/test/builders/build-ingredient-dictionary";
@@ -9,10 +10,22 @@ import {
 	manageIngredientDictionary,
 } from "../application/manage-ingredient-dictionary";
 import type { IngredientDictionaryEntry } from "../domain/ingredient-dictionary";
+import {
+	type IngredientDictionaryStore,
+	useEditableIngredientDictionary,
+} from "../hooks/use-editable-ingredient-dictionary";
 import { IngredientDictionarySection } from "./ingredient-dictionary-section";
 
 const dashiId = "00000000-0000-4000-8000-000000000001";
 const eggId = "00000000-0000-4000-8000-000000000002";
+
+function Section({ store: initial }: { store: IngredientDictionaryStore }) {
+	const [store] = useState(initial);
+
+	return (
+		<IngredientDictionarySection {...useEditableIngredientDictionary(store)} />
+	);
+}
 
 // メモリの上で本当に動く辞書（サーバーでの確かめも、本物の manageIngredientDictionary を通す）。
 function createStore(initial: IngredientDictionaryEntry[]) {
@@ -61,9 +74,12 @@ function createStore(initial: IngredientDictionaryEntry[]) {
 	);
 
 	render(
-		<IngredientDictionarySection
-			loadEntries={() => repository.list()}
-			runCommand={runCommand}
+		<Section
+			store={{
+				loadCached: async () => undefined,
+				loadRemote: () => repository.list(),
+				send: runCommand,
+			}}
 		/>,
 	);
 
@@ -155,12 +171,15 @@ describe("IngredientDictionarySection", () => {
 		const user = userEvent.setup();
 
 		render(
-			<IngredientDictionarySection
-				loadEntries={async () => [dashi]}
-				runCommand={async () => {
-					throw new UserFacingError("材料は500個までです", {
-						code: "INVALID_INPUT",
-					});
+			<Section
+				store={{
+					loadCached: async () => undefined,
+					loadRemote: async () => [dashi],
+					send: async () => {
+						throw new UserFacingError("材料は500個までです", {
+							code: "INVALID_INPUT",
+						});
+					},
 				}}
 			/>,
 		);

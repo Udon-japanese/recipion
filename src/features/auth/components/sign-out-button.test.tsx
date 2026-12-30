@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { START_PATH } from "#/config/app";
+import { householdSizeItem } from "#/features/recipes/infrastructure/household-size-storage";
 import {
 	noUnsentAccountChanges,
 	type UnsentAccountChanges,
@@ -62,6 +63,7 @@ describe("SignOutButton", () => {
 		const user = userEvent.setup();
 
 		mocks.signOut.mockResolvedValue({ data: {}, error: null });
+		householdSizeItem.write({ userId: "user-1", householdSize: 2 });
 		render(<SignOutButton />);
 
 		await user.click(screen.getByRole("button", { name: "ログアウト" }));
@@ -71,6 +73,8 @@ describe("SignOutButton", () => {
 		await waitFor(() =>
 			expect(mocks.navigate).toHaveBeenCalledWith({ to: START_PATH }),
 		);
+		// 共用の端末で、次の人に見せない。
+		expect(householdSizeItem.read()).toBeNull();
 	});
 
 	it("失敗したら、理由を出して、移動しない", async () => {

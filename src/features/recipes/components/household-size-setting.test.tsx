@@ -5,63 +5,105 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ToastViewport } from "#/components/toast/toast-viewport";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useHouseholdSize } from "../hooks/use-household-size";
+import { householdSizeItem } from "../infrastructure/household-size-storage";
 import { HouseholdSizeSetting } from "./household-size-setting";
 
-// 画面の上のお知らせ（showToast）を、見えるようにする。
-beforeEach(() => {
-	render(<ToastViewport />);
+afterEach(() => {
+	cleanup();
+	householdSizeItem.remove();
 });
 
-afterEach(cleanup);
+function Setting(props: {
+	load: () => Promise<number | null>;
+	save?: (householdSize: number | null) => Promise<unknown>;
+}) {
+	return (
+		<HouseholdSizeSetting
+			{...useHouseholdSize({
+				userId: "user-1",
+				save: async () => {},
+				...props,
+			})}
+		/>
+	);
+}
 
-async function findSelect() {
-	const select = await screen.findByRole("combobox", { name: "うちの人数" });
+const never = () => new Promise<number | null>(() => {});
+const loadThree = async () => 3;
 
-	await waitFor(() => expect(select).toBeEnabled());
-
-	return select;
+function select() {
+	return screen.getByRole("combobox", { name: "うちの人数" });
 }
 
 describe("HouseholdSizeSetting", () => {
-	it("読み込んだ値を出し、選ぶとすぐに保存する。「設定しない」は null で保存する", async () => {
+	it("控えがあれば、サーバーの返事を待たずに見せて、変えられる", () => {
+		householdSizeItem.write({ userId: "user-1", householdSize: 2 });
+		render(<Setting load={never} />);
+
+		expect(select()).toHaveValue("2");
+		expect(select()).toBeEnabled();
+	});
+
+	it("控えがない・別の人の控えのときは「設定しない」と見せず、届いた値を控える", async () => {
+		householdSizeItem.write({ userId: "user-2", householdSize: 5 });
+		render(<Setting load={loadThree} />);
+
+		expect(select()).not.toHaveValue("none");
+		expect(select()).not.toHaveValue("5");
+		expect(select()).toBeDisabled();
+
+		await waitFor(() => expect(select()).toHaveValue("3"));
+		expect(householdSizeItem.read()).toEqual({
+			userId: "user-1",
+			householdSize: 3,
+		});
+	});
+
+	it("選ぶとすぐに保存する。「設定しない」は null で保存する", async () => {
 		const save = vi.fn(async () => {});
 
-		render(<HouseholdSizeSetting load={async () => 3} save={save} />);
+		render(<Setting load={loadThree} save={save} />);
+		await waitFor(() => expect(select()).toHaveValue("3"));
 
-		const select = await findSelect();
+		fireEvent.change(select(), { target: { value: "none" } });
 
-		expect(select).toHaveValue("3");
-
-		fireEvent.change(select, { target: { value: "4" } });
-
-		expect(
-			await screen.findByText("うちの人数を保存しました"),
-		).toBeInTheDocument();
-		expect(save).toHaveBeenLastCalledWith(4);
-
-		fireEvent.change(await findSelect(), { target: { value: "none" } });
-
-		await waitFor(() => expect(save).toHaveBeenLastCalledWith(null));
+		expect(select()).toHaveValue("none");
+		expect(save).toHaveBeenLastCalledWith(null);
+		await waitFor(() => expect(select()).toBeEnabled());
 	});
 
 	it("保存できなかったときは、元の値に戻して知らせる", async () => {
-		const save = vi.fn(async () => {
+		const save = async () => {
 			throw new Error("network");
-		});
+		};
 
-		render(<HouseholdSizeSetting load={async () => null} save={save} />);
+		render(<Setting load={loadThree} save={save} />);
+		await waitFor(() => expect(select()).toHaveValue("3"));
 
-		const select = await findSelect();
-
-		expect(select).toHaveValue("none");
-
-		fireEvent.change(select, { target: { value: "2" } });
+		fireEvent.change(select(), { target: { value: "2" } });
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"保存できませんでした",
 		);
-		expect(await findSelect()).toHaveValue("none");
+		expect(select()).toHaveValue("3");
+	});
+
+	it("読んでいる間に変えたら、あとから届いた古い値で上書きしない", async () => {
+		householdSizeItem.write({ userId: "user-1", householdSize: 2 });
+		let resolveLoad = (_value: number | null) => {};
+		const loading = new Promise<number | null>((resolve) => {
+			resolveLoad = resolve;
+		});
+		const load = () => loading;
+
+		render(<Setting load={load} />);
+		fireEvent.change(select(), { target: { value: "4" } });
+		await waitFor(() => expect(select()).toBeEnabled());
+		resolveLoad(2);
+		await loading;
+
+		expect(select()).toHaveValue("4");
 	});
 });
