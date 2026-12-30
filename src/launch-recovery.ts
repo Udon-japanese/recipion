@@ -41,8 +41,18 @@ function showFailure() {
 
 	button.type = "button";
 	button.textContent = "もう一度読み込む";
-	button.addEventListener("click", () => window.location.reload());
+	button.addEventListener("click", () => {
+		// 次の画面が届くまで、読み込み中の表示に戻す。
+		button.remove();
+		message.textContent = loadingMessage;
+		delete launch.dataset.failed;
+		window.location.reload();
+	});
+
+	const loadingMessage = message.textContent;
+
 	message.textContent = "アプリを読み込めませんでした。";
+	launch.dataset.failed = "";
 	launch.insertAdjacentElement("beforeend", button);
 	launch.dataset.shownAt ??= String(performance.now());
 }
