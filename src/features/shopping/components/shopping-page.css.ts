@@ -194,17 +194,6 @@ export const formError = style({
 });
 
 // 読み込み中・空：れしぴょんと一言。
-export const center = style({
-	display: "grid",
-	justifyItems: "center",
-	gap: 12,
-	padding: "32px 16px",
-	color: "var(--color-text-muted)",
-	textAlign: "center",
-});
-
-export const centerText = style({ margin: 0 });
-
 export const groups = style({
 	display: "grid",
 	gap: 16,

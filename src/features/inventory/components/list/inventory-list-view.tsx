@@ -2,6 +2,7 @@ import { useId, useMemo } from "react";
 import { SearchInput, SelectBox } from "#/components/field/field";
 import { Icon } from "#/components/icon/icon";
 import { DishArt } from "#/features/dish-art/components/dish-art";
+import { SceneMessage } from "#/features/mascot/components/scene-message";
 import {
 	type InventoryFridgeZone,
 	type InventoryTile,
@@ -211,11 +212,15 @@ export function InventoryListView({
 			) : null}
 
 			{sections.length === 0 ? (
-				<p className={styles.empty}>
-					{hidingEmpty && query.trim() === ""
-						? "ある在庫はありません（ない在庫は、かくしています）。"
-						: "見つかりませんでした。"}
-				</p>
+				<SceneMessage
+					{...(hidingEmpty && query.trim() === ""
+						? {
+								scene: "empty-fridge",
+								title: "ある在庫はありません。",
+								description: "ない在庫は、かくしています。",
+							}
+						: { scene: "search", title: "見つかりませんでした。" })}
+				/>
 			) : (
 				sections.map((section) => (
 					<section className={styles.section} key={section.id}>

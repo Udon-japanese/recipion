@@ -3,22 +3,26 @@ import { getShellLayout } from "./shell-layout";
 
 describe("getShellLayout", () => {
 	it.each([
-		["/shopping", true],
-		["/inventory", true],
-		["/recipes", true],
-		["/recipes/new", true],
-		["/recipes/abc/edit", true],
-		["/profile", false],
-		["/terms", false],
-		["/admin/reports", false],
-	])("%s：下部ナビ = %s", (pathname, bottomNav) => {
-		expect(getShellLayout(pathname)).toEqual({ frame: true, bottomNav });
+		["/shopping", true, "bag"],
+		["/inventory", true, "fridge"],
+		["/recipes", true, "bowl"],
+		["/recipes/new", true, "bowl"],
+		["/recipes/abc/edit", true, "bowl"],
+		["/profile", false, "chef"],
+		["/terms", false, "chef"],
+		["/admin/reports", false, "chef"],
+	])("%s：下部ナビ = %s、ロゴの絵 = %s", (pathname, bottomNav, logoScene) => {
+		expect(getShellLayout(pathname)).toEqual({
+			frame: true,
+			bottomNav,
+			logoScene,
+		});
 	});
 
 	it.each(["/login", "/account-deleted", "/dev/ui"])(
 		"%s：枠なし",
 		(pathname) => {
-			expect(getShellLayout(pathname)).toEqual({
+			expect(getShellLayout(pathname)).toMatchObject({
 				frame: false,
 				bottomNav: false,
 			});
@@ -29,6 +33,7 @@ describe("getShellLayout", () => {
 		expect(getShellLayout("/recipes-old")).toEqual({
 			frame: true,
 			bottomNav: false,
+			logoScene: "chef",
 		});
 	});
 });

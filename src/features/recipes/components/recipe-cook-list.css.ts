@@ -23,17 +23,6 @@ export const list = style({
 	listStyle: "none",
 });
 
-export const empty = style({
-	display: "grid",
-	justifyItems: "center",
-	gap: 12,
-	padding: "32px 16px",
-	color: "var(--color-text-muted)",
-	textAlign: "center",
-});
-
-export const emptyText = style({ margin: 0 });
-
 export const error = style({
 	margin: 0,
 	color: "var(--color-error)",

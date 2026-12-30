@@ -39,8 +39,6 @@ export const logo = style({
 	flex: 1,
 	minWidth: 0,
 	minHeight: 44,
-	fontSize: 18,
-	fontWeight: "var(--font-weight-extrabold)",
 	color: "var(--color-text)",
 	textDecoration: "none",
 });
@@ -170,8 +168,6 @@ export const brand = style({
 	gap: 8,
 	minHeight: 56,
 	padding: "0 8px",
-	fontSize: 18,
-	fontWeight: "var(--font-weight-extrabold)",
 	color: "var(--color-text)",
 	textDecoration: "none",
 });

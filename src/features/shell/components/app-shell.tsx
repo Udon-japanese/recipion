@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import { ButtonLink } from "#/components/button/button-link";
 import { Icon } from "#/components/icon/icon";
 import type { IconName } from "#/components/icon/icon-definitions";
-import { Mascot } from "#/components/mascot/mascot";
-import { APP_DISPLAY_NAME, START_PATH } from "#/config/app";
+import { START_PATH } from "#/config/app";
 import { UserAvatar } from "#/features/avatar/components/user-avatar";
+import { AppWordmark } from "#/features/mascot/components/app-wordmark";
+import { MascotScene } from "#/features/mascot/components/mascot-scene";
+import type { MascotSceneId } from "#/features/mascot/domain/mascot-scene-id";
 import { PullRefresh } from "#/features/pull-refresh/components/pull-refresh";
 import { useAppSession } from "#/integrations/better-auth/use-app-session";
 import { getShellLayout } from "../domain/shell-layout";
@@ -61,12 +63,12 @@ export function AppShell({
 	return (
 		<div className={styles.root}>
 			<PullRefresh onRefresh={onRefresh} />
-			<SideNav />
+			<SideNav logoScene={layout.logoScene} />
 
 			<header className={styles.header}>
 				<Link to={START_PATH} className={styles.logo}>
-					<Mascot size={22} />
-					{APP_DISPLAY_NAME}
+					<MascotScene scene={layout.logoScene} height={44} />
+					<AppWordmark height={23} />
 				</Link>
 				<Link
 					to="/settings"
@@ -130,14 +132,14 @@ function BottomNav() {
 	);
 }
 
-function SideNav() {
+function SideNav({ logoScene }: { logoScene: MascotSceneId }) {
 	const { data: session, isPending } = useAppSession();
 
 	return (
 		<aside className={styles.side}>
 			<Link to={START_PATH} className={styles.brand}>
-				<Mascot size={26} />
-				{APP_DISPLAY_NAME}
+				<MascotScene scene={logoScene} height={46} />
+				<AppWordmark height={24} />
 			</Link>
 
 			<nav className={styles.sideNav} aria-label="機能">

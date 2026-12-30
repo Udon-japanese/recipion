@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Button } from "#/components/button/button";
 import { Card } from "#/components/card/card";
-import { Mascot } from "#/components/mascot/mascot";
 import { UserFacingError } from "#/errors/user-facing-error";
+import { SceneMessage } from "#/features/mascot/components/scene-message";
 import {
 	formatCookDate,
 	groupRecipeCooksByDate,
@@ -57,12 +57,11 @@ export function RecipeCookList({ initialPage, loadMore }: RecipeCookListProps) {
 
 	if (entries.length === 0) {
 		return (
-			<div className={styles.empty}>
-				<Mascot size={64} motion="still" />
-				<p className={styles.emptyText}>
-					レシピの「つくった！」を押すと、ここに並びます。
-				</p>
-			</div>
+			<SceneMessage
+				scene="pan"
+				title="つくった記録はまだありません。"
+				description="レシピの「つくった！」を押すと、ここに並びます。"
+			/>
 		);
 	}
 

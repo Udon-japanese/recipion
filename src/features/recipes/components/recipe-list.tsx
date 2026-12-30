@@ -4,6 +4,7 @@ import { Chip, ChipGroup } from "#/components/chip/chip";
 import { Field, SearchInput } from "#/components/field/field";
 import { Mascot } from "#/components/mascot/mascot";
 import { Tag } from "#/components/tag/tag";
+import { SceneMessage } from "#/features/mascot/components/scene-message";
 import type { RecipeSummary } from "../application/recipe-repository";
 import {
 	collectOwnRecipeTags,
@@ -113,10 +114,11 @@ export function RecipeList({
 
 	if (recipes.length === 0) {
 		return (
-			<div className={styles.empty}>
-				<Mascot size={64} motion="still" />
-				<p className={styles.emptyText}>レシピはまだありません。</p>
-			</div>
+			<SceneMessage
+				scene="bowl"
+				title="レシピはまだありません。"
+				description="いつもの料理から、書いてみましょう。"
+			/>
 		);
 	}
 
@@ -182,23 +184,20 @@ export function RecipeList({
 					在庫と比べています...
 				</output>
 			) : isMakeableOnly && makeable?.status === "error" ? (
-				<div className={styles.empty}>
-					<Mascot size={64} motion="still" />
-					<p className={styles.emptyText}>
-						在庫と比べられませんでした。時間をおいて、もう一度お試しください。
-					</p>
-				</div>
+				<SceneMessage
+					scene="fridge"
+					title="在庫と比べられませんでした。"
+					description="時間をおいて、もう一度お試しください。"
+				/>
 			) : shownRecipes.length === 0 ? (
-				<div className={styles.empty}>
-					<Mascot size={64} motion="still" />
-					<p className={styles.emptyText}>
-						{describeNoMatch(
-							searchText.trim(),
-							activeTagFilters.length > 0,
-							isMakeableOnly,
-						)}
-					</p>
-				</div>
+				<SceneMessage
+					scene="search"
+					title={describeNoMatch(
+						searchText.trim(),
+						activeTagFilters.length > 0,
+						isMakeableOnly,
+					)}
+				/>
 			) : (
 				<Card>
 					<ul className={styles.list}>

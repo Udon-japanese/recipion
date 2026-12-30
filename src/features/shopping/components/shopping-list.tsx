@@ -6,7 +6,6 @@ import { ConfirmDialog } from "#/components/dialog/confirm-dialog";
 import { Field, SelectBox } from "#/components/field/field";
 import { Icon } from "#/components/icon/icon";
 import { IconButton } from "#/components/icon-button/icon-button";
-import { Mascot } from "#/components/mascot/mascot";
 import { Menu, type MenuItem } from "#/components/menu/menu";
 import { SegmentedControl } from "#/components/segmented-control/segmented-control";
 import { useExitPresence } from "#/components/sheet/use-exit-presence";
@@ -20,6 +19,7 @@ import { useDelayedFlag } from "#/components/use-delayed-flag";
 import { useMediaQuery } from "#/components/use-media-query";
 import type { InventoryPurchaseOwnerScope } from "#/features/inventory/application/inventory-purchase-outbox";
 import { inferItemCategory } from "#/features/item-category/domain/infer-item-category";
+import { SceneMessage } from "#/features/mascot/components/scene-message";
 import { useStorageItem } from "#/local-storage/use-storage-item";
 import type { ShoppingBranchRepository } from "../application/shopping-branch-repository";
 import type { ShoppingConversionDefaultRepository } from "../application/shopping-conversion-default-repository";
@@ -671,10 +671,11 @@ export function ShoppingList({
 			) : null}
 
 			{!isLoading && activeItems.length === 0 && branches.length === 0 ? (
-				<div className={styles.center}>
-					<Mascot size={64} motion="still" />
-					<p className={styles.centerText}>買うものはまだありません。</p>
-				</div>
+				<SceneMessage
+					scene="bag"
+					title="買うものはまだありません。"
+					description="足りないものを、思いついたときに書いておけます。"
+				/>
 			) : null}
 
 			{!isLoading && view === "store" ? (
