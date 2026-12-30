@@ -1,37 +1,45 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Button } from "#/components/button/button";
 import { useButtonAction } from "#/components/button/use-button-action";
-import { SearchInput, TextInput } from "#/components/field/field";
-import { IconButton } from "#/components/icon-button/icon-button";
+import { CornerSheet } from "#/components/corner-sheet/corner-sheet";
+import { SearchInput } from "#/components/field/field";
 import { Note } from "#/components/note/note";
+import {
+	SettingButton,
+	SettingGroup,
+	SettingRow,
+	SettingValue,
+} from "#/components/setting-list/setting-list";
 import { Tag } from "#/components/tag/tag";
-import { Toggle } from "#/components/toggle/toggle";
-import * as settingsStyles from "#/features/settings/components/settings-page.css";
+import { showToast } from "#/components/toast/toast-store";
+import { useMediaQuery } from "#/components/use-media-query";
 import { foldIngredientSearchText } from "../domain/ingredient-catalog";
 import {
 	createIngredientDictionary,
 	describeIngredientNameProblem,
-	findAliasProblem,
 	findIngredientNameProblem,
-	type IngredientDictionary,
 	type IngredientDictionaryEntry,
 	listUserAliases,
 } from "../domain/ingredient-dictionary";
 import type { EditableIngredientDictionary } from "../hooks/use-editable-ingredient-dictionary";
 import * as styles from "./ingredient-dictionary-section.css";
+import { IngredientEditor } from "./ingredient-editor";
 
-// 書き込みを送る。失敗したら、文を返す（成功なら null）。
-type Run = EditableIngredientDictionary["run"];
-
-// 設定の「材料」：自分の材料（在庫に登録したもの・ここで足したもの）と、その呼び名。
+// 設定の「材料と呼び名」：自分の材料（在庫に登録したもの・ここで足したもの）と、その呼び名。
 // 呼び名を足すと、レシピ・在庫・買い物メモで、同じ材料として扱う（本文やメモの文字は変えない）。
 export function IngredientDictionarySection({
 	entries,
 	loadError,
 	run,
 }: EditableIngredientDictionary) {
+	const isSideBySide = useMediaQuery(styles.sideBySide);
 	const [query, setQuery] = useState("");
-	const [openId, setOpenId] = useState<string | null>(null);
+	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const [isRemoving, setIsRemoving] = useState(false);
+	const [removeError, setRemoveError] = useState<{
+		id: string;
+		message: string;
+	} | null>(null);
 
 	const dictionary = createIngredientDictionary(entries ?? []);
 	const folded = foldIngredientSearchText(query);
@@ -42,351 +50,234 @@ export function IngredientDictionarySection({
 				foldIngredientSearchText(name).includes(folded),
 			),
 	);
+	const chosen = entries?.find((entry) => entry.id === selectedId);
+	// 並べて見せる幅では、選ぶ前も、最初の材料の中身を見せる。
+	const selected = chosen ?? (isSideBySide ? shown[0] : undefined);
 
-	return (
-		<section
-			className={settingsStyles.section}
-			aria-labelledby="settings-ingredients"
-		>
-			<div className={settingsStyles.sectionHead}>
-				<h2 className={settingsStyles.sectionTitle} id="settings-ingredients">
-					材料
-				</h2>
-			</div>
-			<p className={settingsStyles.sectionNote}>
-				在庫に登録した材料と、ここで足した材料です。呼び名（「とりむね」など）を足すと、レシピ・在庫・買い物メモで、同じ材料として扱います。
-			</p>
+	function select(id: string | null) {
+		setSelectedId(id);
+		setRemoveError(null);
+	}
 
-			<AddIngredientForm dictionary={dictionary} run={run} />
+	// 消した材料は、返事を待たずに一覧から外れる。待つ間に別の材料の確認に見えないよう、先に閉じる。
+	async function remove(entry: IngredientDictionaryEntry) {
+		setIsRemoving(false);
 
-			{loadError ? <Note tone="error">{loadError}</Note> : null}
+		const failure = await run({ kind: "remove", ingredientId: entry.id });
 
-			{entries === null ? (
-				loadError ? null : (
-					<p className={settingsStyles.sectionNote}>読み込んでいます…</p>
-				)
-			) : entries.length === 0 ? (
-				<p className={settingsStyles.sectionNote}>まだ材料はありません。</p>
-			) : (
-				<>
-					<SearchInput
-						aria-label="材料を探す"
-						placeholder="材料を探す"
-						autoComplete="off"
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-					/>
-					{shown.length === 0 ? (
-						<p className={settingsStyles.sectionNote}>見つかりませんでした。</p>
-					) : (
-						<ul className={styles.list} aria-label="自分の材料">
-							{shown.map((entry) => (
-								<IngredientRow
-									key={entry.id}
-									entry={entry}
-									dictionary={dictionary}
-									isOpen={openId === entry.id}
-									onToggle={() =>
-										setOpenId((current) =>
-											current === entry.id ? null : entry.id,
-										)
-									}
-									run={run}
-								/>
-							))}
-						</ul>
-					)}
-				</>
-			)}
-		</section>
-	);
-}
-
-// 名前と、追加のボタンが1組になった入力（材料の追加・呼び名の追加・名前の変更で使う）。
-function NameForm({
-	label,
-	buttonLabel,
-	initialValue = "",
-	successLabel,
-	check,
-	submit,
-}: {
-	label: string;
-	buttonLabel: string;
-	initialValue?: string;
-	successLabel: string;
-	// 送る前に確かめる（問題があれば、その文）。
-	check: (value: string) => string | null;
-	// 送る（失敗したら、その文）。
-	submit: (value: string) => Promise<string | null>;
-}): ReactNode {
-	const [value, setValue] = useState(initialValue);
-	const [message, setMessage] = useState<string | null>(null);
-	const action = useButtonAction();
-
-	async function handleSubmit() {
-		const problem = check(value);
-
-		if (problem) {
-			setMessage(problem);
+		if (failure) {
+			setRemoveError({ id: entry.id, message: failure });
+			setSelectedId(entry.id);
 
 			return;
 		}
 
-		await action.run(async () => {
-			const failure = await submit(value);
-
-			setMessage(failure);
-
-			if (failure) {
-				return false;
-			}
-
-			if (initialValue === "") {
-				setValue("");
-			}
-		});
+		setSelectedId((current) => (current === entry.id ? null : current));
+		showToast({ message: `「${entry.name}」を消しました` });
 	}
 
-	return (
-		<form
-			className={styles.nameForm}
-			onSubmit={(event) => {
-				event.preventDefault();
-				void handleSubmit();
+	const editor = selected ? (
+		<IngredientEditor
+			key={selected.id}
+			entry={selected}
+			dictionary={dictionary}
+			run={run}
+			removeError={removeError?.id === selected.id ? removeError.message : null}
+			onRemove={() => {
+				setSelectedId(selected.id);
+				setRemoveError(null);
+				setIsRemoving(true);
 			}}
-		>
-			<div className={styles.nameRow}>
-				<TextInput
-					aria-label={label}
-					placeholder={label}
-					autoComplete="off"
-					value={value}
-					onChange={(event) => {
-						setValue(event.target.value);
-						setMessage(null);
-					}}
-				/>
-				<Button
-					type="submit"
-					variant="secondary"
-					status={action.status}
-					successLabel={successLabel}
-					disabled={value.trim() === ""}
-				>
-					{buttonLabel}
-				</Button>
-			</div>
-			{message ? (
-				<p className={styles.message} role="alert">
-					{message}
-				</p>
-			) : null}
-		</form>
-	);
-}
-
-function AddIngredientForm({
-	dictionary,
-	run,
-}: {
-	dictionary: IngredientDictionary;
-	run: Run;
-}) {
-	return (
-		<NameForm
-			label="新しい材料の名前"
-			buttonLabel="足す"
-			successLabel="足しました"
-			check={(value) => {
-				const problem = findIngredientNameProblem(dictionary, value);
-
-				return problem ? describeIngredientNameProblem(problem) : null;
-			}}
-			submit={(name) => run({ kind: "create", name })}
 		/>
+	) : null;
+
+	return (
+		<div className={styles.layout}>
+			<div className={styles.listColumn}>
+				<SearchInput
+					aria-label="材料を探す・足す"
+					placeholder="材料を探す・足す"
+					autoComplete="off"
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+				/>
+				{loadError ? <Note tone="error">{loadError}</Note> : null}
+
+				{entries === null ? (
+					loadError ? null : (
+						<SettingGroup>
+							{["1", "2", "3"].map((key) => (
+								<SettingRow
+									key={key}
+									label={<SettingValue>{undefined}</SettingValue>}
+								/>
+							))}
+						</SettingGroup>
+					)
+				) : (
+					<>
+						<AddRow
+							key={query}
+							name={query.trim()}
+							dictionary={dictionary}
+							run={run}
+							onAdded={(added) =>
+								// 待つ間に次を打ち始めていたら、それを消さない。
+								setQuery((current) => (current.trim() === added ? "" : current))
+							}
+						/>
+						{shown.length > 0 ? (
+							<SettingGroup>
+								{shown.map((entry) => (
+									<IngredientRow
+										key={entry.id}
+										entry={entry}
+										isSelected={isSideBySide && entry.id === selected?.id}
+										opensSheet={!isSideBySide}
+										onClick={() => select(entry.id)}
+									/>
+								))}
+							</SettingGroup>
+						) : query.trim() === "" ? (
+							<p className={styles.note}>
+								まだ材料はありません。上の欄に名前を入れると足せます。在庫に入れた材料も、ここに並びます。
+							</p>
+						) : null}
+					</>
+				)}
+			</div>
+
+			{isSideBySide ? (
+				selected ? (
+					<section className={styles.detail} aria-label={selected.name}>
+						<h2 className={styles.detailTitle}>{selected.name}</h2>
+						{editor}
+					</section>
+				) : null
+			) : (
+				<CornerSheet
+					open={selected !== undefined && !isRemoving}
+					title={selected?.name ?? ""}
+					actions="inline"
+					onDismiss={() => select(null)}
+					right={{
+						label: "閉じる",
+						icon: "check",
+						onClick: () => select(null),
+					}}
+				>
+					{editor}
+				</CornerSheet>
+			)}
+
+			<CornerSheet
+				open={selected !== undefined && isRemoving}
+				role="alertdialog"
+				title={`${selected?.name ?? ""}を消しますか`}
+				onDismiss={() => setIsRemoving(false)}
+				left={{
+					label: "やめる",
+					icon: "close",
+					onClick: () => setIsRemoving(false),
+				}}
+				right={{
+					label: "消す",
+					icon: "trash",
+					danger: true,
+					onClick: () => {
+						if (selected) {
+							void remove(selected);
+						}
+					},
+				}}
+			>
+				<p className={styles.note}>
+					この材料と呼び名を消します。レシピや買い物メモの文字は変わりません。
+				</p>
+			</CornerSheet>
+		</div>
 	);
 }
 
 function IngredientRow({
 	entry,
-	dictionary,
-	isOpen,
-	onToggle,
-	run,
+	isSelected,
+	opensSheet,
+	onClick,
 }: {
 	entry: IngredientDictionaryEntry;
-	dictionary: IngredientDictionary;
-	isOpen: boolean;
-	onToggle: () => void;
-	run: Run;
+	isSelected: boolean;
+	opensSheet: boolean;
+	onClick: () => void;
 }) {
-	const userAliases = listUserAliases(entry);
-	const [removeError, setRemoveError] = useState<string | null>(null);
-	const removeAction = useButtonAction();
-	const editorId = `ingredient-editor-${entry.id}`;
+	const aliases = listUserAliases(entry);
 
 	return (
-		<li className={styles.row}>
-			<div className={styles.rowHead}>
-				<span className={styles.name}>{entry.name}</span>
-				{entry.hasInventory ? <Tag>在庫あり</Tag> : null}
-				{entry.unmanaged ? <Tag>管理しない</Tag> : null}
-				<span className={styles.aliases}>
-					{userAliases.length > 0 ? userAliases.join("・") : null}
+		<SettingButton
+			label={
+				<span className={styles.nameLine}>
+					{entry.name}
+					{entry.hasInventory ? <Tag>在庫あり</Tag> : null}
+					{entry.unmanaged ? <Tag>在庫で数えない</Tag> : null}
 				</span>
-				<IconButton
-					icon="edit"
-					label={`${entry.name}を直す`}
-					aria-expanded={isOpen}
-					aria-controls={editorId}
-					onClick={onToggle}
-				/>
-			</div>
-
-			{isOpen ? (
-				<div className={styles.editor} id={editorId}>
-					<NameForm
-						label={`${entry.name}の名前`}
-						buttonLabel="名前を変える"
-						initialValue={entry.name}
-						successLabel="変えました"
-						check={(value) => {
-							const problem = findIngredientNameProblem(
-								dictionary,
-								value,
-								entry,
-								{
-									allowOwnName: true,
-								},
-							);
-
-							return problem ? describeIngredientNameProblem(problem) : null;
-						}}
-						submit={(name) =>
-							run({ kind: "rename", ingredientId: entry.id, name })
-						}
-					/>
-
-					<UnmanagedSetting entry={entry} run={run} />
-
-					<div className={styles.aliasBlock}>
-						<p className={styles.aliasTitle}>呼び名</p>
-						{userAliases.length === 0 ? (
-							<p className={settingsStyles.sectionNote}>まだありません。</p>
-						) : (
-							<ul
-								className={styles.aliasList}
-								aria-label={`${entry.name}の呼び名`}
-							>
-								{userAliases.map((alias) => (
-									<li className={styles.alias} key={alias}>
-										{alias}
-										<IconButton
-											icon="close"
-											label={`呼び名「${alias}」を消す`}
-											onClick={() =>
-												void run({
-													kind: "remove-alias",
-													ingredientId: entry.id,
-													alias,
-												}).then(setRemoveError)
-											}
-										/>
-									</li>
-								))}
-							</ul>
-						)}
-						<NameForm
-							label={`${entry.name}の呼び名を足す`}
-							buttonLabel="呼び名を足す"
-							successLabel="足しました"
-							check={(value) => {
-								const problem = findAliasProblem(dictionary, entry, value);
-
-								return problem ? describeIngredientNameProblem(problem) : null;
-							}}
-							submit={(alias) =>
-								run({ kind: "add-alias", ingredientId: entry.id, alias })
-							}
-						/>
-					</div>
-
-					<div>
-						<Button
-							variant="danger"
-							status={removeAction.status}
-							disabledReason="在庫にあるため消せません。先に在庫から消してください"
-							disabled={entry.hasInventory}
-							onClick={() =>
-								void removeAction.run(async () => {
-									const failure = await run({
-										kind: "remove",
-										ingredientId: entry.id,
-									});
-
-									setRemoveError(failure);
-
-									return failure === null;
-								})
-							}
-						>
-							{entry.name}を消す
-						</Button>
-					</div>
-					{removeError ? (
-						<p className={styles.message} role="alert">
-							{removeError}
-						</p>
-					) : null}
-				</div>
-			) : null}
-		</li>
+			}
+			note={aliases.length > 0 ? aliases.join("・") : "呼び名はまだありません"}
+			aria-pressed={opensSheet ? undefined : isSelected}
+			aria-haspopup={opensSheet ? "dialog" : undefined}
+			onClick={onClick}
+		/>
 	);
 }
 
-// 「管理しない」の切り替え。在庫のある材料は、在庫で数えているので、切り替えられない。
-function UnmanagedSetting({
-	entry,
+// 探した名前の材料がなければ、その名前で足せる。
+function AddRow({
+	name,
+	dictionary,
 	run,
+	onAdded,
 }: {
-	entry: IngredientDictionaryEntry;
-	run: Run;
+	name: string;
+	dictionary: ReturnType<typeof createIngredientDictionary>;
+	run: EditableIngredientDictionary["run"];
+	onAdded: (name: string) => void;
 }) {
-	const [isSaving, setIsSaving] = useState(false);
-	const [message, setMessage] = useState<string | null>(null);
+	const action = useButtonAction();
+	const [failure, setFailure] = useState<string | null>(null);
+	const problem = findIngredientNameProblem(dictionary, name);
 
-	async function change(unmanaged: boolean) {
-		setIsSaving(true);
-		setMessage(
-			await run({ kind: "set-unmanaged", ingredientId: entry.id, unmanaged }),
-		);
-		setIsSaving(false);
+	// もうある名前は、下の一覧に出る。
+	if (name === "" || problem?.kind === "taken") {
+		return null;
+	}
+
+	if (problem) {
+		return <Note tone="warn">{describeIngredientNameProblem(problem)}</Note>;
 	}
 
 	return (
-		<div className={styles.unmanaged}>
-			<div className={styles.unmanagedRow}>
-				<span>
-					<span className={styles.aliasTitle}>管理しない</span>
-					<span className={styles.unmanagedNote}>
-						{entry.hasInventory
-							? "在庫にあるため、切り替えられません"
-							: "レシピから買い物メモに入れる候補にせず、「つくった」で引きません"}
-					</span>
-				</span>
-				<Toggle
-					label={`${entry.name}を管理しない`}
-					checked={entry.unmanaged}
-					disabled={entry.hasInventory || isSaving}
-					onChange={(checked) => void change(checked)}
-				/>
-			</div>
-			{message ? (
-				<p className={styles.message} role="alert">
-					{message}
-				</p>
-			) : null}
-		</div>
+		<>
+			<Button
+				variant="secondary"
+				fullWidth
+				status={action.status}
+				onClick={() =>
+					void action.run(async () => {
+						const message = await run({ kind: "create", name });
+
+						setFailure(message);
+
+						if (message) {
+							return false;
+						}
+
+						showToast({ message: `「${name}」を足しました` });
+						onAdded(name);
+					})
+				}
+			>
+				「{name}」を新しい材料として足す
+			</Button>
+			{failure ? <Note tone="error">{failure}</Note> : null}
+		</>
 	);
 }

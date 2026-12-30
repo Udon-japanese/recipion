@@ -1,7 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { getToasts } from "#/components/toast/toast-store";
 import { UserFacingError } from "#/errors/user-facing-error";
 import { buildDictionaryEntry } from "#/test/builders/build-ingredient-dictionary";
 import type { IngredientDictionaryRepository } from "../application/ingredient-dictionary-repository";
@@ -94,77 +95,139 @@ const egg = buildDictionaryEntry({
 	hasInventory: true,
 });
 
-function list() {
-	return screen.getByRole("list", { name: "自分の材料" });
+async function open(name: RegExp) {
+	const user = userEvent.setup();
+
+	await user.click(await screen.findByRole("button", { name }));
+
+	return user;
 }
 
 describe("IngredientDictionarySection", () => {
-	it("材料を足すと、一覧に出て、ボタンで「足しました」と伝える", async () => {
+	it("ない名前を探すと、その名前で足せる。もうある名前では、足す行を出さない", async () => {
 		const user = userEvent.setup();
 
 		createStore([dashi]);
-		await screen.findByText("マイだし");
+		await screen.findByRole("button", { name: /マイだし/u });
 
-		await user.type(screen.getByLabelText("新しい材料の名前"), "うちのたれ");
-		await user.click(screen.getByRole("button", { name: "足す" }));
+		const search = screen.getByLabelText("材料を探す・足す");
 
-		expect(await within(list()).findByText("うちのたれ")).toBeInTheDocument();
+		await user.type(search, "マイだし");
+		expect(screen.queryByRole("button", { name: /足す/u })).toBeNull();
+
+		await user.clear(search);
+		await user.type(search, "うちのたれ");
+		await user.click(
+			screen.getByRole("button", {
+				name: "「うちのたれ」を新しい材料として足す",
+			}),
+		);
+
 		expect(
-			await screen.findByText("足しました", { selector: "output" }),
+			await screen.findByRole("button", { name: /^うちのたれ/u }),
 		).toBeInTheDocument();
+		expect(search).toHaveValue("");
 	});
 
-	it("呼び名を足して、消せる（カタログの別名は出さない）", async () => {
-		const user = userEvent.setup();
-
+	it("呼び名を足して、消して、元に戻せる（カタログの別名は出さない）", async () => {
 		createStore([egg]);
-		await user.click(await screen.findByRole("button", { name: "卵を直す" }));
+		const user = await open(/^卵/u);
 
-		expect(screen.getByText("まだありません。")).toBeInTheDocument();
-		await user.type(screen.getByLabelText("卵の呼び名を足す"), "タマ");
-		await user.click(screen.getByRole("button", { name: "呼び名を足す" }));
-
-		const aliases = await screen.findByRole("list", { name: "卵の呼び名" });
-		expect(within(aliases).getByText("タマ")).toBeInTheDocument();
+		expect(screen.queryByRole("list", { name: "卵の呼び名" })).toBeNull();
+		await user.type(screen.getByLabelText("呼び名を足す"), "タマ");
+		await user.click(screen.getByRole("button", { name: "足す" }));
 
 		await user.click(
-			screen.getByRole("button", { name: "呼び名「タマ」を消す" }),
+			await screen.findByRole("button", { name: "呼び名「タマ」を消す" }),
 		);
-		await waitFor(() =>
-			expect(screen.queryByRole("list", { name: "卵の呼び名" })).toBeNull(),
-		);
+		expect(screen.queryByRole("list", { name: "卵の呼び名" })).toBeNull();
+
+		act(() => {
+			getToasts().at(-1)?.action?.onClick();
+		});
+		expect(
+			await screen.findByRole("list", { name: "卵の呼び名" }),
+		).toHaveTextContent("タマ");
+	});
+
+	it("名前は、書き換えたときだけ「保存」が出る", async () => {
+		createStore([dashi]);
+		const user = await open(/^マイだし/u);
+
+		expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
+		await user.type(screen.getByLabelText("名前"), "の素");
+		await user.click(screen.getByRole("button", { name: "保存" }));
+
+		expect(
+			await screen.findByRole("dialog", { name: "マイだしの素" }),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
 	});
 
 	it("使えない呼び名（別のカタログの食材の別名）は、送らずに理由を出す", async () => {
-		const user = userEvent.setup();
 		const { runCommand } = createStore([dashi]);
+		const user = await open(/^マイだし/u);
 
-		await user.click(
-			await screen.findByRole("button", { name: "マイだしを直す" }),
-		);
-		await user.type(
-			screen.getByLabelText("マイだしの呼び名を足す"),
-			"しょうゆ",
-		);
-		await user.click(screen.getByRole("button", { name: "呼び名を足す" }));
+		await user.type(screen.getByLabelText("呼び名を足す"), "しょうゆ");
+		await user.click(screen.getByRole("button", { name: "足す" }));
 
 		expect(screen.getByRole("alert")).toHaveTextContent("呼び名にできません");
 		expect(runCommand).not.toHaveBeenCalled();
 	});
 
-	it("在庫のある材料は消せず、ない材料は消せる", async () => {
-		const user = userEvent.setup();
+	it("消す前に確かめる。やめると残り、消すと一覧からなくなる", async () => {
 		const { runCommand } = createStore([egg, dashi]);
+		const user = await open(/^マイだし/u);
 
-		await user.click(await screen.findByRole("button", { name: "卵を直す" }));
-		await user.click(screen.getByRole("button", { name: "卵を消す" }));
+		await user.click(screen.getByRole("button", { name: "この材料を消す" }));
+		expect(
+			screen.getByRole("alertdialog", { name: "マイだしを消しますか" }),
+		).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "やめる" }));
 		expect(runCommand).not.toHaveBeenCalled();
 
-		await user.click(screen.getByRole("button", { name: "マイだしを直す" }));
-		await user.click(screen.getByRole("button", { name: "マイだしを消す" }));
+		await user.click(screen.getByRole("button", { name: "この材料を消す" }));
+		await user.click(screen.getByRole("button", { name: "消す" }));
 		await waitFor(() =>
-			expect(within(list()).queryByText("マイだし")).toBeNull(),
+			expect(screen.queryByRole("button", { name: /^マイだし/u })).toBeNull(),
 		);
+		expect(screen.getByRole("button", { name: /^卵/u })).toBeInTheDocument();
+	});
+
+	it("在庫のある材料は、消すことも、在庫で数えないようにすることもできない", async () => {
+		createStore([egg]);
+		await open(/^卵/u);
+
+		expect(
+			screen.getByRole("button", { name: "この材料を消す" }),
+		).toBeDisabled();
+		expect(
+			screen.getByRole("switch", { name: "卵を在庫で数える" }),
+		).toBeDisabled();
+	});
+
+	it("「在庫で数える」をオフにすると、「管理しない」として保存し、一覧に札が出る", async () => {
+		const { runCommand } = createStore([dashi]);
+		const user = await open(/^マイだし/u);
+		const toggle = screen.getByRole("switch", {
+			name: "マイだしを在庫で数える",
+		});
+
+		expect(toggle).toBeChecked();
+		await user.click(toggle);
+		expect(toggle).not.toBeChecked();
+		await waitFor(() =>
+			expect(runCommand).toHaveBeenCalledWith({
+				kind: "set-unmanaged",
+				ingredientId: dashiId,
+				unmanaged: true,
+			}),
+		);
+
+		await user.click(screen.getByRole("button", { name: "閉じる" }));
+		expect(
+			screen.getByRole("button", { name: /^マイだし.*在庫で数えない/u }),
+		).toBeInTheDocument();
 	});
 
 	it("サーバーで断られたら、その理由を出す", async () => {
@@ -183,48 +246,65 @@ describe("IngredientDictionarySection", () => {
 				}}
 			/>,
 		);
-		await screen.findByText("マイだし");
+		await screen.findByRole("button", { name: /^マイだし/u });
 
-		await user.type(screen.getByLabelText("新しい材料の名前"), "うちのたれ");
-		await user.click(screen.getByRole("button", { name: "足す" }));
+		await user.type(screen.getByLabelText("材料を探す・足す"), "うちのたれ");
+		await user.click(
+			screen.getByRole("button", { name: /新しい材料として足す/u }),
+		);
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"材料は500個までです",
 		);
 	});
-});
 
-describe("IngredientDictionarySection（管理しない）", () => {
-	it("在庫のない材料は「管理しない」を切り替えられ、一覧に札が出る。在庫のある材料は切り替えられない", async () => {
-		const user = userEvent.setup();
+	it("並べて見せる幅では、消して返事を待つ間に、別の材料の確認を出さない。断られたら、一覧に戻して理由を出す", async () => {
+		Object.defineProperty(window, "matchMedia", {
+			configurable: true,
+			value: () => ({
+				matches: true,
+				addEventListener: () => {},
+				removeEventListener: () => {},
+			}),
+		});
 
-		createStore([dashi, egg]);
+		try {
+			let refuse = () => {};
 
-		await user.click(
-			await screen.findByRole("button", { name: "マイだしを直す" }),
-		);
-		await user.click(
-			screen.getByRole("switch", { name: "マイだしを管理しない" }),
-		);
+			render(
+				<Section
+					store={{
+						loadCached: async () => undefined,
+						loadRemote: async () => [egg, dashi],
+						send: () =>
+							new Promise((_, reject) => {
+								refuse = () =>
+									reject(
+										new UserFacingError("消せませんでした", {
+											code: "INVALID_INPUT",
+										}),
+									);
+							}),
+					}}
+				/>,
+			);
+			const user = await open(/^マイだし/u);
 
-		// 行の頭（名前と「直す」の並び）に、札が出る。
-		const rowHead = screen.getByRole("button", {
-			name: "マイだしを直す",
-		}).parentElement;
+			await user.click(screen.getByRole("button", { name: "この材料を消す" }));
+			await user.click(screen.getByRole("button", { name: "消す" }));
 
-		if (!rowHead) throw new Error("行が見つかりません");
+			expect(screen.queryByRole("alertdialog")).toBeNull();
+			expect(screen.queryByRole("button", { name: /^マイだし/u })).toBeNull();
 
-		expect(await within(rowHead).findByText("管理しない")).toBeInTheDocument();
-		expect(
-			screen.getByRole("switch", { name: "マイだしを管理しない" }),
-		).toBeChecked();
-
-		await user.click(screen.getByRole("button", { name: "卵を直す" }));
-		expect(
-			screen.getByRole("switch", { name: "卵を管理しない" }),
-		).toBeDisabled();
-		expect(
-			screen.getByText("在庫にあるため、切り替えられません"),
-		).toBeInTheDocument();
+			await waitFor(() => {
+				refuse();
+				expect(screen.getByRole("alert")).toHaveTextContent("消せませんでした");
+			});
+			expect(
+				screen.getByRole("button", { name: /^マイだし/u }),
+			).toBeInTheDocument();
+		} finally {
+			Reflect.deleteProperty(window, "matchMedia");
+		}
 	});
 });
