@@ -23,6 +23,7 @@ import {
 } from "#/components/use-delayed-flag";
 import { useMediaQuery } from "#/components/use-media-query";
 import { MASCOT_DISPLAY_NAME } from "#/config/app";
+import { LoadFailed } from "#/errors/load-failed";
 import { normalizeIngredientName } from "#/features/ingredients/domain/normalize-ingredient-name";
 import { SceneMessage } from "#/features/mascot/components/scene-message";
 import { useStorageItem } from "#/local-storage/use-storage-item";
@@ -588,7 +589,16 @@ export function InventoryList({
 
 			{notices}
 
-			{errorMessage ? <Note tone="error">{errorMessage}</Note> : null}
+			{errorMessage && hasItems ? (
+				<Note tone="error">{errorMessage}</Note>
+			) : null}
+
+			{errorMessage && !hasItems ? (
+				<LoadFailed
+					title={`${errorMessage}。`}
+					onRetry={() => void loadItems()}
+				/>
+			) : null}
 
 			{isRegisteredButStale ? (
 				<Note tone="warn">

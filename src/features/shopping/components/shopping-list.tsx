@@ -17,6 +17,7 @@ import {
 } from "#/components/toast/toast-store";
 import { useDelayedFlag } from "#/components/use-delayed-flag";
 import { useMediaQuery } from "#/components/use-media-query";
+import { LoadFailed } from "#/errors/load-failed";
 import type { InventoryPurchaseOwnerScope } from "#/features/inventory/application/inventory-purchase-outbox";
 import { inferItemCategory } from "#/features/item-category/domain/infer-item-category";
 import { SceneMessage } from "#/features/mascot/components/scene-message";
@@ -527,7 +528,7 @@ export function ShoppingList({
 			{notices ? <div className={styles.notices}>{notices}</div> : null}
 
 			{/* 追加のシートを開いているときは、シートの中に出す。 */}
-			{errorMessage && !isAddingItem ? (
+			{errorMessage && !isAddingItem && !shopping.hasLoadFailed ? (
 				<p className={styles.formError} role="alert">
 					<Icon name="alert-triangle" size={20} />
 					{errorMessage}
@@ -670,7 +671,18 @@ export function ShoppingList({
 				/>
 			) : null}
 
-			{!isLoading && activeItems.length === 0 && branches.length === 0 ? (
+			{shopping.hasLoadFailed ? (
+				<LoadFailed
+					title="買い物メモを読み込めませんでした。"
+					description="メモを保存している場所を開けませんでした。"
+					onRetry={() => window.location.reload()}
+				/>
+			) : null}
+
+			{!isLoading &&
+			!shopping.hasLoadFailed &&
+			activeItems.length === 0 &&
+			branches.length === 0 ? (
 				<SceneMessage
 					scene="bag"
 					title="買うものはまだありません。"

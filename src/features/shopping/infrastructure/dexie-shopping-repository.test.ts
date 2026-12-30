@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getLocalDatabase } from "../../../local-db/database";
 import { createShoppingItem, type ShoppingItem } from "../domain/shopping-item";
 import { createDexieShoppingRepository } from "./dexie-shopping-repository";
@@ -9,6 +9,23 @@ const dexieShoppingRepository = createDexieShoppingRepository("guest");
 describe("dexieShoppingRepository", () => {
 	beforeEach(async () => {
 		await getLocalDatabase().shoppingItems.clear();
+	});
+
+	it("端末の保存領域を開けないときは、購読している画面に失敗を知らせる", async () => {
+		const database = getLocalDatabase();
+		const open = vi.spyOn(indexedDB, "open").mockImplementation(() => {
+			throw new DOMException("開けません", "UnknownError");
+		});
+
+		database.close({ disableAutoOpen: false });
+
+		const onError = vi.fn();
+		const unsubscribe = dexieShoppingRepository.watch(() => {}, onError);
+
+		await vi.waitFor(() => expect(onError).toHaveBeenCalled());
+		unsubscribe();
+		open.mockRestore();
+		database.close({ disableAutoOpen: false });
 	});
 
 	it("買い物項目を保存して取得できる", async () => {

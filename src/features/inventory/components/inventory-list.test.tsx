@@ -505,7 +505,7 @@ describe("InventoryList", () => {
 			"在庫を読み込めませんでした",
 		);
 
-		await user.click(screen.getByRole("button", { name: "更新" }));
+		await user.click(screen.getByRole("button", { name: "もう一度読み込む" }));
 
 		await waitFor(() => expect(loadInventoryItems).toHaveBeenCalledTimes(2));
 		expect(

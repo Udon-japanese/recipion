@@ -255,7 +255,7 @@ describe("ShoppingList", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("読み込みに失敗した場合はエラーを表示する", async () => {
+	it("読み込みに失敗した場合はエラーを表示し、メモが空だとは言わない", async () => {
 		const repository = createFakeShoppingRepository();
 
 		repository.failNext("list");
@@ -265,6 +265,7 @@ describe("ShoppingList", () => {
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"買い物メモを読み込めませんでした",
 		);
+		expect(screen.queryByText("買うものはまだありません。")).toBeNull();
 	});
 
 	it("0以下の数量を追加しない", async () => {

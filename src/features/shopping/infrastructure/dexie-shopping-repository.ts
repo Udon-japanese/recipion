@@ -105,6 +105,9 @@ export function createDexieShoppingRepository(
 				error: onError,
 			});
 
+			// liveQuery は、データベースを開けない失敗を知らせない（Dexie 4.4.7 の実装）ので、別に受け取る。
+			getLocalDatabase().open().catch(onError);
+
 			return () => subscription.unsubscribe();
 		},
 	} satisfies ShoppingRepository;

@@ -11,11 +11,15 @@ export const routePendingOptions = {
 
 // 全画面に共通の、読み込み中の表示（ルーターの defaultPendingComponent）。
 // アプリを開いて最初の読み込みは、index.html の起動中の表示（#launch）が受け持つ。
-export function RoutePending() {
+export function RoutePending({
+	message = "よみこみ中...",
+}: {
+	message?: string;
+}) {
 	return (
 		<output className={styles.root}>
 			<Mascot size={56} motion="loop" />
-			よみこみ中...
+			{message}
 		</output>
 	);
 }

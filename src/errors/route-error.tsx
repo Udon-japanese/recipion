@@ -1,18 +1,19 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { useRouter } from "@tanstack/react-router";
-import { Button } from "#/components/button/button";
-import { Note } from "#/components/note/note";
 import {
 	LoginRequired,
 	type LoginRequiredFeature,
 } from "#/features/auth/components/login-required";
+import { LoadFailed } from "./load-failed";
 import {
 	describeError,
 	GENERIC_ERROR_MESSAGE,
 	isAuthRequiredError,
 } from "./user-facing-error";
 
-const RETRY_GUIDANCE = "時間をおいてもう一度お試しください。";
+// 画面の JS を読み込めなかったときの、各ブラウザの文（Chrome・Firefox／Safari）。
+const moduleLoadErrorPattern =
+	/dynamically imported module|importing a module script failed/iu;
 
 type RouteErrorProps = ErrorComponentProps & {
 	// 何を表示できなかったか（例：「レシピ」）。
@@ -34,32 +35,31 @@ export function RouteError({
 		return <LoginRequired feature={loginFeature} />;
 	}
 
-	const title = subject
-		? `${subject}を表示できませんでした`
-		: "表示できませんでした";
-
-	// 原因が分からない（内部の事情を隠した、汎用の文の）ときは、「うまく処理できませんでした」を重ねず、案内だけにする。
-	// 利用者に伝えてよい原因（入力の誤りなど）があるときは、それを添える。
 	const detail = describeError(error);
-	const guidance = detail === GENERIC_ERROR_MESSAGE ? RETRY_GUIDANCE : detail;
+
+	function retry() {
+		// 読み込みに失敗した JS は、画面を開き直さないと、読み直されないことがある。
+		if (error instanceof Error && moduleLoadErrorPattern.test(error.message)) {
+			window.location.reload();
+
+			return;
+		}
+
+		reset();
+		void router.invalidate();
+	}
 
 	return (
-		<Note
-			tone="error"
-			action={
-				<Button
-					variant="secondary"
-					size="sm"
-					onClick={() => {
-						reset();
-						void router.invalidate();
-					}}
-				>
-					もう一度読み込む
-				</Button>
+		<LoadFailed
+			title={
+				subject
+					? `${subject}を表示できませんでした。`
+					: "表示できませんでした。"
 			}
-		>
-			{title}。{guidance}
-		</Note>
+			// 利用者に伝えてよい原因（入力の誤りなど）があるときだけ、それを出す。
+			description={detail === GENERIC_ERROR_MESSAGE ? undefined : detail}
+			fullPage
+			onRetry={retry}
+		/>
 	);
 }

@@ -1,6 +1,5 @@
 import {
 	createFileRoute,
-	Link,
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
@@ -8,6 +7,7 @@ import { useRef, useState } from "react";
 import * as v from "valibot";
 import { ButtonLink } from "#/components/button/button-link";
 import { Note } from "#/components/note/note";
+import { RoutePending } from "#/components/route-pending/route-pending";
 import { pageTitle } from "#/config/app";
 import { IngredientDictionaryScope } from "#/features/ingredients/components/ingredient-dictionary-context";
 import { useIngredientDictionaryWithActions } from "#/features/ingredients/hooks/use-ingredient-dictionary";
@@ -188,21 +188,28 @@ function EditRecipePage() {
 
 	if (isReloading) {
 		return (
-			<Note tone="info" spinning>
-				もとのレシピが、また変わりました。最新の内容を読み込んでいます…
-			</Note>
+			<RoutePending message="もとのレシピがまた変わったので、読み直しています..." />
 		);
 	}
 
 	if (merge && merged === null) {
 		if (!merge.source || merge.sections.length === 0) {
 			return (
-				<>
-					<p>取り込める変更はありません。</p>
-					<Link to="/recipes/$publicId" params={{ publicId: recipe.publicId }}>
-						レシピへ戻る
-					</Link>
-				</>
+				<SceneMessage
+					scene="bowl"
+					title="取り込める変更はありません。"
+					fullPage
+					action={
+						<ButtonLink
+							to="/recipes/$publicId"
+							params={{ publicId: recipe.publicId }}
+							variant="secondary"
+							fullWidth
+						>
+							レシピへ戻る
+						</ButtonLink>
+					}
+				/>
 			);
 		}
 
