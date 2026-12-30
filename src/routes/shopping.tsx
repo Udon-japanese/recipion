@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { SlowPending } from "#/components/route-pending/route-pending";
 import { pageTitle } from "#/config/app";
 import { IngredientDictionaryScope } from "#/features/ingredients/components/ingredient-dictionary-context";
 import {
@@ -108,7 +109,7 @@ function ShoppingPage() {
 
 	// だれのメモかが決まるまでは、出さない（ゲストのメモを、一瞬でも見せない）。
 	if (ownerScope === null) {
-		return null;
+		return <SlowPending />;
 	}
 
 	return (

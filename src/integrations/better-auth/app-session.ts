@@ -31,6 +31,30 @@ export type ResolvedSession = {
 	isPending: boolean;
 };
 
+type StoreStatus = {
+	hasData: boolean;
+	isPending: boolean;
+	isUnconfirmed: boolean;
+};
+
+export type SettledSession = Pick<StoreStatus, "isUnconfirmed">;
+
+// Better Auth は、アプリに戻るたびに確かめ直し、未ログインならその間を「取得中」にする。
+// そのまま使うと画面が一度消えるので、確かめ直しの間は、前に分かった状態（settled）を保つ。
+export function keepSettledSession(
+	current: StoreStatus,
+	settled: SettledSession | null,
+): { isPending: boolean; isUnconfirmed: boolean } {
+	if (current.isPending && !current.hasData && settled) {
+		return { isPending: false, isUnconfirmed: settled.isUnconfirmed };
+	}
+
+	return {
+		isPending: current.isPending,
+		isUnconfirmed: current.isUnconfirmed,
+	};
+}
+
 // Better Auth のセッション（authClient.useSession）を、画面が使う形にする。
 // 取得中（isPending）は、ログイン状態に頼る部分が、読み込み中の表示を出す。
 export function toAppSession(store: StoreSession): ResolvedSession {

@@ -68,7 +68,7 @@ export function AppShell({
 			<header className={styles.header}>
 				<Link to={START_PATH} className={styles.logo}>
 					<MascotScene scene={layout.logoScene} height={44} />
-					<AppWordmark height={23} />
+					<AppWordmark height={17} />
 				</Link>
 				<Link
 					to="/settings"
@@ -139,7 +139,7 @@ function SideNav({ logoScene }: { logoScene: MascotSceneId }) {
 		<aside className={styles.side}>
 			<Link to={START_PATH} className={styles.brand}>
 				<MascotScene scene={logoScene} height={46} />
-				<AppWordmark height={24} />
+				<AppWordmark height={18} />
 			</Link>
 
 			<nav className={styles.sideNav} aria-label="機能">

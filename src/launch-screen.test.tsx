@@ -8,11 +8,15 @@ import {
 } from "@tanstack/react-router";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { PENDING_MIN_MS } from "./components/route-pending/pending-timing";
 import {
 	RoutePending,
 	routePendingOptions,
 } from "./components/route-pending/route-pending";
-import { hideLaunchScreenWhenReady } from "./launch-screen";
+import {
+	hideLaunchScreenWhenReady,
+	SESSION_WAIT_LIMIT_MS,
+} from "./launch-screen";
 
 afterEach(() => {
 	cleanup();
@@ -21,7 +25,10 @@ afterEach(() => {
 
 const launchScreen = () => document.getElementById("launch");
 
-function setup(loader: () => Promise<void>) {
+function setup(
+	loader: () => Promise<void>,
+	sessionKnown: Promise<void> = Promise.resolve(),
+) {
 	const launch = document.createElement("div");
 	launch.id = "launch";
 	document.body.appendChild(launch);
@@ -48,7 +55,7 @@ function setup(loader: () => Promise<void>) {
 		...routePendingOptions,
 	});
 
-	hideLaunchScreenWhenReady(router);
+	hideLaunchScreenWhenReady(router, sessionKnown);
 	render(<RouterProvider router={router} />);
 
 	return router;
@@ -80,6 +87,46 @@ describe("hideLaunchScreenWhenReady", () => {
 
 		router.history.push("/slow");
 		expect(await screen.findByRole("status")).toBeTruthy();
+	});
+
+	it("画面が描けても、ログイン状態が分かるまでは残す（中身が空の画面を見せない）", async () => {
+		let settleSession = () => {};
+		setup(
+			() => Promise.resolve(),
+			new Promise<void>((resolve) => {
+				settleSession = resolve;
+			}),
+		);
+
+		expect(await screen.findByText("ホーム")).toBeTruthy();
+		await act(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		});
+		expect(launchScreen()).not.toBeNull();
+
+		settleSession();
+		await waitFor(() => expect(launchScreen()).toBeNull());
+	});
+
+	it("ログイン状態が分からないままでも、上限の時間で消す", async () => {
+		setup(() => Promise.resolve(), new Promise<void>(() => {}));
+
+		await waitFor(() => expect(launchScreen()).toBeNull(), {
+			timeout: SESSION_WAIT_LIMIT_MS + 1000,
+		});
+	});
+
+	it("れしぽよを出したばかりなら、少し見せてから消す（一瞬だけ出して、ちらつかせない）", async () => {
+		setup(() => Promise.resolve());
+		const shownAt = performance.now();
+		const launch = launchScreen();
+		if (!launch) throw new Error("#launch がありません");
+		launch.dataset.shownAt = String(shownAt);
+
+		await waitFor(() => expect(launchScreen()).toBeNull());
+		expect(performance.now() - shownAt).toBeGreaterThanOrEqual(
+			PENDING_MIN_MS - 5,
+		);
 	});
 
 	it("最初の読み込みに失敗しても消し、エラーの画面を見せる", async () => {

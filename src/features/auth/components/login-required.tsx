@@ -42,7 +42,7 @@ export function LoginRequired({ feature }: { feature: LoginRequiredFeature }) {
 		<SceneMessage
 			scene={scene}
 			title={title}
-			titleAs="h1"
+			fullPage
 			description={description}
 			action={
 				<ButtonLink

@@ -9,14 +9,18 @@ import {
 import { Button } from "#/components/button/button";
 import { Icon } from "#/components/icon/icon";
 import { IconButton } from "#/components/icon-button/icon-button";
-import { Mascot } from "#/components/mascot/mascot";
 import { Note } from "#/components/note/note";
+import { PENDING_MIN_MS } from "#/components/route-pending/pending-timing";
 import { useExitPresence } from "#/components/sheet/use-exit-presence";
 import {
 	dismissPendingToast,
 	dismissToast,
 	showToast,
 } from "#/components/toast/toast-store";
+import {
+	LOADING_INDICATOR_DELAY_MS,
+	useDelayedFlag,
+} from "#/components/use-delayed-flag";
 import { useMediaQuery } from "#/components/use-media-query";
 import { MASCOT_DISPLAY_NAME } from "#/config/app";
 import { normalizeIngredientName } from "#/features/ingredients/domain/normalize-ingredient-name";
@@ -465,10 +469,22 @@ export function InventoryList({
 
 	const isOffline = itemsSource === "cache";
 	const hasItems = items.length > 0;
-	const showFridge = isMember && hasItems;
+	const isFirstLoading = isMember && isLoading && !hasItems;
+	// 読み込み中の知らせ。すぐ読めるとき（ふつう）は出さず、出したら、少しの間は見せる。
+	const isLoadingSlowly = useDelayedFlag(
+		isFirstLoading,
+		LOADING_INDICATOR_DELAY_MS,
+		PENDING_MIN_MS,
+	);
+	const showSkeleton = isMember && (isFirstLoading || isLoadingSlowly);
+	const showFridge = isMember && hasItems && !showSkeleton;
 	const showEmpty =
-		isMember && hasLoaded && !isLoading && !errorMessage && !hasItems;
-	const showSkeleton = isMember && isLoading && !hasItems;
+		isMember &&
+		hasLoaded &&
+		!isLoading &&
+		!errorMessage &&
+		!hasItems &&
+		!showSkeleton;
 	// 在庫があるか、読み込み中なら、表示の切り替えと追加を出す（読み込みのあとで、ボタンの位置が動かないように）。
 	const showControls = isMember && (hasItems || showSkeleton);
 	// おうちの表示では、操作を、絵の上部に重ねる。
@@ -572,13 +588,6 @@ export function InventoryList({
 
 			{notices}
 
-			{ownerScope === null ? (
-				<div className={styles.center}>
-					<Mascot size={64} />
-					<p>ログイン状態を確認しています…</p>
-				</div>
-			) : null}
-
 			{errorMessage ? <Note tone="error">{errorMessage}</Note> : null}
 
 			{isRegisteredButStale ? (
@@ -606,10 +615,16 @@ export function InventoryList({
 
 			{showSkeleton ? (
 				<>
-					<output className={styles.srOnly}>在庫を読み込んでいます</output>
+					{isLoadingSlowly ? (
+						<output className={styles.srOnly}>在庫を読み込んでいます</output>
+					) : null}
 
 					{view === "list" ? (
-						<div className={listStyles.skeletonRows} aria-hidden>
+						<div
+							className={listStyles.skeletonRows}
+							style={{ visibility: isLoadingSlowly ? "visible" : "hidden" }}
+							aria-hidden
+						>
 							{Array.from({ length: 6 }, (_, index) => (
 								<div
 									className={listStyles.skeleton}
@@ -620,14 +635,15 @@ export function InventoryList({
 						</div>
 					) : (
 						<>
-							{petVisible ? null : (
+							{isLoadingSlowly && !petVisible ? (
 								<div className={styles.loadingNote}>
 									<Note tone="info" spinning>
 										在庫を読み込んでいます…
 									</Note>
 								</div>
-							)}
+							) : null}
 							<InventorySceneLoading
+								slow={isLoadingSlowly}
 								night={night}
 								petVisible={petVisible}
 								toolbar={toolbar}

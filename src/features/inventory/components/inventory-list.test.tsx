@@ -273,7 +273,7 @@ describe("InventoryList", () => {
 			{ saved: "scene", scene: true },
 		] as const)(
 			"表示が $saved のとき、おうちの絵: $scene",
-			({ saved, scene }) => {
+			async ({ saved, scene }) => {
 				inventoryViewStorage.write(saved);
 				renderList([], { loadInventoryItems: pending });
 
@@ -281,7 +281,9 @@ describe("InventoryList", () => {
 				expect(
 					screen.queryByRole("region", { name: "れしぽよのおうち" }) !== null,
 				).toBe(scene);
-				expect(screen.getByRole("status")).toHaveTextContent(
+				// すぐ読めるときにちらつかないよう、読み込み中の知らせは、時間がかかるときだけ。
+				expect(screen.queryByRole("status")).not.toBeInTheDocument();
+				expect(await screen.findByRole("status")).toHaveTextContent(
 					"在庫を読み込んでいます",
 				);
 				expect(
@@ -293,10 +295,11 @@ describe("InventoryList", () => {
 			},
 		);
 
-		it("おうちでは、れしぽよが知らせ、隠していれば、お知らせを出す", () => {
+		it("おうちでは、れしぽよが知らせ、隠していれば、お知らせを出す", async () => {
 			inventoryViewStorage.write("scene");
 			const { unmount } = renderList([], { loadInventoryItems: pending });
 
+			await screen.findByRole("status");
 			expect(
 				screen.getByRole("button", { name: "れしぽよをつつく" }),
 			).toHaveAccessibleDescription("よみこみ中…");
@@ -306,6 +309,7 @@ describe("InventoryList", () => {
 			inventoryPetStorage.write(false);
 			renderList([], { loadInventoryItems: pending });
 
+			await screen.findAllByRole("status");
 			expect(
 				screen.queryByRole("button", { name: "れしぽよをつつく" }),
 			).not.toBeInTheDocument();

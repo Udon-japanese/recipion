@@ -41,4 +41,23 @@ describe("useDelayedFlag", () => {
 
 		expect(result.current).toBe(false);
 	});
+
+	it("minMs を決めると、出してからその時間がたつまでは true のまま（一瞬だけ出して、ちらつかせない）", () => {
+		vi.useFakeTimers();
+
+		const { result, rerender } = renderHook(
+			({ value }) => useDelayedFlag(value, 400, 500),
+			{ initialProps: { value: true } },
+		);
+
+		act(() => vi.advanceTimersByTime(410));
+		rerender({ value: false });
+		expect(result.current).toBe(true);
+
+		act(() => vi.advanceTimersByTime(480));
+		expect(result.current).toBe(true);
+
+		act(() => vi.advanceTimersByTime(20));
+		expect(result.current).toBe(false);
+	});
 });

@@ -1,7 +1,8 @@
 import { useRef } from "react";
+import type { MascotMotion } from "./animate-mascot";
 import * as styles from "./mascot.css";
 import { MASCOT_BASE_WIDTH } from "./mascot-physics";
-import { type MascotMotion, useMascotPhysics } from "./use-mascot-physics";
+import { useMascotPhysics } from "./use-mascot-physics";
 
 type MascotProps = {
 	// 体の幅（px）。舞台（動ける範囲）は、これに比例して大きくなる。

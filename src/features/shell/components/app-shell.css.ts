@@ -84,6 +84,9 @@ export const headerIconLink = style({
 });
 
 export const main = style({
+	// 中身を、画面の残りの高さまで広げる（案内だけの画面を、上下の真ん中に置けるように）。
+	display: "grid",
+	gridTemplateColumns: "minmax(0, 1fr)",
 	flex: 1,
 	minWidth: 0,
 	padding: 16,
@@ -94,6 +97,7 @@ export const main = style({
 });
 
 export const content = style({
+	width: "100%",
 	maxWidth: 960,
 	marginInline: "auto",
 });
@@ -167,6 +171,7 @@ export const brand = style({
 	alignItems: "center",
 	gap: 8,
 	minHeight: 56,
+	marginBottom: 20,
 	padding: "0 8px",
 	color: "var(--color-text)",
 	textDecoration: "none",

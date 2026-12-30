@@ -8,7 +8,7 @@ export function NotFoundPage() {
 		<SceneMessage
 			scene="search"
 			title="ページが見つかりません。"
-			titleAs="h1"
+			fullPage
 			action={
 				<ButtonLink to={START_PATH} variant="secondary" fullWidth>
 					買い物メモへ

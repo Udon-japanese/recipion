@@ -3,6 +3,7 @@ import { Card } from "#/components/card/card";
 import { Chip, ChipGroup } from "#/components/chip/chip";
 import { Field, SearchInput } from "#/components/field/field";
 import { Mascot } from "#/components/mascot/mascot";
+import { SlowPending } from "#/components/route-pending/route-pending";
 import { Tag } from "#/components/tag/tag";
 import { SceneMessage } from "#/features/mascot/components/scene-message";
 import type { RecipeSummary } from "../application/recipe-repository";
@@ -104,12 +105,7 @@ export function RecipeList({
 	}
 
 	if (isRestoring) {
-		return (
-			<output className={styles.empty}>
-				<Mascot size={64} motion="loop" />
-				よみこみ中...
-			</output>
-		);
+		return <SlowPending />;
 	}
 
 	if (recipes.length === 0) {
