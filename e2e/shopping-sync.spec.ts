@@ -131,10 +131,9 @@ test("ログアウトすると、この端末からその人のメモが消え�
 		expect(await countAccountItems(page)).toBeGreaterThan(0);
 
 		// ログアウトは、設定の「アカウント」にある。
-		await page.goto("/settings");
-		await page.getByRole("tab", { name: "アカウント" }).click();
+		await page.goto("/settings?tab=account");
 		await page.getByRole("button", { name: "ログアウト" }).click();
-		await expect(page).toHaveURL(/\/$/);
+		await expect(page).toHaveURL(/\/shopping$/);
 
 		await expect.poll(() => countAccountItems(page)).toBe(0);
 
