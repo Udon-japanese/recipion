@@ -3,7 +3,7 @@ import {
 	useNavigate,
 	useRouter,
 } from "@tanstack/react-router";
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
 import * as v from "valibot";
 import { ButtonLink } from "#/components/button/button-link";
 import {
@@ -15,6 +15,7 @@ import {
 import { wide } from "#/components/setting-list/setting-list.css";
 import { useMediaQuery } from "#/components/use-media-query";
 import { pageTitle } from "#/config/app";
+import { LoginRequired } from "#/features/auth/components/login-required";
 import { SignOutButton } from "#/features/auth/components/sign-out-button";
 import { UserAvatar } from "#/features/avatar/components/user-avatar";
 import type {
@@ -46,7 +47,6 @@ import {
 	type SettingsTab,
 	settingsTabs,
 } from "#/features/settings/components/settings-page";
-import * as settingsStyles from "#/features/settings/components/settings-page.css";
 import { useShoppingOwnerScope } from "#/features/shopping/hooks/use-shopping-owner-scope";
 import { signedInOwnerStorage } from "#/features/shopping/infrastructure/signed-in-owner-storage";
 import { syncDexieShoppingMemo } from "#/features/shopping/infrastructure/sync-dexie-shopping-memo";
@@ -94,17 +94,6 @@ function UserHouseholdSize({ userId }: { userId: string }) {
 	});
 
 	return <HouseholdSizeSetting {...householdSize} />;
-}
-
-function LoginRequired({ children }: { children: ReactNode }) {
-	return (
-		<section className={settingsStyles.section}>
-			<p className={settingsStyles.sectionNote}>{children}</p>
-			<div>
-				<ButtonLink to="/login">ログイン</ButtonLink>
-			</div>
-		</section>
-	);
 }
 
 function SettingsRoute() {
@@ -169,6 +158,7 @@ function SettingsRoute() {
 				) : (
 					<SettingLink
 						to="/login"
+						search={{ redirect: "/settings" }}
 						icon="users"
 						label="ログイン"
 						note="在庫とレシピを使えるようになります"
@@ -182,12 +172,10 @@ function SettingsRoute() {
 				userId ? { count: ingredients.entries?.length } : undefined
 			}
 			ingredients={
-				userId ? (
-					<IngredientDictionarySection {...ingredients} />
+				shoppingOwner === "guest" ? (
+					<LoginRequired feature="ingredients" fullPage={false} />
 				) : (
-					<LoginRequired>
-						ログインすると、自分の材料と呼び名を登録できます。
-					</LoginRequired>
+					<IngredientDictionarySection {...ingredients} />
 				)
 			}
 			data={
@@ -204,7 +192,12 @@ function SettingsRoute() {
 					}
 					login={
 						shoppingOwner === "guest" ? (
-							<ButtonLink to="/login" variant="secondary" size="sm">
+							<ButtonLink
+								to="/login"
+								search={{ redirect: "/settings?tab=data" }}
+								variant="secondary"
+								size="sm"
+							>
 								ログイン
 							</ButtonLink>
 						) : undefined
