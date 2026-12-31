@@ -79,14 +79,3 @@ export const backRow = style({
 	gap: 4,
 	marginInlineStart: -12,
 });
-
-export const section = style({
-	display: "grid",
-	gap: 12,
-});
-
-export const sectionNote = style({
-	margin: 0,
-	color: "var(--color-text-muted)",
-	fontSize: "var(--font-size-sm)",
-});
