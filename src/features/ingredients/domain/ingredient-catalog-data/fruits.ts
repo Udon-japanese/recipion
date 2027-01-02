@@ -211,4 +211,22 @@ export const fruitsEntries: readonly IngredientCatalogEntry[] =
 			]),
 			unitWeights: [{ unit: "個", grams: 70, approximate: true }],
 		}),
+		entry({
+			id: "watermelon",
+			name: "スイカ",
+			aliases: ["スイカ", "西瓜"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "カット(約500g)", quantity: 1, unit: "パック", per: 500 },
+			]),
+		}),
+		entry({
+			id: "melon",
+			name: "メロン",
+			aliases: ["メロン"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1個", quantity: 1, unit: "個", per: 1 },
+			]),
+		}),
 	]);

@@ -198,6 +198,15 @@ export const meatAndSeafoodEntries: readonly IngredientCatalogEntry[] =
 			]),
 		}),
 		entry({
+			id: "ground-beef",
+			name: "牛ひき肉",
+			aliases: ["牛ひき肉", "牛挽き肉", "牛ミンチ"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "200gパック", quantity: 1, unit: "パック", per: 200 },
+			]),
+		}),
+		entry({
 			id: "ground-chicken",
 			name: "鶏ひき肉",
 			aliases: ["鶏ひき肉", "鶏挽き肉", "鶏ミンチ"],
@@ -403,5 +412,190 @@ export const meatAndSeafoodEntries: readonly IngredientCatalogEntry[] =
 				},
 			]),
 			categoryId: "seafood",
+		}),
+		entry({
+			id: "beef-belly",
+			name: "牛バラ肉",
+			aliases: ["牛バラ肉", "牛バラ", "牛ばら肉"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "200gパック", quantity: 1, unit: "パック", per: 200 },
+			]),
+		}),
+		entry({
+			id: "beef-leg",
+			name: "牛もも肉",
+			aliases: ["牛もも肉", "牛もも"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "200gパック", quantity: 1, unit: "パック", per: 200 },
+			]),
+		}),
+		entry({
+			id: "pork-tenderloin",
+			name: "豚ヒレ肉",
+			aliases: ["豚ヒレ肉", "豚ヒレ"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "300gパック", quantity: 1, unit: "パック", per: 300 },
+			]),
+		}),
+		entry({
+			id: "ham",
+			name: "ハム",
+			aliases: ["ハム"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "4枚パック(約40g)", quantity: 1, unit: "パック", per: 40 },
+			]),
+			unitWeights: [{ unit: "枚", grams: 10, approximate: true }],
+		}),
+		entry({
+			id: "raw-ham",
+			name: "生ハム",
+			aliases: ["生ハム"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "50gパック", quantity: 1, unit: "パック", per: 50 },
+			]),
+			unitWeights: [{ unit: "枚", grams: 6, approximate: true }],
+		}),
+		entry({
+			id: "yellowtail",
+			name: "ぶり",
+			aliases: ["ぶり", "鰤"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "2切れパック", quantity: 1, unit: "パック", per: 2 },
+			]),
+			categoryId: "seafood",
+			// 出典のほかの切り身（鮭・たら）と同じ値を仮置きしている。
+			unitWeights: [{ unit: "切れ", grams: 100, approximate: true }],
+		}),
+		entry({
+			id: "mackerel",
+			name: "さば",
+			aliases: ["さば", "鯖"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "2切れパック", quantity: 1, unit: "パック", per: 2 },
+			]),
+			categoryId: "seafood",
+			unitWeights: [{ unit: "切れ", grams: 80, approximate: true }],
+		}),
+		entry({
+			id: "cod",
+			name: "たら",
+			aliases: ["たら", "鱈"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "2切れパック", quantity: 1, unit: "パック", per: 2 },
+			]),
+			categoryId: "seafood",
+			unitWeights: [{ unit: "切れ", grams: 100, approximate: true }],
+		}),
+		entry({
+			id: "horse-mackerel",
+			name: "あじ",
+			aliases: ["あじ", "鯵"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "2尾パック", quantity: 1, unit: "パック", per: 2 },
+			]),
+			categoryId: "seafood",
+			// 頭・骨などを除いた重さ。
+			unitWeights: [{ unit: "尾", grams: 70, approximate: true }],
+		}),
+		entry({
+			id: "sardine",
+			name: "いわし",
+			aliases: ["いわし", "鰯"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "3尾パック", quantity: 1, unit: "パック", per: 3 },
+			]),
+			categoryId: "seafood",
+			// 頭・骨などを除いた重さ。
+			unitWeights: [{ unit: "尾", grams: 50, approximate: true }],
+		}),
+		entry({
+			id: "saury",
+			name: "さんま",
+			aliases: ["さんま", "秋刀魚"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "2尾パック", quantity: 1, unit: "パック", per: 2 },
+			]),
+			categoryId: "seafood",
+			// 頭・骨などを除いた重さ。
+			unitWeights: [{ unit: "尾", grams: 100, approximate: true }],
+		}),
+		entry({
+			id: "tuna",
+			name: "まぐろ",
+			aliases: ["まぐろ", "鮪"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "150gパック", quantity: 1, unit: "パック", per: 150 },
+			]),
+			categoryId: "seafood",
+			// 刺身1切れ。
+			unitWeights: [{ unit: "切れ", grams: 15, approximate: true }],
+		}),
+		entry({
+			id: "scallop",
+			name: "ほたて",
+			aliases: ["ほたて", "帆立"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "150gパック", quantity: 1, unit: "パック", per: 150 },
+			]),
+			categoryId: "seafood",
+			unitWeights: [{ unit: "個", grams: 30, approximate: true }],
+		}),
+		entry({
+			id: "octopus",
+			name: "たこ",
+			aliases: ["たこ", "蛸"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "150gパック", quantity: 1, unit: "パック", per: 150 },
+			]),
+			categoryId: "seafood",
+		}),
+		entry({
+			id: "oyster",
+			name: "牡蠣",
+			aliases: ["牡蠣"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "150gパック", quantity: 1, unit: "パック", per: 150 },
+			]),
+			categoryId: "seafood",
+			unitWeights: [{ unit: "個", grams: 15, approximate: true }],
+		}),
+		entry({
+			id: "freshwater-clam",
+			name: "しじみ",
+			aliases: ["しじみ", "蜆"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "150gパック", quantity: 1, unit: "パック", per: 150 },
+			]),
+			categoryId: "seafood",
+			// 殻を除いた重さ。
+			unitWeights: [{ unit: "個", grams: 1.5, approximate: true }],
+		}),
+		entry({
+			id: "mentaiko",
+			name: "明太子",
+			aliases: ["明太子", "めんたいこ"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "100gパック", quantity: 1, unit: "パック", per: 100 },
+			]),
+			categoryId: "seafood",
+			// たらこの値を仮置きしている。
+			unitWeights: [{ unit: "腹", grams: 80, approximate: true }],
 		}),
 	]);

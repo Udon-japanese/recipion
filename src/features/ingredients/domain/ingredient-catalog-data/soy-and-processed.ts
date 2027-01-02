@@ -132,4 +132,76 @@ export const soyAndProcessedEntries: readonly IngredientCatalogEntry[] =
 			]),
 			unitWeights: [{ unit: "袋", grams: 200, approximate: true }],
 		}),
+		entry({
+			id: "grilled-tofu",
+			name: "焼き豆腐",
+			aliases: ["焼き豆腐", "焼豆腐"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1丁", quantity: 1, unit: "丁", per: 1 },
+			]),
+			// 木綿豆腐の値を仮置きしている。
+			unitWeights: [{ unit: "丁", grams: 300, approximate: true }],
+		}),
+		entry({
+			id: "freeze-dried-tofu",
+			name: "高野豆腐",
+			aliases: ["高野豆腐", "凍り豆腐"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "5個入り", quantity: 1, unit: "袋", per: 5 },
+			]),
+			categoryId: "pantry",
+			// 出典未確認（売り場でよく見る大きさ）。
+			unitWeights: [{ unit: "個", grams: 17, approximate: true }],
+		}),
+		entry({
+			id: "hanpen",
+			name: "はんぺん",
+			aliases: ["はんぺん"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1枚", quantity: 1, unit: "袋", per: 1 },
+			]),
+			// 出典未確認（売り場でよく見る大きさ）。
+			unitWeights: [{ unit: "枚", grams: 100, approximate: true }],
+		}),
+		entry({
+			id: "satsuma-age",
+			name: "さつま揚げ",
+			aliases: ["さつま揚げ", "薩摩揚げ"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "5枚入り", quantity: 1, unit: "袋", per: 5 },
+			]),
+		}),
+		entry({
+			id: "crab-stick",
+			name: "カニカマ",
+			aliases: ["カニカマ", "かに風味かまぼこ"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "10本パック", quantity: 1, unit: "パック", per: 10 },
+			]),
+		}),
+		entry({
+			id: "umeboshi",
+			name: "梅干し",
+			aliases: ["梅干し", "梅干", "うめぼし"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "10個パック", quantity: 1, unit: "パック", per: 10 },
+			]),
+			categoryId: "pantry",
+		}),
+		entry({
+			id: "boiled-soybeans",
+			name: "大豆水煮",
+			aliases: ["大豆水煮", "大豆の水煮"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "150g袋", quantity: 1, unit: "袋", per: 150 },
+			]),
+			categoryId: "pantry",
+		}),
 	]);

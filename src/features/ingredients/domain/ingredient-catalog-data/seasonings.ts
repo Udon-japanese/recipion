@@ -552,4 +552,96 @@ export const seasoningsEntries: readonly IngredientCatalogEntry[] =
 			// 油の値（大さじ12g）。
 			density: { gramsPerMl: 0.8, approximate: false },
 		}),
+		entry({
+			id: "honey",
+			name: "はちみつ",
+			aliases: ["はちみつ", "蜂蜜"],
+			stockUnitCode: "g",
+			// 大さじ21g。
+			density: { gramsPerMl: 1.4, approximate: false },
+		}),
+		entry({
+			id: "maple-syrup",
+			name: "メープルシロップ",
+			aliases: ["メープルシロップ"],
+			stockUnitCode: "g",
+			// 大さじ21g。
+			density: { gramsPerMl: 1.4, approximate: false },
+		}),
+		entry({
+			id: "jam",
+			name: "ジャム",
+			aliases: ["ジャム"],
+			stockUnitCode: "g",
+			// 大さじ21g。
+			density: { gramsPerMl: 1.4, approximate: false },
+		}),
+		entry({
+			id: "yakiniku-sauce",
+			name: "焼肉のたれ",
+			aliases: ["焼肉のたれ", "焼き肉のたれ"],
+			stockUnitCode: "ml",
+			// 大さじ18g。
+			density: { gramsPerMl: 1.2, approximate: false },
+		}),
+		entry({
+			id: "okonomi-sauce",
+			name: "お好み焼きソース",
+			aliases: ["お好み焼きソース", "お好みソース"],
+			stockUnitCode: "ml",
+		}),
+		entry({
+			id: "fish-sauce",
+			name: "ナンプラー",
+			aliases: ["ナンプラー", "ナムプラー"],
+			stockUnitCode: "ml",
+			// 大さじ18g。
+			density: { gramsPerMl: 1.2, approximate: false },
+		}),
+		entry({
+			id: "chili-oil",
+			name: "ラー油",
+			aliases: ["ラー油", "辣油"],
+			stockUnitCode: "ml",
+			// ほかの油の値（大さじ12g）を仮置きしている。
+			density: { gramsPerMl: 0.8, approximate: true },
+		}),
+		entry({
+			id: "tianmianjiang",
+			name: "甜麺醤",
+			aliases: ["甜麺醤", "テンメンジャン"],
+			stockUnitCode: "g",
+			// 大さじ21g。
+			density: { gramsPerMl: 1.4, approximate: false },
+		}),
+		entry({
+			id: "sesame-paste",
+			name: "ねりごま",
+			aliases: ["ねりごま", "練りごま"],
+			stockUnitCode: "g",
+			// 大さじ18g。
+			density: { gramsPerMl: 1.2, approximate: false },
+		}),
+		entry({
+			id: "whole-grain-mustard",
+			name: "粒マスタード",
+			aliases: ["粒マスタード"],
+			stockUnitCode: "g",
+			// マスタード（チューブ）の値（大さじ15g）を仮置きしている。
+			density: { gramsPerMl: 1.0, approximate: true },
+		}),
+		entry({
+			id: "yuzu-kosho",
+			name: "柚子胡椒",
+			aliases: ["柚子胡椒", "ゆずこしょう"],
+			stockUnitCode: "g",
+		}),
+		entry({
+			id: "lard",
+			name: "ラード",
+			aliases: ["ラード"],
+			stockUnitCode: "g",
+			// 大さじ12g。
+			density: { gramsPerMl: 0.8, approximate: false },
+		}),
 	]);
