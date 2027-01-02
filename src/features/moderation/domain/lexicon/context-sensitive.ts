@@ -73,4 +73,6 @@ export const innocentCookingPhrases: readonly string[] = [
 	"はだか麦",
 	"裸電球",
 	"素揚げ",
+	"沸かす",
+	"わかす",
 ];
