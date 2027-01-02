@@ -109,4 +109,15 @@ export const driedGoodsEntries: readonly IngredientCatalogEntry[] =
 			// 白ごまの値を仮置きしている。
 			density: { gramsPerMl: 0.6, approximate: true },
 		}),
+		entry({
+			id: "ground-sesame",
+			name: "すりごま",
+			aliases: ["すりごま", "すり胡麻"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "60g袋", quantity: 1, unit: "袋", per: 60 },
+			]),
+			// 大さじ6g。
+			density: { gramsPerMl: 0.4, approximate: false },
+		}),
 	]);

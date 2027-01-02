@@ -242,4 +242,35 @@ export const dairyAndEggsEntries: readonly IngredientCatalogEntry[] =
 			// 小さじ5g、大さじ15g（japanese-food.net）。
 			density: { gramsPerMl: 1, approximate: false },
 		}),
+		entry({
+			id: "pizza-cheese",
+			name: "ピザ用チーズ",
+			aliases: ["ピザ用チーズ", "シュレッドチーズ"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "200g袋", quantity: 1, unit: "袋", per: 200 },
+			]),
+		}),
+		entry({
+			id: "mozzarella",
+			name: "モッツァレラチーズ",
+			aliases: ["モッツァレラチーズ", "モッツァレラ"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "100g袋", quantity: 1, unit: "袋", per: 100 },
+			]),
+			// 出典未確認（売り場でよく見る大きさ）。
+			unitWeights: [{ unit: "個", grams: 100, approximate: true }],
+		}),
+		entry({
+			id: "margarine",
+			name: "マーガリン",
+			aliases: ["マーガリン"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "300g箱", quantity: 1, unit: "箱", per: 300 },
+			]),
+			// 大さじ12g。
+			density: { gramsPerMl: 0.8, approximate: false },
+		}),
 	]);

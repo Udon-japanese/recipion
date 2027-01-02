@@ -71,6 +71,25 @@ describe("findIngredientCatalogEntry", () => {
 		expect(findIngredientCatalogEntry("  ")).toBeUndefined();
 	});
 
+	it.each([
+		["牛ひき肉", "ground-beef"],
+		["牛挽き肉", "ground-beef"],
+		["合いびき肉", "mixed-ground-meat"],
+		["ハム", "ham"],
+		["ブリ", "yellowtail"],
+		["鯖", "mackerel"],
+		["こまつな", "komatsuna"],
+		["にら", "garlic-chives"],
+		["オクラ", "okra"],
+		["冷凍オクラ", "frozen-okra-whole"],
+		["牡蠣", "oyster"],
+		["柿", "persimmon"],
+		["ハチミツ", "honey"],
+		["米粉", "rice-flour"],
+	])("一般的な食材「%s」は、%s に当たる", (name, expectedId) => {
+		expect(findIngredientCatalogEntry(name)?.id).toBe(expectedId);
+	});
+
 	// ほかの食材も指す広い言葉は、1つの食材の別名にしない（「油」でごま油まで、サラダ油として扱ってしまう）。
 	it.each([
 		"油",

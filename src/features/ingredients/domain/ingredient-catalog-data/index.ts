@@ -25,12 +25,13 @@ import { vegetablesEntries } from "./vegetables";
 // - 個数ごとの重さ：味の素パーク「食材の目安量」、キッコーマン「分量のめやす」、古賀市「食材・調味料の量・重さ」、
 //   デリッシュキッチン「食材の目安量」、各食材の重さを調べたサイト（生活の中のなぜ、weight-g.com など）
 // - 一部の乾物・ルー・肉・缶詰・麺・野菜：ユーザー提供の換算表（2026-10-04）
+// - 2027-01 に足した食材の重さ：Eatreat「食材の目安量」（eat-treat.jp/columns/1268・1279・1291。皮・殻・骨などを除いた重さ）
 //
 // `approximate: true` は、出典によって値が違う、個体差・商品差が大きい、または確かな出典を確認できていない値。
 // 計算に使うが、画面では「約」と示す前提にする。出典を確認できなかったものは、コメントで「出典未確認」と書いている
 // （密度・重さを入れず、省いたものもある）。
 // 量を追わない（有無だけで管理する）食材：調味料・油・ソース・チューブ類（seasonings.ts の全部）と、
-// 塩・砂糖・胡椒・スパイス・だしの素・ルー。小麦粉・片栗粉・パン粉・ホットケーキミックスは、量が多いので、量を追う。
+// 塩・砂糖・胡椒・スパイス・だしの素・ルー。小麦粉・米粉・片栗粉・パン粉・ホットケーキミックスは、量が多いので、量を追う。
 const quantityTrackedPowderIds: ReadonlySet<string> = new Set([
 	"wheat-flour",
 	"medium-flour",
@@ -39,6 +40,7 @@ const quantityTrackedPowderIds: ReadonlySet<string> = new Set([
 	"bread-crumbs",
 	"fresh-bread-crumbs",
 	"hotcake-mix",
+	"rice-flour",
 ]);
 
 const entriesWithoutExpiry: readonly IngredientCatalogEntry[] = [

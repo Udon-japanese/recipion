@@ -425,7 +425,7 @@ describe("InventoryRegistrationPanel", () => {
 
 		render(<Harness registerInventoryItem={vi.fn()} onRegistered={() => {}} />);
 
-		await user.type(screen.getByLabelText("食材名"), "ズッキーニ");
+		await user.type(screen.getByLabelText("食材名"), "空芯菜");
 		await user.selectOptions(
 			screen.getByRole("combobox", { name: "在庫の単位" }),
 			"本",

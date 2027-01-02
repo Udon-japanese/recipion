@@ -399,4 +399,86 @@ export const powdersAndSpicesEntries: readonly IngredientCatalogEntry[] =
 			// 1かけ（1皿分）は、約18〜20g（ユーザー提供の換算表）。
 			unitWeights: [{ unit: "かけ", grams: 20, approximate: true }],
 		}),
+		entry({
+			id: "rice-flour",
+			name: "米粉",
+			aliases: ["米粉"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "300g袋", quantity: 1, unit: "袋", per: 300 },
+			]),
+			categoryId: "staples",
+			// 大さじ9g。
+			density: { gramsPerMl: 0.6, approximate: false },
+		}),
+		entry({
+			id: "corn-starch",
+			name: "コーンスターチ",
+			aliases: ["コーンスターチ"],
+			stockUnitCode: "g",
+			categoryId: "staples",
+			// 大さじ6g。
+			density: { gramsPerMl: 0.4, approximate: false },
+		}),
+		entry({
+			id: "baking-powder",
+			name: "ベーキングパウダー",
+			aliases: ["ベーキングパウダー", "ベイキングパウダー"],
+			stockUnitCode: "g",
+			categoryId: "snacks",
+			// 大さじ12g。
+			density: { gramsPerMl: 0.8, approximate: false },
+		}),
+		entry({
+			id: "gelatin-powder",
+			name: "粉ゼラチン",
+			aliases: ["粉ゼラチン", "ゼラチン"],
+			stockUnitCode: "g",
+			categoryId: "snacks",
+			// 大さじ9g。
+			density: { gramsPerMl: 0.6, approximate: false },
+		}),
+		entry({
+			id: "cocoa-powder",
+			name: "ココアパウダー",
+			aliases: ["ココアパウダー", "純ココア"],
+			stockUnitCode: "g",
+			categoryId: "snacks",
+			// 大さじ6g。
+			density: { gramsPerMl: 0.4, approximate: false },
+		}),
+		entry({
+			id: "curry-powder",
+			name: "カレー粉",
+			aliases: ["カレー粉"],
+			stockUnitCode: "g",
+			// 大さじ6g。
+			density: { gramsPerMl: 0.4, approximate: false },
+		}),
+		entry({
+			id: "shichimi",
+			name: "七味唐辛子",
+			aliases: ["七味唐辛子", "七味"],
+			stockUnitCode: "g",
+		}),
+		entry({
+			id: "dried-chili",
+			name: "赤唐辛子",
+			aliases: ["赤唐辛子", "鷹の爪"],
+			stockUnitCode: "g",
+		}),
+		entry({
+			id: "bay-leaf",
+			name: "ローリエ",
+			aliases: ["ローリエ", "ローレル"],
+			stockUnitCode: "g",
+		}),
+		entry({
+			id: "chinese-stock-powder",
+			name: "中華だしの素",
+			aliases: ["中華だしの素", "中華スープの素"],
+			stockUnitCode: "g",
+			// 顆粒。大さじ9g。
+			density: { gramsPerMl: 0.6, approximate: false },
+		}),
 	]);

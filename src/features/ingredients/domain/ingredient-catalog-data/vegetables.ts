@@ -441,4 +441,282 @@ export const vegetablesEntries: readonly IngredientCatalogEntry[] =
 			]),
 			unitWeights: [{ unit: "パック", grams: 100, approximate: true }],
 		}),
+		entry({
+			id: "red-onion",
+			name: "紫玉ねぎ",
+			aliases: ["紫玉ねぎ", "赤玉ねぎ"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1個", quantity: 1, unit: "個", per: 1 },
+			]),
+			unitWeights: [{ unit: "個", grams: 200, approximate: true }],
+		}),
+		entry({
+			id: "komatsuna",
+			name: "小松菜",
+			aliases: ["小松菜", "こまつな"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1束", quantity: 1, unit: "束", per: 200 },
+			]),
+			// 束は、出典によって200〜300g。
+			unitWeights: [
+				{ unit: "株", grams: 30, approximate: true },
+				{ unit: "束", grams: 200, approximate: true },
+			],
+		}),
+		entry({
+			id: "mizuna",
+			name: "水菜",
+			aliases: ["水菜", "みずな"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1袋", quantity: 1, unit: "袋", per: 200 },
+			]),
+			unitWeights: [{ unit: "株", grams: 30, approximate: true }],
+		}),
+		entry({
+			id: "bok-choy",
+			name: "チンゲン菜",
+			aliases: ["チンゲン菜", "青梗菜", "チンゲンサイ"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1袋(2株)", quantity: 1, unit: "袋", per: 200 },
+			]),
+			// 出典によって、40〜100g。
+			unitWeights: [{ unit: "株", grams: 100, approximate: true }],
+		}),
+		entry({
+			id: "garlic-chives",
+			name: "ニラ",
+			aliases: ["ニラ", "韮"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1束", quantity: 1, unit: "束", per: 100 },
+			]),
+			unitWeights: [{ unit: "束", grams: 100, approximate: true }],
+		}),
+		entry({
+			id: "shungiku",
+			name: "春菊",
+			aliases: ["春菊", "しゅんぎく"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1袋", quantity: 1, unit: "袋", per: 150 },
+			]),
+			unitWeights: [{ unit: "株", grams: 20, approximate: true }],
+		}),
+		entry({
+			id: "sunny-lettuce",
+			name: "サニーレタス",
+			aliases: ["サニーレタス"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1玉", quantity: 1, unit: "玉", per: 300 },
+			]),
+			unitWeights: [
+				{ unit: "玉", grams: 300, approximate: true },
+				{ unit: "枚", grams: 40, approximate: true },
+			],
+		}),
+		entry({
+			id: "pea-sprouts",
+			name: "豆苗",
+			aliases: ["豆苗", "とうみょう"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1袋", quantity: 1, unit: "袋", per: 100 },
+			]),
+			unitWeights: [{ unit: "袋", grams: 100, approximate: true }],
+		}),
+		entry({
+			id: "asparagus",
+			name: "アスパラガス",
+			aliases: ["アスパラガス", "アスパラ"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1束(5本)", quantity: 1, unit: "束", per: 5 },
+			]),
+			unitWeights: [{ unit: "本", grams: 20, approximate: true }],
+		}),
+		entry({
+			id: "okra",
+			name: "オクラ",
+			aliases: ["オクラ"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1袋(8本)", quantity: 1, unit: "袋", per: 8 },
+			]),
+			unitWeights: [{ unit: "本", grams: 10, approximate: true }],
+		}),
+		entry({
+			id: "zucchini",
+			name: "ズッキーニ",
+			aliases: ["ズッキーニ"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1本", quantity: 1, unit: "本", per: 1 },
+			]),
+			unitWeights: [{ unit: "本", grams: 150, approximate: true }],
+		}),
+		entry({
+			id: "bitter-melon",
+			name: "ゴーヤ",
+			aliases: ["ゴーヤ", "ゴーヤー", "にがうり"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1本", quantity: 1, unit: "本", per: 1 },
+			]),
+			// 出典未確認（売り場でよく見る大きさ）。
+			unitWeights: [{ unit: "本", grams: 250, approximate: true }],
+		}),
+		entry({
+			id: "celery",
+			name: "セロリ",
+			aliases: ["セロリ"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1本", quantity: 1, unit: "本", per: 1 },
+			]),
+			unitWeights: [{ unit: "本", grams: 100, approximate: true }],
+		}),
+		entry({
+			id: "cauliflower",
+			name: "カリフラワー",
+			aliases: ["カリフラワー"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1個", quantity: 1, unit: "個", per: 500 },
+			]),
+			unitWeights: [{ unit: "個", grams: 500, approximate: true }],
+		}),
+		entry({
+			id: "turnip",
+			name: "かぶ",
+			aliases: ["かぶ", "蕪"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1束(3個)", quantity: 1, unit: "束", per: 3 },
+			]),
+			unitWeights: [{ unit: "個", grams: 80, approximate: true }],
+		}),
+		entry({
+			id: "taro",
+			name: "里芋",
+			aliases: ["里芋", "さといも"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1袋(6個)", quantity: 1, unit: "袋", per: 6 },
+			]),
+			// 出典未確認（売り場でよく見る大きさ）。
+			unitWeights: [{ unit: "個", grams: 50, approximate: true }],
+		}),
+		entry({
+			id: "nagaimo",
+			name: "長芋",
+			aliases: ["長芋", "長いも", "ながいも"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "300gパック", quantity: 1, unit: "パック", per: 300 },
+			]),
+		}),
+		entry({
+			id: "corn",
+			name: "とうもろこし",
+			aliases: ["とうもろこし"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1本", quantity: 1, unit: "本", per: 1 },
+			]),
+			unitWeights: [{ unit: "本", grams: 200, approximate: true }],
+		}),
+		entry({
+			id: "green-beans",
+			name: "いんげん",
+			aliases: ["いんげん", "さやいんげん"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1袋", quantity: 1, unit: "袋", per: 100 },
+			]),
+			unitWeights: [{ unit: "本", grams: 7, approximate: true }],
+		}),
+		entry({
+			id: "snap-peas",
+			name: "スナップえんどう",
+			aliases: ["スナップえんどう"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1袋", quantity: 1, unit: "袋", per: 100 },
+			]),
+			unitWeights: [{ unit: "個", grams: 5, approximate: true }],
+		}),
+		entry({
+			id: "snow-peas",
+			name: "絹さや",
+			aliases: ["絹さや", "さやえんどう"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1パック", quantity: 1, unit: "パック", per: 50 },
+			]),
+			unitWeights: [{ unit: "枚", grams: 3, approximate: true }],
+		}),
+		entry({
+			id: "edamame",
+			name: "枝豆",
+			aliases: ["枝豆", "えだまめ"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1袋", quantity: 1, unit: "袋", per: 250 },
+			]),
+		}),
+		entry({
+			id: "myoga",
+			name: "みょうが",
+			aliases: ["みょうが", "茗荷"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1パック(3個)", quantity: 1, unit: "パック", per: 3 },
+			]),
+			unitWeights: [{ unit: "個", grams: 15, approximate: true }],
+		}),
+		entry({
+			id: "shishito",
+			name: "ししとう",
+			aliases: ["ししとう", "獅子唐"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "1パック(10本)", quantity: 1, unit: "パック", per: 10 },
+			]),
+			unitWeights: [{ unit: "本", grams: 5, approximate: true }],
+		}),
+		entry({
+			id: "mushroom",
+			name: "マッシュルーム",
+			aliases: ["マッシュルーム"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1パック", quantity: 1, unit: "パック", per: 100 },
+			]),
+			// 出典未確認（売り場でよく見る大きさ）。
+			unitWeights: [{ unit: "個", grams: 15, approximate: true }],
+		}),
+		entry({
+			id: "nameko",
+			name: "なめこ",
+			aliases: ["なめこ"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1袋", quantity: 1, unit: "袋", per: 100 },
+			]),
+		}),
+		entry({
+			id: "boiled-bamboo-shoot",
+			name: "たけのこ水煮",
+			aliases: ["たけのこ水煮", "たけのこの水煮", "筍水煮"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "150g袋", quantity: 1, unit: "袋", per: 150 },
+			]),
+			categoryId: "chilled",
+		}),
 	]);

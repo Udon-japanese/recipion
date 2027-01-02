@@ -205,4 +205,60 @@ export const staplesEntries: readonly IngredientCatalogEntry[] =
 			categoryId: "pantry",
 			unitWeights: [{ unit: "缶", grams: 400, approximate: false }],
 		}),
+		entry({
+			id: "corn-can",
+			name: "コーン缶",
+			aliases: ["コーン缶", "スイートコーン缶"],
+			stockUnitCode: "g",
+			presets: presetsFor("g", [
+				{ label: "1缶(190g)", quantity: 1, unit: "缶", per: 190 },
+			]),
+			categoryId: "pantry",
+			// 出典未確認（売り場でよく見る大きさ）。
+			unitWeights: [{ unit: "缶", grams: 190, approximate: true }],
+		}),
+		entry({
+			id: "roll-bread",
+			name: "ロールパン",
+			aliases: ["ロールパン"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "6個入り", quantity: 1, unit: "袋", per: 6 },
+			]),
+			categoryId: "bakery",
+			unitWeights: [{ unit: "個", grams: 30, approximate: true }],
+		}),
+		entry({
+			id: "yakisoba-noodles",
+			name: "焼きそば麺",
+			aliases: ["焼きそば麺", "焼きそば用麺"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "3玉入り", quantity: 1, unit: "袋", per: 3 },
+			]),
+			categoryId: "chilled",
+			unitWeights: [{ unit: "玉", grams: 150, approximate: true }],
+		}),
+		entry({
+			id: "gyoza-wrapper",
+			name: "餃子の皮",
+			aliases: ["餃子の皮", "ぎょうざの皮"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "25枚入り", quantity: 1, unit: "袋", per: 25 },
+			]),
+			categoryId: "chilled",
+			unitWeights: [{ unit: "枚", grams: 6, approximate: true }],
+		}),
+		entry({
+			id: "spring-roll-wrapper",
+			name: "春巻きの皮",
+			aliases: ["春巻きの皮", "春巻の皮"],
+			stockUnitCode: "count",
+			presets: presetsFor("count", [
+				{ label: "10枚入り", quantity: 1, unit: "袋", per: 10 },
+			]),
+			categoryId: "chilled",
+			unitWeights: [{ unit: "枚", grams: 12, approximate: true }],
+		}),
 	]);
