@@ -75,4 +75,13 @@ export const innocentCookingPhrases: readonly string[] = [
 	"素揚げ",
 	"沸かす",
 	"わかす",
+	"溶かす",
+	"寝かす",
+	"蒸かす",
+	"カスタード",
+	"カステラ",
+	"揚げかす",
+	"天かす",
+	"酒かす",
+	"油かす",
 ];
